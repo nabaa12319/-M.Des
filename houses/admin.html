@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:6px 5px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
 th{font-weight:700;color:var(--muted);font-size:12px}
 td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.barc{display:flex;align-items:center;gap:8px;min-width:120px}
+.barc{display:flex;align-items:center;gap:6px;min-width:96px}
 .barc span{display:block;height:10px;border-radius:5px;background:var(--green)}
 .sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .big{position:fixed;inset:0;background:rgba(19,23,24,.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
@@ -78,7 +78,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="app" hidden>
 <header>
   <div><h1>What lives here? · Admin</h1><p class="sub" id="sub"></p></div>
-  <div class="count" id="count">0<small>/100</small></div>
+  <div class="count" id="count">0<small> houses</small></div>
 </header>
 <div class="bar">
   <button class="b vw" data-v="grid" aria-pressed="true" type="button">All houses</button>
@@ -144,7 +144,7 @@ function load(){
     try{localStorage.setItem('houses.key',key)}catch(e){}
     $('gate').hidden=true;$('app').hidden=false;
     rows=(r.rows||[]).map(function(x){var h;try{h=typeof x.data==='string'?JSON.parse(x.data):x}catch(e){return null}h.ms=new Date(x.ts||h.ts).getTime();return h}).filter(function(h){return h&&h.marks}).sort(function(a,b){return a.ms-b.ms});
-    $('count').textContent=String(rows.length);var sm=el('small','/'+(r.max||100));$('count').appendChild(sm);
+    $('count').textContent=String(rows.length);var sm=el('small',rows.length===1?' house':' houses');$('count').appendChild(sm);
     $('sub').textContent=r.local?'Local test mode: houses saved in this browser only.':(rows.length?'From '+fmt(rows[0].ms)+' to '+fmt(rows[rows.length-1].ms):'No houses yet.');
     TFIRST={};rows.forEach(function(h){var k=tnorm(h.town);if(k&&!TFIRST[k])TFIRST[k]=String(h.town).trim()});
     tMin=rows.length?rows[0].ms:0;tMax=rows.length?rows[rows.length-1].ms:1;cut=Infinity;$('t').value=1000;draw();
@@ -179,7 +179,8 @@ $('delsel').onclick=function(){var b=this,ids=Object.keys(picked);if(!ids.length
   H.remove(key,ids).then(function(r){if(r&&r.ok){$('delmsg').textContent='Deleted '+(r.deleted!=null?r.deleted:ids.length)+'.';picked={};selUI();load()}
     else{$('delmsg').textContent=r&&r.error==='key'?'Wrong key.':'Could not delete. Update the Apps Script code (see Code.gs) and deploy a new version.';selUI()}})
   .catch(function(){$('delmsg').textContent='Could not delete. Update the Apps Script code (see Code.gs) and deploy a new version.';selUI()})};
-function zoneName(z){return EN.places[z]||z}
+function io(z){return z==='home'?'in':'out'}
+function zoneName(z){return z==='in'||z==='home'?'Inside house':'Outside house'}
 function drawOverlay(v){
   var marks=[];v.forEach(function(h,hi){(h.marks||[]).forEach(function(m,mi){if(only[m.k])marks.push(Object.assign({_seed:hi*977+mi*131},m))})});
   var maps=v.length?v:[{v:2,streets:[],rooms:[],marks:[]}];
@@ -188,8 +189,8 @@ function drawOverlay(v){
   ovLive=new H.Live($('ov'),{id:'overlay',marks:[]},labels,{maps:maps,marks:marks,alpha:a,labels:v.length<=1,layerAlpha:Math.max(.35,Math.min(1,5/Math.max(v.length,1))),still:still,theme:TH});
   lives.push(ovLive);
   $('ovq').textContent='Share of the times each feeling was picked, by where most of its drawing sits. '+v.length+' houses.';
-  var t=$('tbl');t.textContent='';var zones=['home','street','hood','outside'],tot={},cnt={};
-  v.forEach(function(h){(h.marks||[]).forEach(function(m){var p=H.placeOf(h,m.k).zone||'outside';cnt[m.k]=(cnt[m.k]||0)+1;tot[m.k]=tot[m.k]||{};tot[m.k][p]=(tot[m.k][p]||0)+1})});
+  var t=$('tbl');t.textContent='';var zones=['in','out'],tot={},cnt={};
+  v.forEach(function(h){(h.marks||[]).forEach(function(m){var p=io(H.placeOf(h,m.k).zone);cnt[m.k]=(cnt[m.k]||0)+1;tot[m.k]=tot[m.k]||{};tot[m.k][p]=(tot[m.k][p]||0)+1})});
   var used=zones.filter(function(z){return H.FEELINGS.some(function(f){return tot[f.k]&&tot[f.k][z]})});
   var hr=el('tr');hr.appendChild(el('th','Feeling'));used.forEach(function(z){hr.appendChild(el('th',zoneName(z)))});t.appendChild(hr);
   H.FEELINGS.forEach(function(f){if(!only[f.k]||!cnt[f.k])return;var tr=el('tr'),td=el('td');var s=el('span',null,'sw');s.style.background=TH.colors[f.k];td.appendChild(s);td.append(EN.feelings[f.k]);tr.appendChild(td);
@@ -202,7 +203,7 @@ function analyse(v){
   H.FEELINGS.forEach(function(f){A.feel[f.k]={c:0,zone:{},room:{}}});
   v.forEach(function(h){
     var ks=(h.marks||[]).map(function(m){return m.k});
-    ks.forEach(function(k){var F=A.feel[k];if(!F)return;F.c++;var p=H.placeOf(h,k);F.zone[p.zone||'outside']=(F.zone[p.zone||'outside']||0)+1;if(p.room)F.room[p.room]=(F.room[p.room]||0)+1});
+    ks.forEach(function(k){var F=A.feel[k];if(!F)return;F.c++;var p=H.placeOf(h,k),zz=io(p.zone);F.zone[zz]=(F.zone[zz]||0)+1;if(p.room)F.room[p.room]=(F.room[p.room]||0)+1});
     ks.slice().sort().forEach(function(a,i,arr){for(var j=i+1;j<arr.length;j++){var key=a+'|'+arr[j];A.pairs[key]=(A.pairs[key]||0)+1}});
     var town=townOf(h);var tk=town;A.towns[tk]=A.towns[tk]||{name:town,n:0,f:{}};A.towns[tk].n++;ks.forEach(function(k){A.towns[tk].f[k]=(A.towns[tk].f[k]||0)+1});
     var hr=new Date(h.ms).getHours(),b=hr>=5&&hr<12?'Morning (5–12)':hr>=12&&hr<17?'Afternoon (12–17)':hr>=17&&hr<21?'Evening (17–21)':'Night (21–5)';
@@ -213,7 +214,7 @@ function analyse(v){
   return A;
 }
 function topK(o){var b='',c=-1;for(var k in o)if(o[k]>c){c=o[k];b=k}return [b,c]}
-function bar(p){var d=el('div',null,'barc'),s=el('span');s.style.width=Math.max(2,p*.9)+'px';d.appendChild(s);d.appendChild(el('span',p+'%','n'));d.lastChild.style.background='none';d.lastChild.style.height='auto';return d}
+function bar(p){var d=el('div',null,'barc'),s=el('span');s.style.width=Math.max(2,p*.6)+'px';d.appendChild(s);d.appendChild(el('span',p+'%','n'));d.lastChild.style.background='none';d.lastChild.style.height='auto';return d}
 function panel(title,q){var p=el('div',null,'panel');p.appendChild(el('h3',title));p.appendChild(el('p',q,'q'));$('data').appendChild(p);return p}
 function table(p,head,rowsArr){var t=el('table'),tr=el('tr');head.forEach(function(h){tr.appendChild(el('th',h))});t.appendChild(tr);
   rowsArr.forEach(function(r){var tr2=el('tr');r.forEach(function(c){var td=el('td');if(c instanceof Node)td.appendChild(c);else{td.textContent=c;if(typeof c==='number'||/%$/.test(String(c)))td.className='n'}tr2.appendChild(td)});t.appendChild(tr2)});p.appendChild(t)}
@@ -235,16 +236,16 @@ function townPanel(v){
 function feelCell(k){var s=el('span');s.style.whiteSpace='nowrap';var d=el('span',null,'sw');d.style.background=TH.colors[k];s.appendChild(d);s.append(EN.feelings[k]);return s}
 function drawData(v){
   var A=analyse(v),n=A.n;$('data').textContent='';
-  $('dn').textContent=n?'Every percentage here is out of the '+n+' houses received so far'+(cut===Infinity?'':' (up to '+fmt(cut)+')')+', not out of 100.':'No houses yet.';
+  $('dn').textContent=n?'Every percentage here is out of the '+n+' houses received so far'+(cut===Infinity?'':' (up to '+fmt(cut)+')')+', not out of a fixed total.':'No houses yet.';
   if(!n)return;
   /* 1 */
   var p=panel('1 · Where does each feeling live?','How many houses picked each feeling, and where most of its drawing sits.');
   table(p,['Feeling','Houses','Most often in','Top room'],H.FEELINGS.filter(function(f){return A.feel[f.k].c}).sort(function(a,b){return A.feel[b.k].c-A.feel[a.k].c}).map(function(f){var F=A.feel[f.k],z=topK(F.zone),r=topK(F.room);
     return [feelCell(f.k),bar(pct(F.c,n)),zoneName(z[0])+' · '+pct(z[1],F.c)+'%',r[0]?(EN.rooms[r[0]]||r[0])+' · '+r[1]:'—']}));
   /* 2 */
-  p=panel('2 · Inside the home or outside?','For each feeling: the share drawn inside the home square, out of the times it was picked.');
-  table(p,['Feeling','Inside','Street','Neighbourhood'],H.FEELINGS.filter(function(f){return A.feel[f.k].c}).map(function(f){var F=A.feel[f.k];
-    return [feelCell(f.k),bar(pct(F.zone.home||0,F.c)),pct(F.zone.street||0,F.c)+'%',pct((F.zone.hood||0)+(F.zone.outside||0),F.c)+'%']}));
+  p=panel('2 · Inside the house or outside?','For each feeling: the share drawn inside the house square and outside it, out of the times it was picked.');
+  table(p,['Feeling','Inside house','Outside house'],H.FEELINGS.filter(function(f){return A.feel[f.k].c}).map(function(f){var F=A.feel[f.k];
+    return [feelCell(f.k),bar(pct(F.zone.in||0,F.c)),bar(pct(F.zone.out||0,F.c))]}));
   /* 3 */
   p=panel('3 · Which feelings come together?','Pairs picked in the same house, as a share of all houses.');
   var pairs=Object.keys(A.pairs).sort(function(a,b){return A.pairs[b]-A.pairs[a]}).slice(0,10);
@@ -276,14 +277,14 @@ $('motion').onclick=function(){still=!still;this.textContent=still?'Motion off':
 $('export').onclick=function(){
   var d2=function(ms){var d=new Date(ms);return [d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),pad(d.getHours())+':'+pad(d.getMinutes())]};
   var h1=[['House ID','Date','Time','Town (grouped)','Town (as written)','Language','Feeling 1','Feeling 2','Feeling 3','Where 1','Where 2','Where 3','Room 1','Room 2','Room 3','Streets added','Rooms added','Strokes']];
-  var h2=[['House ID','Date','Time','Town (grouped)','Feeling','Where','Room','Inside home?','Strokes','Points','Centre X (0-1000)','Centre Y (0-1000)','Distance from home centre']];
+  var h2=[['House ID','Date','Time','Town (grouped)','Feeling','Where','Room','Inside house?','Strokes','Points','Centre X (0-1000)','Centre Y (0-1000)','Distance from home centre']];
   rows.forEach(function(h){var dt=d2(h.ms),ks=(h.marks||[]).map(function(m){return m.k}),pl=ks.map(function(k){return H.placeOf(h,k)});
     h1.push([h.id,dt[0],dt[1],townOf(h),h.town||'',h.lang||''].concat([0,1,2].map(function(i){return ks[i]?EN.feelings[ks[i]]:''}),[0,1,2].map(function(i){return pl[i]?zoneName(pl[i].zone):''}),[0,1,2].map(function(i){return pl[i]&&pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):''}),
       [(h.streets||[]).length,(h.rooms||[]).filter(function(r){return r.t.indexOf('hood')!==0}).length,(h.marks||[]).reduce(function(s,m){return s+m.s.length},0)]));
     (h.marks||[]).forEach(function(m,i){var nn=0,sx=0,sy=0;m.s.forEach(function(st){st.forEach(function(q){nn++;sx+=q[0];sy+=q[1]})});var cx=nn?Math.round(sx/nn):'',cy=nn?Math.round(sy/nn):'';
-      h2.push([h.id,dt[0],dt[1],townOf(h),EN.feelings[m.k],zoneName(pl[i].zone),pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):'',pl[i].zone==='home'?'yes':'no',m.s.length,nn,cx,cy,nn?Math.round(Math.hypot(cx-500,cy-500)):''])})});
-  var A=analyse(rows),n=A.n,h3=[['Summary of '+n+' houses received (percentages are out of '+n+')'],[],['Feeling','Houses','% of houses','Inside home %','Street %','Neighbourhood %']];
-  H.FEELINGS.forEach(function(f){var F=A.feel[f.k];h3.push([EN.feelings[f.k],F.c,pct(F.c,n),pct(F.zone.home||0,F.c),pct(F.zone.street||0,F.c),pct((F.zone.hood||0)+(F.zone.outside||0),F.c)])});
+      h2.push([h.id,dt[0],dt[1],townOf(h),EN.feelings[m.k],zoneName(pl[i].zone),pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):'',io(pl[i].zone)==='in'?'yes':'no',m.s.length,nn,cx,cy,nn?Math.round(Math.hypot(cx-500,cy-500)):''])})});
+  var A=analyse(rows),n=A.n,h3=[['Summary of '+n+' houses received (percentages are out of '+n+')'],[],['Feeling','Houses','% of houses','Inside house %','Outside house %']];
+  H.FEELINGS.forEach(function(f){var F=A.feel[f.k];h3.push([EN.feelings[f.k],F.c,pct(F.c,n),pct(F.zone.in||0,F.c),pct(F.zone.out||0,F.c)])});
   h3.push([]);h3.push(['Pair','Houses','% of houses']);Object.keys(A.pairs).sort(function(a,b){return A.pairs[b]-A.pairs[a]}).forEach(function(k){var ab=k.split('|');h3.push([EN.feelings[ab[0]]+' + '+EN.feelings[ab[1]],A.pairs[k],pct(A.pairs[k],n)])});
   h3.push([]);h3.push(['Town','Houses','% of houses']);Object.keys(A.towns).forEach(function(k){var T=A.towns[k];h3.push([T.name,T.n,pct(T.n,n)])});
   h3.push([]);h3.push(['Time of day','Houses','% of houses']);Object.keys(A.hours).forEach(function(b){h3.push([b,A.hours[b].n,pct(A.hours[b].n,n)])});
