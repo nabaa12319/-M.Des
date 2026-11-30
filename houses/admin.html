@@ -121,6 +121,21 @@ function $(id){return document.getElementById(id)}
 function pad(n){return String(n).padStart(2,'0')}
 function fmt(ms){var d=new Date(ms);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function pct(a,b){return b?Math.round(a/b*100):0}
+/* ---- town grouping: same town written in different spellings or languages ---- */
+function tnorm(s){s=String(s||'').trim().toLowerCase();
+  s=s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u0591-\u05C7]/g,'');
+  s=s.replace(/[׳'`’"״.,\-_()]/g,' ').replace(/\s+/g,' ').trim();
+  s=s.replace(/^(al|el)\s/,'').replace(/\s(al|el)\s/g,' ').replace(/^ال/,'').replace(/\sال/g,' ').replace(/\sאל\s?/g,' ').replace(/\s+/g,' ').trim();
+  return s}
+var TOWN_SEED={'Baqa al-Gharbiyye':['باقه','باقه غربيه','باقه الغربيه','باقا','baqa','baka','baqa gharbiyye','baqa gharbiya','baqa gharbiyya','baqa elgharbiyye','baqa algharbiyye','baqa al gharbiyye','baka gharbiya','bakaa','באקה','באקה גרביה','באקה אלגרביה','באקה אל גרביה','באקה-אל-גרביה','בקה','בקה גרביה']};
+var SEED={};Object.keys(TOWN_SEED).forEach(function(c){SEED[tnorm(c)]=c;TOWN_SEED[c].forEach(function(v){SEED[tnorm(v)]=c})});
+var TMAP={};try{TMAP=JSON.parse(localStorage.getItem('houses.townmap')||'{}')}catch(e){}
+function saveTmap(){try{localStorage.setItem('houses.townmap',JSON.stringify(TMAP))}catch(e){}}
+function townOf(h){var raw=String(h.town||'').trim();if(!raw)return '—';var k=tnorm(raw);
+  if(TMAP[k])return TMAP[k];if(SEED[k])return SEED[k];
+  /* otherwise group by the spelling key, shown as the first way it was written */
+  return TFIRST[k]||raw}
+var TFIRST={};
 function el(tag,txt,cls){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 
 function load(){
@@ -131,6 +146,7 @@ function load(){
     rows=(r.rows||[]).map(function(x){var h;try{h=typeof x.data==='string'?JSON.parse(x.data):x}catch(e){return null}h.ms=new Date(x.ts||h.ts).getTime();return h}).filter(function(h){return h&&h.marks}).sort(function(a,b){return a.ms-b.ms});
     $('count').textContent=String(rows.length);var sm=el('small','/'+(r.max||100));$('count').appendChild(sm);
     $('sub').textContent=r.local?'Local test mode: houses saved in this browser only.':(rows.length?'From '+fmt(rows[0].ms)+' to '+fmt(rows[rows.length-1].ms):'No houses yet.');
+    TFIRST={};rows.forEach(function(h){var k=tnorm(h.town);if(k&&!TFIRST[k])TFIRST[k]=String(h.town).trim()});
     tMin=rows.length?rows[0].ms:0;tMax=rows.length?rows[rows.length-1].ms:1;cut=Infinity;$('t').value=1000;draw();
   }).catch(function(){$('gmsg').textContent='Could not load.';$('app').hidden=true;$('gate').hidden=false});
 }
@@ -149,12 +165,12 @@ function draw(){
 function drawGrid(v){var g=$('grid');g.textContent='';
   v.slice().reverse().forEach(function(h){var c=el('button',null,'card');c.type='button';
     var cv=el('canvas');cv.width=320;cv.height=320;c.appendChild(cv);
-    var m=el('div',null,'m');m.appendChild(el('span',h.town||'—','t'));m.appendChild(el('span',fmt(h.ms)));c.appendChild(m);
+    var m=el('div',null,'m');m.appendChild(el('span',townOf(h),'t'));m.appendChild(el('span',fmt(h.ms)));c.appendChild(m);
     var dots=el('div',null,'dots');(h.marks||[]).forEach(function(mk){var i2=el('i');i2.style.background=TH.colors[mk.k];i2.title=EN.feelings[mk.k];dots.appendChild(i2)});c.appendChild(dots);
     var pk=el('label',null,'pick'),cb=el('input');cb.type='checkbox';cb.checked=!!picked[h.id];cb.setAttribute('aria-label','Select house from '+(h.town||'')+' '+fmt(h.ms));pk.appendChild(cb);pk.append('Select');c.appendChild(pk);
     if(picked[h.id])c.classList.add('sel');
     pk.onclick=function(e){e.stopPropagation()};cb.onchange=function(){if(cb.checked)picked[h.id]=1;else delete picked[h.id];c.classList.toggle('sel',cb.checked);selUI()};
-    c.onclick=function(){$('bt').textContent=(h.town||'—')+' · '+fmt(h.ms);if(bigLive)bigLive.stop();bigLive=new H.Live($('bc'),h,labels,{only:only,still:still,theme:TH});$('big').hidden=false};
+    c.onclick=function(){$('bt').textContent=townOf(h)+' · '+fmt(h.ms);if(bigLive)bigLive.stop();bigLive=new H.Live($('bc'),h,labels,{only:only,still:still,theme:TH});$('big').hidden=false};
     g.appendChild(c);lives.push(new H.Live(cv,h,labels,{only:only,still:still,labels:false,theme:TH,every:2}))})}
 function selUI(){var n=Object.keys(picked).length,b=$('delsel');b.disabled=!n;delete b.dataset.arm;b.textContent=n?'Delete selected ('+n+')':'Delete selected'}
 $('delsel').onclick=function(){var b=this,ids=Object.keys(picked);if(!ids.length)return;
@@ -188,7 +204,7 @@ function analyse(v){
     var ks=(h.marks||[]).map(function(m){return m.k});
     ks.forEach(function(k){var F=A.feel[k];if(!F)return;F.c++;var p=H.placeOf(h,k);F.zone[p.zone||'outside']=(F.zone[p.zone||'outside']||0)+1;if(p.room)F.room[p.room]=(F.room[p.room]||0)+1});
     ks.slice().sort().forEach(function(a,i,arr){for(var j=i+1;j<arr.length;j++){var key=a+'|'+arr[j];A.pairs[key]=(A.pairs[key]||0)+1}});
-    var town=(h.town||'—').trim();var tk=town.toLowerCase();A.towns[tk]=A.towns[tk]||{name:town,n:0,f:{}};A.towns[tk].n++;ks.forEach(function(k){A.towns[tk].f[k]=(A.towns[tk].f[k]||0)+1});
+    var town=townOf(h);var tk=town;A.towns[tk]=A.towns[tk]||{name:town,n:0,f:{}};A.towns[tk].n++;ks.forEach(function(k){A.towns[tk].f[k]=(A.towns[tk].f[k]||0)+1});
     var hr=new Date(h.ms).getHours(),b=hr>=5&&hr<12?'Morning (5–12)':hr>=12&&hr<17?'Afternoon (12–17)':hr>=17&&hr<21?'Evening (17–21)':'Night (21–5)';
     A.hours[b]=A.hours[b]||{n:0,f:{}};A.hours[b].n++;ks.forEach(function(k){A.hours[b].f[k]=(A.hours[b].f[k]||0)+1});
     var rooms=(h.rooms||[]).filter(function(r){return r.t.indexOf('hood')!==0}).length,sts=(h.streets||[]).length;
@@ -201,6 +217,21 @@ function bar(p){var d=el('div',null,'barc'),s=el('span');s.style.width=Math.max(
 function panel(title,q){var p=el('div',null,'panel');p.appendChild(el('h3',title));p.appendChild(el('p',q,'q'));$('data').appendChild(p);return p}
 function table(p,head,rowsArr){var t=el('table'),tr=el('tr');head.forEach(function(h){tr.appendChild(el('th',h))});t.appendChild(tr);
   rowsArr.forEach(function(r){var tr2=el('tr');r.forEach(function(c){var td=el('td');if(c instanceof Node)td.appendChild(c);else{td.textContent=c;if(typeof c==='number'||/%$/.test(String(c)))td.className='n'}tr2.appendChild(td)});t.appendChild(tr2)});p.appendChild(t)}
+function townPanel(v){
+  var p=panel('Group town spellings','Every way a town was written, and the group it counts in. Type the same name in "Counts as" to merge spellings, for example in different languages. Saved in this browser.');
+  var by={};v.forEach(function(h){var raw=String(h.town||'').trim()||'—',k=tnorm(raw);by[k]=by[k]||{k:k,raw:{},n:0};by[k].n++;by[k].raw[raw]=1});
+  var groups={};Object.keys(by).forEach(function(k){var g=TMAP[k]||SEED[k]||TFIRST[k]||k;groups[g]=1});
+  var dl=document.getElementById('townlist');if(!dl){dl=el('datalist');dl.id='townlist';document.body.appendChild(dl)}dl.textContent='';
+  Object.keys(groups).sort().forEach(function(g){var o=el('option');o.value=g;dl.appendChild(o)});
+  var t=el('table'),tr=el('tr');['Written as','Houses','Counts as',''].forEach(function(h){tr.appendChild(el('th',h))});t.appendChild(tr);
+  Object.keys(by).sort(function(a,b){return by[b].n-by[a].n}).forEach(function(k){var row=el('tr'),b=by[k];
+    row.appendChild(el('td',Object.keys(b.raw).join(' · ')));row.appendChild(el('td',String(b.n),'n'));
+    var td=el('td'),inp=el('input');inp.setAttribute('list','townlist');inp.value=TMAP[k]||SEED[k]||TFIRST[k]||k;inp.style.cssText='width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff';inp.setAttribute('aria-label','Group for '+Object.keys(b.raw).join(', '));
+    inp.onchange=function(){var val=inp.value.trim();if(val)TMAP[k]=val;else delete TMAP[k];saveTmap();draw()};td.appendChild(inp);row.appendChild(td);
+    var td2=el('td');if(TMAP[k]){var rb=el('button','Reset','b');rb.type='button';rb.style.cssText='padding:3px 10px;font-size:12px';rb.onclick=function(){delete TMAP[k];saveTmap();draw()};td2.appendChild(rb)}row.appendChild(td2);
+    t.appendChild(row)});
+  p.appendChild(t);
+}
 function feelCell(k){var s=el('span');s.style.whiteSpace='nowrap';var d=el('span',null,'sw');d.style.background=TH.colors[k];s.appendChild(d);s.append(EN.feelings[k]);return s}
 function drawData(v){
   var A=analyse(v),n=A.n;$('data').textContent='';
@@ -219,7 +250,7 @@ function drawData(v){
   var pairs=Object.keys(A.pairs).sort(function(a,b){return A.pairs[b]-A.pairs[a]}).slice(0,10);
   table(p,['Pair','Houses'],pairs.map(function(k){var ab=k.split('|'),s=el('span');s.appendChild(feelCell(ab[0]));s.append(' + ');s.appendChild(feelCell(ab[1]));return [s,bar(pct(A.pairs[k],n))]}));
   /* 4 */
-  p=panel('4 · Does it change by town?','Towns written by participants (grouped by spelling). Small numbers are not a pattern yet.');
+  p=panel('4 · Does it change by town?','Spellings of the same town are grouped (see "Group town spellings" below). Small numbers are not a pattern yet.');
   var towns=Object.keys(A.towns).map(function(k){return A.towns[k]}).sort(function(a,b){return b.n-a.n});
   table(p,['Town','Houses','Most picked','Something hidden'],towns.map(function(T){var tk=topK(T.f);return [T.name,T.n+' ('+pct(T.n,n)+'%)',EN.feelings[tk[0]]||'—',pct(T.f.hidden||0,T.n)+'%']}));
   /* 5 */
@@ -227,6 +258,7 @@ function drawData(v){
   var order=['Morning (5–12)','Afternoon (12–17)','Evening (17–21)','Night (21–5)'];
   table(p,['Time of day','Houses','Most picked','Something hidden'],order.filter(function(b){return A.hours[b]}).map(function(b){var X=A.hours[b],tk=topK(X.f);return [b,X.n+' ('+pct(X.n,n)+'%)',EN.feelings[tk[0]]||'—',pct(X.f.hidden||0,X.n)+'%']}));
   /* 6 */
+  townPanel(v);
   p=panel('6 · Who defines their home?','How much people added to the plain square.');
   table(p,['','Houses'],[['Added rooms inside',bar(pct(A.define.rooms,n))],['Added streets around',bar(pct(A.define.streets,n))],['Left the square as it is',bar(pct(A.define.nothing,n))],['Average rooms per house',(Math.round(A.define.roomsTotal/n*10)/10).toString()]]);
 }
@@ -243,13 +275,13 @@ $('ar').onclick=function(){labels=labels==='en'?'ar':'en';this.textContent='Labe
 $('motion').onclick=function(){still=!still;this.textContent=still?'Motion off':'Motion on';this.setAttribute('aria-pressed',!still);draw()};
 $('export').onclick=function(){
   var d2=function(ms){var d=new Date(ms);return [d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),pad(d.getHours())+':'+pad(d.getMinutes())]};
-  var h1=[['House ID','Date','Time','Town','Language','Feeling 1','Feeling 2','Feeling 3','Where 1','Where 2','Where 3','Room 1','Room 2','Room 3','Streets added','Rooms added','Strokes']];
-  var h2=[['House ID','Date','Time','Town','Feeling','Where','Room','Inside home?','Strokes','Points','Centre X (0-1000)','Centre Y (0-1000)','Distance from home centre']];
+  var h1=[['House ID','Date','Time','Town (grouped)','Town (as written)','Language','Feeling 1','Feeling 2','Feeling 3','Where 1','Where 2','Where 3','Room 1','Room 2','Room 3','Streets added','Rooms added','Strokes']];
+  var h2=[['House ID','Date','Time','Town (grouped)','Feeling','Where','Room','Inside home?','Strokes','Points','Centre X (0-1000)','Centre Y (0-1000)','Distance from home centre']];
   rows.forEach(function(h){var dt=d2(h.ms),ks=(h.marks||[]).map(function(m){return m.k}),pl=ks.map(function(k){return H.placeOf(h,k)});
-    h1.push([h.id,dt[0],dt[1],h.town||'',h.lang||''].concat([0,1,2].map(function(i){return ks[i]?EN.feelings[ks[i]]:''}),[0,1,2].map(function(i){return pl[i]?zoneName(pl[i].zone):''}),[0,1,2].map(function(i){return pl[i]&&pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):''}),
+    h1.push([h.id,dt[0],dt[1],townOf(h),h.town||'',h.lang||''].concat([0,1,2].map(function(i){return ks[i]?EN.feelings[ks[i]]:''}),[0,1,2].map(function(i){return pl[i]?zoneName(pl[i].zone):''}),[0,1,2].map(function(i){return pl[i]&&pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):''}),
       [(h.streets||[]).length,(h.rooms||[]).filter(function(r){return r.t.indexOf('hood')!==0}).length,(h.marks||[]).reduce(function(s,m){return s+m.s.length},0)]));
     (h.marks||[]).forEach(function(m,i){var nn=0,sx=0,sy=0;m.s.forEach(function(st){st.forEach(function(q){nn++;sx+=q[0];sy+=q[1]})});var cx=nn?Math.round(sx/nn):'',cy=nn?Math.round(sy/nn):'';
-      h2.push([h.id,dt[0],dt[1],h.town||'',EN.feelings[m.k],zoneName(pl[i].zone),pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):'',pl[i].zone==='home'?'yes':'no',m.s.length,nn,cx,cy,nn?Math.round(Math.hypot(cx-500,cy-500)):''])})});
+      h2.push([h.id,dt[0],dt[1],townOf(h),EN.feelings[m.k],zoneName(pl[i].zone),pl[i].room?(EN.rooms[pl[i].room]||pl[i].room):'',pl[i].zone==='home'?'yes':'no',m.s.length,nn,cx,cy,nn?Math.round(Math.hypot(cx-500,cy-500)):''])})});
   var A=analyse(rows),n=A.n,h3=[['Summary of '+n+' houses received (percentages are out of '+n+')'],[],['Feeling','Houses','% of houses','Inside home %','Street %','Neighbourhood %']];
   H.FEELINGS.forEach(function(f){var F=A.feel[f.k];h3.push([EN.feelings[f.k],F.c,pct(F.c,n),pct(F.zone.home||0,F.c),pct(F.zone.street||0,F.c),pct((F.zone.hood||0)+(F.zone.outside||0),F.c)])});
   h3.push([]);h3.push(['Pair','Houses','% of houses']);Object.keys(A.pairs).sort(function(a,b){return A.pairs[b]-A.pairs[a]}).forEach(function(k){var ab=k.split('|');h3.push([EN.feelings[ab[0]]+' + '+EN.feelings[ab[1]],A.pairs[k],pct(A.pairs[k],n)])});
