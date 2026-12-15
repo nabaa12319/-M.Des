@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room to move? · Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600&family=Raleway:wght@300;400;500&display=swap">
+<style>
+:root{--bg:#0B0B0B;--fg:#F2F0EB;--dim:rgba(242,240,235,.55);--line:rgba(242,240,235,.2);--red:#D7261E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--fg);font-family:Raleway,Arial,sans-serif;min-height:100%}
+.ar{font-family:Cairo,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;padding:22px 28px 16px;border-bottom:1px solid var(--line)}
+header h1{font-weight:300;font-size:30px;letter-spacing:.02em}
+header .count{color:var(--dim);font-size:14px}
+header .sp{flex:1}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--fg);background:transparent;color:var(--fg);font-size:13px;padding:8px 14px;letter-spacing:.04em}
+button.on{border-color:var(--red);color:var(--red)}
+button.main{background:var(--fg);color:var(--bg)}
+button.danger{border-color:var(--red);color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line)}
+.bar .lab{font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin:0 6px 0 14px}
+.bar .lab:first-child{margin-left:0}
+.view{display:none}
+.view.on{display:block}
+.mapwrap{position:relative;height:calc(100vh - 190px);min-height:480px}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:38px;height:38px;padding:0;font-size:18px;background:rgba(11,11,11,.7)}
+.note{position:absolute;left:18px;bottom:16px;font-size:12px;color:var(--dim);max-width:420px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0}
+.card{background:var(--bg);padding:12px;position:relative;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.card .cv{position:relative;aspect-ratio:1/1;border:1px solid var(--line)}
+.card canvas{position:absolute;inset:0;width:100%;height:100%}
+.card .meta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:var(--dim)}
+.card .name{font-family:Cairo,Arial,sans-serif;font-size:15px;color:var(--fg);direction:rtl;text-align:right;margin-top:6px}
+.card input{position:absolute;top:20px;left:20px;width:18px;height:18px;accent-color:#D7261E;display:none}
+.selecting .card input{display:block}
+.card.sel .cv{border-color:var(--red)}
+.card .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+td.ar{direction:rtl;text-align:right;white-space:normal;min-width:160px}
+.tablewrap{overflow:auto;padding:0 16px 30px}
+.stats{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+.stat{padding:18px 28px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:none}
+.stat b{display:block;font-weight:300;font-size:34px}
+.stat span{font-size:11px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.gate{max-width:360px;margin:16vh auto;padding:0 24px}
+.gate input{width:100%;background:transparent;border:none;border-bottom:1px solid var(--fg);color:var(--fg);font-size:20px;padding:10px 0;outline:none;margin:24px 0 18px;font-family:inherit}
+.empty{padding:60px 28px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" style="display:none">
+  <p style="color:var(--dim);font-size:12px;letter-spacing:.14em">ROOM TO MOVE? · ADMIN</p>
+  <input id="key" type="password" placeholder="Key">
+  <button class="main" id="enter">Enter</button>
+  <p id="gatemsg" style="color:var(--red);font-size:13px;margin-top:14px"></p>
+</div>
+
+<div id="app" style="display:none">
+<header>
+  <div><h1>Room to move?</h1><p class="count" id="count">—</p></div>
+  <div class="sp"></div>
+  <button id="refresh">Refresh</button>
+</header>
+<div class="bar">
+  <span class="lab">View</span>
+  <button data-v="pal" class="on">Palestine</button>
+  <button data-v="center">Centered</button>
+  <button data-v="places">Places</button>
+  <button data-v="data">Data</button>
+  <span class="lab">Who</span>
+  <button data-g="all" class="on">All</button>
+  <button data-g="f">Women</button>
+  <button data-g="m">Men</button>
+</div>
+
+<section class="view on" id="v-pal">
+  <div class="mapwrap"><canvas id="cvPal"></canvas>
+    <div class="zoom" data-b="pal"><button data-z="in">+</button><button data-z="out">−</button></div>
+    <p class="note">Every red line drawn on the Palestine map, layered. Darker red = more people drew there. Circles = the places people chose.</p>
+  </div>
+</section>
+
+<section class="view" id="v-center">
+  <div class="mapwrap"><canvas id="cvCenter"></canvas>
+    <div class="zoom" data-b="center"><button data-z="in">+</button><button data-z="out">−</button></div>
+    <p class="note">All close-up places laid on one centre. Each place is moved so its searched point sits in the middle; rings show distance. Where the red gathers is where borders tend to sit.</p>
+  </div>
+</section>
+
+<section class="view" id="v-places">
+  <div class="bar" style="border-top:none">
+    <button id="selmode">Select</button>
+    <button id="delbtn" class="danger" style="display:none">Delete selected</button>
+    <span id="selinfo" style="font-size:12px;color:var(--dim)"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="view" id="v-data">
+  <div class="stats" id="stats"></div>
+  <div class="bar" style="border-top:none"><button class="main" id="csv">Download CSV (Excel)</button></div>
+  <div class="tablewrap"><table id="table"></table></div>
+</section>
+</div>
+
+<script src="palestine.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+var $=function(id){ return document.getElementById(id); };
+var KEY=sessionStorage.getItem('rtm.key')||new URLSearchParams(location.search).get('key')||'';
+var rows=[], gf='all', view='pal', bPal=null, bCen=null, selecting=false, selected={};
+
+function start(){
+  if(RTM.local()){ $('gate').style.display='none'; $('app').style.display='block'; load(); return; }
+  if(!KEY){ $('gate').style.display='block'; return; }
+  load();
+}
+$('enter').onclick=function(){ KEY=$('key').value.trim(); load(); };
+$('key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('enter').click(); });
+
+function load(){
+  $('count').textContent='Loading…';
+  RTM.all(KEY).then(function(r){
+    if(r.error){ $('app').style.display='none'; $('gate').style.display='block'; $('gatemsg').textContent='Wrong key.'; return; }
+    sessionStorage.setItem('rtm.key', KEY);
+    $('gate').style.display='none'; $('app').style.display='block';
+    rows=(r.rows||[]).map(function(x){ try{ var d=JSON.parse(x.data); d.ts=x.ts||d.ts; return d; }catch(e){ return null; } }).filter(Boolean);
+    rows.forEach(metrics);
+    rows.sort(function(a,b){ return new Date(b.ts)-new Date(a.ts); });
+    render();
+  }).catch(function(){ $('count').textContent='Could not load. Check the Apps Script deployment.'; });
+}
+$('refresh').onclick=load;
+
+function metrics(d){
+  var c=d.close||[], p=d.pal||[], ctr=[d.place.lat,d.place.lon], dists=[];
+  c.forEach(function(s){ s.forEach(function(pt){ dists.push(RTM.distM(ctr,pt)); }); });
+  d.m={
+    closeN:c.length, closeLen:Math.round(c.reduce(function(a,s){ return a+RTM.lineLen(s); },0)),
+    meanDist:dists.length?Math.round(dists.reduce(function(a,b){ return a+b; },0)/dists.length):'',
+    nearest:dists.length?Math.round(Math.min.apply(null,dists)):'',
+    maxDist:dists.length?Math.max.apply(null,dists):0,
+    palN:p.length, palLen:+(p.reduce(function(a,s){ return a+RTM.lineLen(s); },0)/1000).toFixed(1)
+  };
+}
+function filtered(){ return rows.filter(function(d){ return gf==='all'||d.g===gf; }); }
+
+/* controls */
+document.querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){
+  view=b.dataset.v; document.querySelectorAll('[data-v]').forEach(function(x){ x.classList.toggle('on', x===b); });
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('on', v.id==='v-'+view); });
+  render();
+}; });
+document.querySelectorAll('[data-g]').forEach(function(b){ b.onclick=function(){
+  gf=b.dataset.g; document.querySelectorAll('[data-g]').forEach(function(x){ x.classList.toggle('on', x===b); }); render();
+}; });
+document.querySelectorAll('.zoom').forEach(function(z){ z.onclick=function(e){
+  var bt=e.target.closest('button'); if(!bt) return; var b=z.dataset.b==='pal'?bPal:bCen; if(b) b.zoom(bt.dataset.z==='in'?1/1.4:1.4);
+}; });
+
+function render(){
+  var f=filtered(), m=rows.filter(function(d){ return d.g==='m'; }).length, w=rows.filter(function(d){ return d.g==='f'; }).length;
+  $('count').textContent=rows.length+' participants · '+w+' women · '+m+' men'+(RTM.local()?' · TEST MODE (this browser only)':'');
+  if(view==='pal') drawPal(f);
+  if(view==='center') drawCenter(f);
+  if(view==='places') drawPlaces(f);
+  if(view==='data') drawData(f);
+}
+
+function redStrokes(list, alpha, width){
+  var out=[];
+  list.forEach(function(s){ out.push({pts:s, color:'rgba(215,38,30,'+alpha+')', width:width}); });
+  return out;
+}
+
+function drawPal(f){
+  var strokes=[], dots=[];
+  var a=Math.max(.18, Math.min(.85, 2.2/Math.sqrt(Math.max(1,f.length))));
+  f.forEach(function(d){ strokes=strokes.concat(redStrokes(d.pal||[], a, 2.4)); dots.push([d.place.lat,d.place.lon]); });
+  if(!bPal){
+    bPal=new RTM.Board($('cvPal'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], editable:false, pannable:true, minMpp:10, maxMpp:2000});
+    bPal.mode='pan'; bPal.resize(); bPal.fitBounds(29.45,34.2,33.35,35.7);
+  }
+  bPal.base=RTM.paintPalestine({dots:dots}); bPal.strokes=strokes; bPal.render();
+}
+
+function drawCenter(f){
+  var C0=[32,35], P=new RTM.Proj(C0[0],C0[1]), strokes=[];
+  var a=Math.max(.18, Math.min(.85, 2.2/Math.sqrt(Math.max(1,f.length))));
+  f.forEach(function(d){
+    var pp=new RTM.Proj(d.place.lat, d.place.lon);
+    var moved=(d.close||[]).map(function(s){ return s.map(function(pt){ var w=pp.fwd(pt[0],pt[1]); return P.inv(w[0],w[1]); }); });
+    strokes=strokes.concat(redStrokes(moved, a, 2.2));
+  });
+  if(!bCen){
+    bCen=new RTM.Board($('cvCenter'), {lat:C0[0], lon:C0[1], editable:false, pannable:true, minMpp:.1, maxMpp:8});
+    bCen.mode='pan'; bCen.resize(); bCen.fitRadius(420);
+    bCen.base=function(c,b){
+      var o=b.toScreen(C0[0],C0[1]);
+      [50,100,200,300,500,800].forEach(function(r){
+        var R=r/b.mpp; c.strokeStyle='rgba(242,240,235,.22)'; c.lineWidth=1; c.setLineDash([3,5]);
+        c.beginPath(); c.arc(o[0],o[1],R,0,7); c.stroke(); c.setLineDash([]);
+        c.fillStyle='rgba(242,240,235,.5)'; c.font='11px Raleway, Arial'; c.textAlign='center'; c.fillText(r+' m', o[0], o[1]-R-5);
+      });
+      c.strokeStyle='#F2F0EB'; c.lineWidth=1.5; c.beginPath(); c.moveTo(o[0]-7,o[1]); c.lineTo(o[0]+7,o[1]); c.moveTo(o[0],o[1]-7); c.lineTo(o[0],o[1]+7); c.stroke();
+    };
+  }
+  bCen.strokes=strokes; bCen.render();
+}
+
+/* places grid, base lines loaded one at a time */
+var queue=[], busy=false;
+function pump(){
+  if(busy||!queue.length) return; busy=true;
+  var job=queue.shift();
+  RTM.baseLines(job.d.place.lat, job.d.place.lon, 900).then(function(lines){ job.b.base=RTM.paintLines(lines); job.b.render(); job.w.remove(); })
+    .catch(function(){ job.w.textContent='Map lines unavailable'; })
+    .then(function(){ busy=false; setTimeout(pump, 400); });
+}
+function drawPlaces(f){
+  var g=$('grid'); g.innerHTML=''; queue=[];
+  g.parentNode.classList.toggle('selecting', selecting);
+  if(!f.length){ g.innerHTML='<p class="empty">No entries yet.</p>'; return; }
+  f.forEach(function(d){
+    var card=document.createElement('div'); card.className='card'+(selected[d.id]?' sel':'');
+    var cvw=document.createElement('div'); cvw.className='cv';
+    var cv=document.createElement('canvas'); cvw.appendChild(cv);
+    var w=document.createElement('div'); w.className='wait'; w.textContent='Loading map…'; cvw.appendChild(w);
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!selected[d.id];
+    cb.onchange=function(){ if(cb.checked) selected[d.id]=1; else delete selected[d.id]; card.classList.toggle('sel', cb.checked); selInfo(); };
+    var name=document.createElement('p'); name.className='name'; name.textContent=d.place.short||d.place.name;
+    var meta=document.createElement('div'); meta.className='meta';
+    var l=document.createElement('span'); l.textContent=(d.g==='f'?'Woman':'Man')+' · '+new Date(d.ts).toLocaleDateString('en-GB');
+    var r=document.createElement('span'); r.textContent=d.noneClose?'No borders here':(d.m.closeN+' lines · nearest '+d.m.nearest+' m');
+    meta.appendChild(l); meta.appendChild(r);
+    card.appendChild(cvw); card.appendChild(cb); card.appendChild(name); card.appendChild(meta); g.appendChild(card);
+    var b=new RTM.Board(cv, {lat:d.place.lat, lon:d.place.lon, editable:false, strokes:redStrokes(d.close||[], 1, 2)});
+    b.resize(); b.fitRadius(d.m.maxDist?Math.max(150, Math.min(900, d.m.maxDist*1.25)):300);
+    b.base=function(c,bb){ var o=bb.toScreen(d.place.lat,d.place.lon); c.fillStyle='#F2F0EB'; c.beginPath(); c.arc(o[0],o[1],2.5,0,7); c.fill(); };
+    b.render();
+    queue.push({d:d, b:b, w:w});
+  });
+  pump();
+}
+function selInfo(){ var n=Object.keys(selected).length; $('selinfo').textContent=n?n+' selected':''; $('delbtn').style.display=n?'inline-block':'none'; $('delbtn').textContent='Delete selected'; }
+$('selmode').onclick=function(){ selecting=!selecting; this.classList.toggle('on', selecting); if(!selecting){ selected={}; selInfo(); } drawPlaces(filtered()); };
+$('delbtn').onclick=function(){
+  var b=this;
+  if(b.textContent!=='Click again to delete for good'){ b.textContent='Click again to delete for good'; return; }
+  b.textContent='Deleting…';
+  RTM.remove(KEY, Object.keys(selected)).then(function(r){
+    if(!r||!r.ok) throw 0; selected={}; selInfo(); load();
+  }).catch(function(){ b.textContent='Could not delete. Redeploy Code.gs as a new version.'; });
+};
+
+/* data */
+var COLS=[['Date',function(d){ return new Date(d.ts).toISOString().slice(0,16).replace('T',' '); }],['ID',function(d){ return d.id; }],
+  ['Gender',function(d){ return d.g==='f'?'Female':'Male'; }],['Place (typed)',function(d){ return d.place.q; }],['Place (map)',function(d){ return d.place.short; }],
+  ['Lat',function(d){ return d.place.lat; }],['Lon',function(d){ return d.place.lon; }],
+  ['No borders (close)',function(d){ return d.noneClose?'yes':''; }],['Close lines',function(d){ return d.m.closeN; }],['Close length (m)',function(d){ return d.m.closeLen; }],
+  ['Nearest line (m)',function(d){ return d.m.nearest; }],['Mean distance (m)',function(d){ return d.m.meanDist; }],
+  ['No borders (Palestine)',function(d){ return d.nonePal?'yes':''; }],['Palestine lines',function(d){ return d.m.palN; }],['Palestine length (km)',function(d){ return d.m.palLen; }]];
+function drawData(f){
+  var n=f.length, none=f.filter(function(d){ return d.noneClose; }).length;
+  var near=f.map(function(d){ return d.m.nearest; }).filter(function(x){ return x!==''; }).sort(function(a,b){ return a-b; });
+  var med=near.length?near[Math.floor(near.length/2)]:'—';
+  $('stats').innerHTML='';
+  [[n,'Participants'],[med+(near.length?' m':''),'Median distance to nearest border'],[none,'Said “no borders here”'],[f.filter(function(d){ return d.nonePal; }).length,'No borders in Palestine']].forEach(function(s){
+    var e=document.createElement('div'); e.className='stat'; var b=document.createElement('b'); b.textContent=s[0]; var sp=document.createElement('span'); sp.textContent=s[1]; e.appendChild(b); e.appendChild(sp); $('stats').appendChild(e);
+  });
+  var t=$('table'); t.innerHTML='';
+  var hr=document.createElement('tr'); COLS.forEach(function(c){ var th=document.createElement('th'); th.textContent=c[0]; hr.appendChild(th); }); t.appendChild(hr);
+  f.forEach(function(d){ var tr=document.createElement('tr'); COLS.forEach(function(c,i){ var td=document.createElement('td'); if(i===3||i===4) td.className='ar'; td.textContent=c[1](d); tr.appendChild(td); }); t.appendChild(tr); });
+}
+$('csv').onclick=function(){
+  var f=filtered(), q=function(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
+  var lines=[COLS.map(function(c){ return q(c[0]); }).join(',')].concat(f.map(function(d){ return COLS.map(function(c){ return q(c[1](d)); }).join(','); }));
+  var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='room-to-move-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+};
+
+start();
+})();
+</script>
+</body>
+</html>

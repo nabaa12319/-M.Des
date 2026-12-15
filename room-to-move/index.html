@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مساحة للحركة؟ · Room to move?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600&family=Raleway:wght@300;400&display=swap">
+<style>
+:root{--bg:#0B0B0B;--fg:#F2F0EB;--dim:rgba(242,240,235,.55);--line:rgba(242,240,235,.22);--red:#D7261E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:Cairo,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.screen{display:none;min-height:100%;flex-direction:column}
+.screen.on{display:flex}
+.pad{padding:28px 24px;max-width:560px;width:100%;margin:0 auto}
+.en{font-family:Raleway,Arial,sans-serif;letter-spacing:.06em}
+h1{font-weight:300;font-size:44px;line-height:1.15}
+h2{font-weight:400;font-size:24px;line-height:1.35}
+p{font-size:17px;line-height:1.85;font-weight:300}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+.rule{height:1px;background:var(--fg);width:72px;margin:22px 0}
+.redrule{height:2px;background:var(--red);width:72px;margin:22px 0}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--fg);background:transparent;color:var(--fg);font-size:16px;padding:12px 22px;border-radius:0}
+button.main{background:var(--fg);color:var(--bg)}
+button.main:disabled{opacity:.25;cursor:default}
+button.link{border:none;padding:8px 0;color:var(--dim);font-size:14px;text-decoration:underline}
+.choice{display:flex;gap:12px;margin:10px 0 0}
+.choice button{flex:1}
+.choice button.sel{border-color:var(--red);color:var(--red)}
+input[type=text]{width:100%;background:transparent;border:none;border-bottom:1px solid var(--fg);color:var(--fg);font-family:inherit;font-size:20px;padding:10px 0;outline:none}
+input::placeholder{color:var(--dim)}
+.row{display:flex;gap:12px;align-items:flex-end}
+.results{list-style:none;margin-top:18px}
+.results li{padding:14px 0;border-top:1px solid var(--line);cursor:pointer;font-size:15px;line-height:1.6}
+.results li b{display:block;font-weight:600;font-size:17px}
+.results li span{color:var(--dim);font-size:13px}
+.results li:hover b{color:var(--red)}
+.top{padding:16px 20px 10px;border-bottom:1px solid var(--line)}
+.top .step{font-size:12px;color:var(--dim)}
+.top h2{font-size:20px}
+.top p{font-size:14px;line-height:1.6;margin-top:4px}
+.stage{position:relative;flex:1;min-height:320px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--dim);font-size:15px;pointer-events:none}
+.msg.err{pointer-events:auto;flex-direction:column;gap:14px}
+.zoom{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:40px;height:40px;padding:0;font-size:20px;background:rgba(11,11,11,.7)}
+.tools{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.tools button{font-size:14px;padding:9px 14px}
+.tools button.on{border-color:var(--red);color:var(--red)}
+.tools .sp{flex:1}
+.foot{display:flex;gap:10px;padding:12px 14px 18px;align-items:center}
+.foot .main{flex:1}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--dim);padding:0 20px 6px}
+.legend i{display:inline-block;width:22px;height:0;border-top:2px solid var(--red);vertical-align:middle;margin-left:6px}
+.legend i.w{border-top:1px solid var(--fg)}
+.legend i.d{border-top:1px dashed var(--fg)}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center}
+</style>
+</head>
+<body>
+
+<!-- 0 · letter -->
+<section class="screen on" id="s0">
+  <div class="pad center">
+    <p class="en small dim" dir="ltr" style="text-align:right">ROOM TO MOVE?</p>
+    <h1>مساحة<br>للحركة؟</h1>
+    <div class="redrule"></div>
+    <p>عزيزي، عزيزتي،</p>
+    <p>كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نحترمها كلّ يوم.</p>
+    <p style="margin-top:10px">أطلب منك أن ترسم هذه الحدود: الأماكن التي لا تذهب إليها، أو لا تتجاوزها، بسبب الخوف أو الحذر. لا داعي لأن تشرح السبب.</p>
+    <div class="rule"></div>
+    <p class="dim small">أنا:</p>
+    <div class="choice" id="gender">
+      <button data-g="m">ذكر</button>
+      <button data-g="f">أنثى</button>
+    </div>
+    <div style="margin-top:28px"><button class="main" id="start" disabled style="width:100%">ابدأ</button></div>
+    <p class="dim small" style="margin-top:18px">المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).</p>
+  </div>
+</section>
+
+<!-- 1 · find the place -->
+<section class="screen" id="s1">
+  <div class="pad">
+    <p class="dim small">المكان الأول من اثنين</p>
+    <h2>مكان تعرفه عن قرب</h2>
+    <p class="dim" style="font-size:15px;margin-top:6px">اكتب اسم المكان: بلدة، حيّ، شارع، أو مكان عام.</p>
+    <div class="row" style="margin-top:22px">
+      <input type="text" id="q" placeholder="مثلًا: باقة الغربية" autocomplete="off">
+      <button id="find">ابحث</button>
+    </div>
+    <ul class="results" id="results"></ul>
+    <p class="dim small" id="findmsg" style="margin-top:14px"></p>
+  </div>
+</section>
+
+<!-- 2 · draw the close-up -->
+<section class="screen" id="s2">
+  <div class="top">
+    <p class="step">المكان الأول من اثنين · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
+    <h2 id="placeName">—</h2>
+    <p class="dim">ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب.</p>
+  </div>
+  <div class="legend"><span><i class="w"></i>المكان كما هو</span><span><i></i>خطوطك</span></div>
+  <div class="stage" id="stage1">
+    <canvas id="cv1"></canvas>
+    <div class="msg" id="msg1">جارٍ تحميل خطوط المكان…</div>
+    <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
+  </div>
+  <div class="tools" data-board="1">
+    <button class="on" data-t="draw">ارسم</button>
+    <button data-t="pan">حرّك</button>
+    <button data-t="undo">تراجع</button>
+    <button data-t="clear">امسح</button>
+  </div>
+  <div class="foot">
+    <button class="link" id="none1">لا حدود لي هنا</button>
+    <button class="main" id="next1" disabled>التالي</button>
+  </div>
+</section>
+
+<!-- 3 · draw on Palestine -->
+<section class="screen" id="s3">
+  <div class="top">
+    <p class="step">المكان الثاني من اثنين</p>
+    <h2>فلسطين</h2>
+    <p class="dim">ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.</p>
+  </div>
+  <div class="legend"><span><i class="w"></i>حدود فلسطين التاريخية</span><span><i class="d"></i>الخط الأخضر</span><span><i></i>خطوطك</span></div>
+  <div class="stage" id="stage2">
+    <canvas id="cv2"></canvas>
+    <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
+  </div>
+  <div class="tools" data-board="2">
+    <button class="on" data-t="draw">ارسم</button>
+    <button data-t="pan">حرّك</button>
+    <button data-t="undo">تراجع</button>
+    <button data-t="clear">امسح</button>
+  </div>
+  <div class="foot">
+    <button class="link" id="none2">لا حدود لي هنا</button>
+    <button class="main" id="send" disabled>أرسل</button>
+  </div>
+</section>
+
+<!-- 4 · thanks -->
+<section class="screen" id="s4">
+  <div class="pad center">
+    <div class="redrule"></div>
+    <h1 id="thanksTitle">شكرًا لك.</h1>
+    <p style="margin-top:14px" id="thanksText">خطوطك أصبحت جزءًا من الخريطة.</p>
+    <p class="en small dim" dir="ltr" style="margin-top:30px;text-align:right">ROOM TO MOVE?</p>
+  </div>
+</section>
+
+<script src="palestine.js"></script>
+<script src="common.js"></script>
+<script>
+(function(){
+var SENT='rtm.sent.v1';
+var $=function(id){ return document.getElementById(id); };
+var state={g:null, place:null, none1:false, none2:false};
+var b1=null, b2=null;
+
+function show(n){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); }); $('s'+n).classList.add('on'); window.scrollTo(0,0); if(n===2&&b1) b1.resize(); if(n===3&&b2) b2.resize(); }
+
+if(localStorage.getItem(SENT)){ $('thanksTitle').textContent='شاركتَ من قبل.'; $('thanksText').textContent='شكرًا لك، خطوطك محفوظة.'; show(4); }
+
+/* 0 */
+$('gender').addEventListener('click', function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  state.g=b.dataset.g; this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('sel', x===b); });
+  $('start').disabled=false;
+});
+$('start').onclick=function(){ show(1); setTimeout(function(){ $('q').focus(); }, 50); };
+
+/* 1 */
+function find(){
+  var q=$('q').value.trim(); if(!q) return;
+  $('findmsg').textContent='جارٍ البحث…'; $('results').innerHTML='';
+  RTM.geocode(q).then(function(a){
+    if(!a.length){ $('findmsg').textContent='لم نجد هذا المكان. جرّب اسمًا آخر، أو أضف اسم البلدة.'; return; }
+    $('findmsg').textContent='اختر المكان الصحيح:';
+    a.forEach(function(r){
+      var li=document.createElement('li');
+      var b=document.createElement('b'); b.textContent=r.short;
+      var s=document.createElement('span'); s.textContent=r.name;
+      li.appendChild(b); li.appendChild(s);
+      li.onclick=function(){ choose(r, q); };
+      $('results').appendChild(li);
+    });
+  }).catch(function(){ $('findmsg').textContent='تعذّر البحث الآن. حاول مرة أخرى بعد لحظة.'; });
+}
+$('find').onclick=find;
+$('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
+
+function choose(r, typed){
+  state.place={q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6)};
+  state.none1=false;
+  $('placeName').textContent=r.short;
+  show(2);
+  if(!b1){
+    b1=new RTM.Board($('cv1'), {lat:r.lat, lon:r.lon, mpp:1, minMpp:.15, maxMpp:6, onchange:upd1});
+  } else { b1.proj=new RTM.Proj(r.lat, r.lon); b1.strokes=[]; b1.base=function(){}; }
+  b1.resize(); b1.fitRadius(260); upd1();
+  loadBase();
+}
+function loadBase(){
+  var p=state.place, m=$('msg1'); m.className='msg'; m.textContent='جارٍ تحميل خطوط المكان…'; m.style.display='flex';
+  RTM.baseLines(p.lat, p.lon, 900).then(function(lines){
+    b1.base=RTM.paintLines(lines); b1.render();
+    m.style.display=lines.length?'none':'flex';
+    if(!lines.length) m.textContent='لا توجد خطوط لهذا المكان على الخريطة. يمكنك الرسم رغم ذلك.';
+  }).catch(function(){
+    m.className='msg err'; m.innerHTML='';
+    var t=document.createElement('div'); t.textContent='تعذّر تحميل خطوط المكان.';
+    var bt=document.createElement('button'); bt.textContent='حاول مرة أخرى'; bt.onclick=loadBase;
+    m.appendChild(t); m.appendChild(bt);
+  });
+}
+$('change').onclick=function(){ show(1); };
+function upd1(){ $('next1').disabled=!(b1&&b1.strokes.length); }
+$('next1').onclick=function(){ state.none1=false; goPal(); };
+$('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; goPal(); };
+
+/* 3 */
+function goPal(){
+  show(3);
+  if(!b2){
+    b2=new RTM.Board($('cv2'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], mpp:600, minMpp:15, maxMpp:1500, onchange:upd2,
+      base:RTM.paintPalestine({dots:[[state.place.lat, state.place.lon]]})});
+    b2.resize(); b2.fitBounds(29.45,34.2,33.35,35.7);
+  } else { b2.base=RTM.paintPalestine({dots:[[state.place.lat, state.place.lon]]}); b2.render(); }
+  upd2();
+}
+function upd2(){ $('send').disabled=!(b2&&b2.strokes.length); }
+$('send').onclick=function(){ state.none2=false; submit(); };
+$('none2').onclick=function(){ if(b2) b2.clear(); state.none2=true; submit(); };
+
+/* tools */
+document.querySelectorAll('.tools').forEach(function(bar){
+  bar.addEventListener('click', function(e){
+    var bt=e.target.closest('button'); if(!bt) return;
+    var b=bar.dataset.board==='1'?b1:b2; if(!b) return;
+    var t=bt.dataset.t;
+    if(t==='draw'||t==='pan'){ b.mode=t; bar.querySelectorAll('[data-t=draw],[data-t=pan]').forEach(function(x){ x.classList.toggle('on', x===bt); }); }
+    if(t==='undo') b.undo();
+    if(t==='clear') b.clear();
+  });
+});
+document.querySelectorAll('.zoom').forEach(function(z){
+  z.addEventListener('click', function(e){
+    var bt=e.target.closest('button'); if(!bt) return;
+    var b=z.closest('#stage1')?b1:b2; if(b) b.zoom(bt.dataset.z==='in'?1/1.4:1.4);
+  });
+});
+
+/* send */
+function round(strokes, d){ var k=Math.pow(10,d); return strokes.map(function(s){ return s.map(function(p){ return [Math.round(p[0]*k)/k, Math.round(p[1]*k)/k]; }); }); }
+function submit(){
+  var btn=$('send'); btn.disabled=true; btn.textContent='جارٍ الإرسال…';
+  var e={
+    id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    v:1, lang:'ar', g:state.g, place:state.place,
+    close:state.none1?[]:round(b1?b1.strokes:[],6), noneClose:state.none1, view:b1?+b1.mpp.toFixed(3):null,
+    pal:state.none2?[]:round(b2?b2.strokes:[],4), nonePal:state.none2
+  };
+  var body=JSON.stringify(e);
+  if(body.length>45000){ e.close=round(b1.strokes,5); e.pal=round(b2.strokes,3); }
+  RTM.send(e).then(function(r){
+    if(r&&r.ok){ localStorage.setItem(SENT,'1'); show(4); }
+    else if(r&&r.full){ $('thanksTitle').textContent='اكتملت المشاركات.'; $('thanksText').textContent='شكرًا لك على رغبتك في المشاركة.'; show(4); }
+    else throw 0;
+  }).catch(function(){ btn.disabled=false; btn.textContent='أرسل'; alert('تعذّر الإرسال. حاول مرة أخرى.'); });
+}
+})();
+</script>
+</body>
+</html>
