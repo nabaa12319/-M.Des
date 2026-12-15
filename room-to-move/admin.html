@@ -221,7 +221,8 @@ var queue=[], busy=false;
 function pump(){
   if(busy||!queue.length) return; busy=true;
   var job=queue.shift();
-  RTM.baseLines(job.d.place.lat, job.d.place.lon, 900).then(function(lines){ job.b.base=RTM.paintLines(lines); job.b.render(); job.w.remove(); })
+  RTM.baseLines(job.d.place.lat, job.d.place.lon, 650, 'roads').then(function(roads){ job.b.base=RTM.paintLines(roads); job.b.render(); job.w.remove();
+      return RTM.baseLines(job.d.place.lat, job.d.place.lon, 650, 'buildings').then(function(bl){ job.b.base=RTM.paintLines(roads.concat(bl)); job.b.render(); }).catch(function(){}); })
     .catch(function(){ job.w.textContent='Map lines unavailable'; })
     .then(function(){ busy=false; setTimeout(pump, 400); });
 }

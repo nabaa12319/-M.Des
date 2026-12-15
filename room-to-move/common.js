@@ -48,27 +48,61 @@ var CITIES=[
 ];
 
 /* ---------- OpenStreetMap: search + line-only base ---------- */
-function geocode(q){
-  var u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar&countrycodes=il,ps'
-    +'&viewbox=34.2,33.35,35.9,29.45&bounded=1&q='+encodeURIComponent(q);
-  return fetch(u,{headers:{'Accept':'application/json'}}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
-    .then(function(a){ return a.map(function(x){ return {name:x.display_name, short:(x.name||x.display_name.split(',')[0]), lat:+x.lat, lon:+x.lon}; }); });
+var BOX={w:34.2,s:29.45,e:35.9,n:33.35};
+function inBox(lat,lon){ return lat>BOX.s&&lat<BOX.n&&lon>BOX.w&&lon<BOX.e; }
+function withTimeout(url, opt, ms){
+  var c=window.AbortController?new AbortController():null, t=c&&setTimeout(function(){ c.abort(); }, ms||20000);
+  opt=opt||{}; if(c) opt.signal=c.signal;
+  return fetch(url,opt).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error('http '+r.status); return r.json(); }, function(e){ clearTimeout(t); throw e; });
 }
-var OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-function baseLines(lat,lon,r){
-  var key='rtm.base.'+lat.toFixed(4)+','+lon.toFixed(4)+','+r;
+function nominatim(q){
+  var u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=ar&countrycodes=il,ps'
+    +'&viewbox='+BOX.w+','+BOX.n+','+BOX.e+','+BOX.s+'&bounded=1&q='+encodeURIComponent(q);
+  return withTimeout(u,{headers:{'Accept':'application/json'}},12000).then(function(a){
+    return a.map(function(x){ return {name:x.display_name, short:(x.name||x.display_name.split(',')[0]), kind:x.type||'', lat:+x.lat, lon:+x.lon}; });
+  }).catch(function(){ return []; });
+}
+function photon(q){
+  var u='https://photon.komoot.io/api/?limit=8&lat=32.0&lon=35.0&q='+encodeURIComponent(q);
+  return withTimeout(u,{},12000).then(function(j){
+    return (j.features||[]).map(function(f){
+      var p=f.properties||{}, c=f.geometry.coordinates;
+      var parts=[p.name, p.street, p.city||p.town||p.village, p.county].filter(Boolean);
+      return {name:parts.join('، '), short:p.name||p.street||'', kind:p.osm_value||'', lat:c[1], lon:c[0]};
+    });
+  }).catch(function(){ return []; });
+}
+function geocode(q){
+  return Promise.all([nominatim(q), photon(q)]).then(function(r){
+    var out=[], seen=[];
+    r[0].concat(r[1]).forEach(function(x){
+      if(!x.short||!inBox(x.lat,x.lon)) return;
+      for(var i=0;i<seen.length;i++){ if(seen[i].short===x.short && Math.abs(seen[i].lat-x.lat)<.003 && Math.abs(seen[i].lon-x.lon)<.003) return; }
+      seen.push(x); out.push(x);
+    });
+    return out.slice(0,10);
+  });
+}
+var OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+/* kind: 'roads' or 'buildings'. Loads a square around the point, tries several servers. */
+function baseLines(lat,lon,r,kind){
+  kind=kind||'roads';
+  var key='rtm.base2.'+kind+'.'+lat.toFixed(4)+','+lon.toFixed(4)+','+r;
   try{ var c=sessionStorage.getItem(key); if(c) return Promise.resolve(JSON.parse(c)); }catch(e){}
-  var q='[out:json][timeout:30];(way["building"](around:'+r+','+lat+','+lon+');way["highway"](around:'+r+','+lat+','+lon+'););out geom;';
+  var dlat=r/110540, dlon=r/(111320*Math.cos(lat*Math.PI/180));
+  var bb=(lat-dlat).toFixed(5)+','+(lon-dlon).toFixed(5)+','+(lat+dlat).toFixed(5)+','+(lon+dlon).toFixed(5);
+  var sel=kind==='roads'?'way["highway"]('+bb+');':'way["building"]('+bb+');';
+  var q='[out:json][timeout:25];('+sel+');out geom qt;';
   function tryAt(i){
-    return fetch(OVERPASS[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})
-      .then(function(res){ if(!res.ok) throw 0; return res.json(); })
+    return withTimeout(OVERPASS[i]+'?data='+encodeURIComponent(q),{},kind==='roads'?20000:30000)
       .catch(function(e){ if(i+1<OVERPASS.length) return tryAt(i+1); throw e; });
   }
   return tryAt(0).then(function(j){
     var out=[];
     (j.elements||[]).forEach(function(el){
       if(!el.geometry) return;
-      var t=el.tags||{}, k=t.building?'b':(/^(motorway|trunk|primary|secondary)/.test(t.highway)?'H':'h');
+      var t=el.tags||{}, k=t.building?'b':(/^(motorway|trunk|primary|secondary)/.test(t.highway)?'H':(/^(footway|path|steps|cycleway|track)/.test(t.highway)?'f':'h'));
       out.push({k:k, p:el.geometry.map(function(g){ return [+g.lat.toFixed(6), +g.lon.toFixed(6)]; })});
     });
     try{ sessionStorage.setItem(key, JSON.stringify(out)); }catch(e){}
@@ -168,10 +202,12 @@ function paintLines(lines){
   return function(c, b){
     c.lineCap='round'; c.lineJoin='round';
     lines.forEach(function(f){
-      c.strokeStyle=f.k==='b'?C.dim:C.line;
+      c.strokeStyle=(f.k==='b'||f.k==='f')?C.dim:C.line;
       c.lineWidth=f.k==='H'?2:(f.k==='h'?1.1:.7);
+      if(f.k==='f') c.setLineDash([2,3]); else c.setLineDash([]);
       b.path(f.p, f.k==='b'); c.stroke();
     });
+    c.setLineDash([]);
   };
 }
 function paintPalestine(opts){

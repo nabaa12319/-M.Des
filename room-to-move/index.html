@@ -57,6 +57,14 @@ input::placeholder{color:var(--dim)}
 .legend i.w{border-top:1px solid var(--fg)}
 .legend i.d{border-top:1px dashed var(--fg)}
 .center{flex:1;display:flex;flex-direction:column;justify-content:center}
+.cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;display:none}
+.cross:before,.cross:after{content:'';position:absolute;background:var(--red)}
+.cross:before{left:16px;top:0;width:2px;height:34px}
+.cross:after{top:16px;left:0;height:2px;width:34px}
+.locating .cross{display:block}
+.status{position:absolute;right:12px;left:64px;bottom:12px;display:none;gap:10px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--dim);text-align:right}
+.status button{font-size:13px;padding:6px 12px;background:rgba(11,11,11,.8);white-space:nowrap}
+.hide{display:none!important}
 </style>
 </head>
 <body>
@@ -101,21 +109,25 @@ input::placeholder{color:var(--dim)}
   <div class="top">
     <p class="step">المكان الأول من اثنين · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
     <h2 id="placeName">—</h2>
-    <p class="dim">ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب.</p>
+    <p class="dim" id="hint2">حرّك الخريطة حتى يصبح مكانك تمامًا تحت العلامة الحمراء، ثم اضغط «هنا مكاني».</p>
   </div>
-  <div class="legend"><span><i class="w"></i>المكان كما هو</span><span><i></i>خطوطك</span></div>
-  <div class="stage" id="stage1">
+  <div class="legend"><span><i class="w"></i>المكان كما هو</span><span id="lgMine"><i></i>خطوطك</span></div>
+  <div class="stage locating" id="stage1">
     <canvas id="cv1"></canvas>
-    <div class="msg" id="msg1">جارٍ تحميل خطوط المكان…</div>
+    <div class="cross"></div>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
+    <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
   </div>
-  <div class="tools" data-board="1">
+  <div class="tools hide" data-board="1" id="tools1">
     <button class="on" data-t="draw">ارسم</button>
     <button data-t="pan">حرّك</button>
     <button data-t="undo">تراجع</button>
     <button data-t="clear">امسح</button>
   </div>
-  <div class="foot">
+  <div class="foot" id="footLocate">
+    <button class="main" id="here">هنا مكاني</button>
+  </div>
+  <div class="foot hide" id="footDraw">
     <button class="link" id="none1">لا حدود لي هنا</button>
     <button class="main" id="next1" disabled>التالي</button>
   </div>
@@ -181,8 +193,8 @@ function find(){
   var q=$('q').value.trim(); if(!q) return;
   $('findmsg').textContent='جارٍ البحث…'; $('results').innerHTML='';
   RTM.geocode(q).then(function(a){
-    if(!a.length){ $('findmsg').textContent='لم نجد هذا المكان. جرّب اسمًا آخر، أو أضف اسم البلدة.'; return; }
-    $('findmsg').textContent='اختر المكان الصحيح:';
+    if(!a.length){ $('findmsg').textContent='لم نجد هذا المكان. اكتب اسم البلدة فقط، ثم حرّك الخريطة إلى شارعك.'; return; }
+    $('findmsg').textContent='اختر الأقرب إلى مكانك. في الخطوة التالية يمكنك تحريك الخريطة إلى المكان بالضبط.';
     a.forEach(function(r){
       var li=document.createElement('li');
       var b=document.createElement('b'); b.textContent=r.short;
@@ -196,31 +208,51 @@ function find(){
 $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
 
+var loaded=null, phase='locate';
 function choose(r, typed){
-  state.place={q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6)};
+  state.place={q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6), searchLat:+r.lat.toFixed(6), searchLon:+r.lon.toFixed(6)};
   state.none1=false;
   $('placeName').textContent=r.short;
   show(2);
-  if(!b1){
-    b1=new RTM.Board($('cv1'), {lat:r.lat, lon:r.lon, mpp:1, minMpp:.15, maxMpp:6, onchange:upd1});
-  } else { b1.proj=new RTM.Proj(r.lat, r.lon); b1.strokes=[]; b1.base=function(){}; }
-  b1.resize(); b1.fitRadius(260); upd1();
-  loadBase();
+  if(!b1){ b1=new RTM.Board($('cv1'), {lat:r.lat, lon:r.lon, mpp:1, minMpp:.15, maxMpp:8, onchange:upd1}); }
+  else { b1.proj=new RTM.Proj(r.lat, r.lon); b1.strokes=[]; }
+  b1.base=function(){};
+  setPhase('locate');
+  b1.resize(); b1.fitRadius(300); upd1();
+  loadBase(r.lat, r.lon);
 }
-function loadBase(){
-  var p=state.place, m=$('msg1'); m.className='msg'; m.textContent='جارٍ تحميل خطوط المكان…'; m.style.display='flex';
-  RTM.baseLines(p.lat, p.lon, 900).then(function(lines){
-    b1.base=RTM.paintLines(lines); b1.render();
-    m.style.display=lines.length?'none':'flex';
-    if(!lines.length) m.textContent='لا توجد خطوط لهذا المكان على الخريطة. يمكنك الرسم رغم ذلك.';
-  }).catch(function(){
-    m.className='msg err'; m.innerHTML='';
-    var t=document.createElement('div'); t.textContent='تعذّر تحميل خطوط المكان.';
-    var bt=document.createElement('button'); bt.textContent='حاول مرة أخرى'; bt.onclick=loadBase;
-    m.appendChild(t); m.appendChild(bt);
-  });
+function setPhase(p){
+  phase=p;
+  $('stage1').classList.toggle('locating', p==='locate');
+  $('tools1').classList.toggle('hide', p==='locate');
+  $('footLocate').classList.toggle('hide', p!=='locate');
+  $('footDraw').classList.toggle('hide', p==='locate');
+  $('hint2').textContent=p==='locate'?'حرّك الخريطة حتى يصبح مكانك تمامًا تحت العلامة الحمراء، ثم اضغط «هنا مكاني».':'ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب.';
+  if(b1){ b1.mode=p==='locate'?'pan':'draw'; }
+  document.querySelectorAll('#tools1 [data-t=draw],#tools1 [data-t=pan]').forEach(function(x){ x.classList.toggle('on', x.dataset.t===(p==='locate'?'pan':'draw')); });
 }
-$('change').onclick=function(){ show(1); };
+function status(t, retry){
+  $('status1').style.display=t?'flex':'none'; $('statusText').textContent=t||''; $('retry1').classList.toggle('hide', !retry);
+}
+function loadBase(lat, lon){
+  var R=650, layers={roads:[], buildings:[]}, me=loaded={lat:lat, lon:lon};
+  function paint(){ if(loaded!==me) return; b1.base=RTM.paintLines(layers.roads.concat(layers.buildings)); b1.render(); }
+  status('جارٍ تحميل الشوارع…');
+  RTM.baseLines(lat, lon, R, 'roads').then(function(l){
+    layers.roads=l; paint(); status('جارٍ تحميل البيوت…');
+    return RTM.baseLines(lat, lon, R, 'buildings').then(function(l2){ layers.buildings=l2; paint(); status(''); })
+      .catch(function(){ status('تعذّر تحميل البيوت. يمكنك المتابعة مع الشوارع.', true); });
+  }).catch(function(){ status('تعذّر تحميل خطوط المكان. يمكنك الرسم رغم ذلك.', true); });
+  $('retry1').onclick=function(){ loadBase(lat, lon); };
+}
+$('here').onclick=function(){
+  var c=b1.toLL(b1.W/2, b1.H/2);
+  var moved=RTM.distM([loaded.lat, loaded.lon], c);
+  state.place.moved=Math.round(RTM.distM([state.place.searchLat,state.place.searchLon], c)); state.place.lat=+c[0].toFixed(6); state.place.lon=+c[1].toFixed(6);
+  setPhase('draw');
+  if(moved>350) loadBase(c[0], c[1]);
+};
+$('change').onclick=function(){ show(1); status(''); };
 function upd1(){ $('next1').disabled=!(b1&&b1.strokes.length); }
 $('next1').onclick=function(){ state.none1=false; goPal(); };
 $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; goPal(); };
