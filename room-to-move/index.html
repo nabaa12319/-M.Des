@@ -65,6 +65,16 @@ input::placeholder{color:var(--dim)}
 .status{position:absolute;right:12px;left:64px;bottom:12px;display:none;gap:10px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--dim);text-align:right}
 .status button{font-size:13px;padding:6px 12px;background:rgba(11,11,11,.8);white-space:nowrap}
 .hide{display:none!important}
+.bgsw{position:absolute;right:12px;top:12px;display:flex}
+.bgsw button{font-size:12px;padding:7px 10px;background:rgba(11,11,11,.75)}
+.bgsw button+button{border-right:none}
+.bgsw button.on{border-color:var(--red);color:var(--red)}
+.bgsw button.on+button{border-right:1px solid var(--fg)}
+.gps{width:100%;margin-top:22px;display:flex;align-items:center;justify-content:center;gap:10px}
+.gps i{width:12px;height:12px;border:1.5px solid var(--red);border-radius:50%;position:relative}
+.gps i:after{content:'';position:absolute;left:3px;top:3px;width:3px;height:3px;background:var(--red);border-radius:50%}
+.or{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px;margin:22px 0 4px}
+.or:before,.or:after{content:'';flex:1;height:1px;background:var(--line)}
 .key{display:flex;gap:12px;overflow-x:auto;padding:0 20px 8px;font-size:11px;color:var(--dim);white-space:nowrap;scrollbar-width:none}
 .key span{display:inline-flex;align-items:center;gap:4px}
 .key canvas{width:16px;height:16px}
@@ -98,7 +108,10 @@ input::placeholder{color:var(--dim)}
     <p class="dim small">المكان الأول من اثنين</p>
     <h2>مكان تعرفه عن قرب</h2>
     <p class="dim" style="font-size:15px;margin-top:6px">اكتب اسم المكان: بلدة، حيّ، شارع، أو مكان عام.</p>
-    <div class="row" style="margin-top:22px">
+    <button class="gps" id="gps"><i></i>أنا هناك الآن: استخدم موقع الهاتف</button>
+    <p class="dim small" id="gpsmsg" style="margin-top:8px"></p>
+    <div class="or">أو</div>
+    <div class="row" style="margin-top:8px">
       <input type="text" id="q" placeholder="مثلًا: باقة الغربية" autocomplete="off">
       <button id="find">ابحث</button>
     </div>
@@ -119,6 +132,7 @@ input::placeholder{color:var(--dim)}
   <div class="stage locating" id="stage1">
     <canvas id="cv1"></canvas>
     <div class="cross"></div>
+    <div class="bgsw" id="bgsw"><button data-bg="sat" class="on">صورة جوية</button><button data-bg="lines">خطوط</button></div>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
   </div>
@@ -180,7 +194,7 @@ var SENT='rtm.sent.v1';
 /* Test mode: true lets the same phone send again and again. Set to false before sharing publicly. */
 var ALLOW_REPEAT=true;
 var $=function(id){ return document.getElementById(id); };
-var state={g:null, place:null, none1:false, none2:false};
+var state={g:null, place:null, none1:false, none2:false, bg:'sat'};
 var b1=null, b2=null;
 
 function show(n){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); }); $('s'+n).classList.add('on'); window.scrollTo(0,0); if(n===2&&b1) b1.resize(); if(n===3&&b2) b2.resize(); }
@@ -225,14 +239,14 @@ $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
 
 var loaded=null, phase='locate';
-function choose(r, typed){
-  state.place={q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6), searchLat:+r.lat.toFixed(6), searchLon:+r.lon.toFixed(6)};
+function choose(r, typed, src){
+  state.place={src:src||'search', q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6), searchLat:+r.lat.toFixed(6), searchLon:+r.lon.toFixed(6)};
   state.none1=false;
   $('placeName').textContent=r.short;
   show(2);
   if(!b1){ b1=new RTM.Board($('cv1'), {lat:r.lat, lon:r.lon, mpp:1, minMpp:.15, maxMpp:8, onchange:upd1}); }
   else { b1.proj=new RTM.Proj(r.lat, r.lon); b1.strokes=[]; }
-  b1.base=function(){};
+  b1.base=RTM.paintLines([], {sat:function(){ return state.bg==='sat'; }});
   setPhase('locate');
   b1.resize(); b1.fitRadius(300); upd1();
   loadBase(r.lat, r.lon);
@@ -252,7 +266,7 @@ function status(t, retry){
 }
 function loadBase(lat, lon){
   var R=650, layers={roads:[], buildings:[], pois:[]}, me=loaded={lat:lat, lon:lon};
-  function paint(){ if(loaded!==me) return; b1.base=RTM.paintLines(layers.buildings.concat(layers.roads, layers.pois)); b1.render(); }
+  function paint(){ if(loaded!==me) return; b1.base=RTM.paintLines(layers.buildings.concat(layers.roads, layers.pois), {sat:function(){ return state.bg==='sat'; }}); b1.render(); }
   status('جارٍ تحميل الشوارع…');
   RTM.baseLines(lat, lon, R, 'roads').then(function(l){
     layers.roads=l; paint(); status('جارٍ تحميل الأسماء والبيوت…');
@@ -273,6 +287,21 @@ $('change').onclick=function(){ show(1); status(''); };
 function upd1(){ $('next1').disabled=!(b1&&b1.strokes.length); }
 $('next1').onclick=function(){ state.none1=false; goPal(); };
 $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; goPal(); };
+
+$('bgsw').addEventListener('click', function(e){
+  var bt=e.target.closest('button'); if(!bt) return; state.bg=bt.dataset.bg;
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.render();
+});
+$('gps').onclick=function(){
+  if(!navigator.geolocation){ $('gpsmsg').textContent='هذا الهاتف لا يسمح بتحديد الموقع. اكتب اسم المكان.'; return; }
+  $('gpsmsg').textContent='جارٍ تحديد موقعك…';
+  navigator.geolocation.getCurrentPosition(function(p){
+    var la=p.coords.latitude, lo=p.coords.longitude;
+    if(!(la>29.45&&la<33.35&&lo>34.2&&lo<35.9)){ $('gpsmsg').textContent='موقعك خارج حدود الخريطة. اكتب اسم المكان.'; return; }
+    RTM.reverse(la,lo).then(function(r){ $('gpsmsg').textContent=''; choose({short:r.short, name:r.name, lat:la, lon:lo}, '', 'gps'); });
+  }, function(){ $('gpsmsg').textContent='لم نتمكّن من معرفة موقعك. اسمح للمتصفح بالوصول إلى الموقع، أو اكتب اسم المكان.'; },
+  {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+};
 
 /* 3 */
 function goPal(){
@@ -312,7 +341,7 @@ function submit(){
   var btn=$('send'); btn.disabled=true; btn.textContent='جارٍ الإرسال…';
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-    v:1, lang:'ar', g:state.g, place:state.place,
+    v:2, lang:'ar', g:state.g, place:state.place, bg:state.bg,
     close:state.none1?[]:round(b1?b1.strokes:[],6), noneClose:state.none1, view:b1?+b1.mpp.toFixed(3):null,
     pal:state.none2?[]:round(b2?b2.strokes:[],4), nonePal:state.none2
   };
