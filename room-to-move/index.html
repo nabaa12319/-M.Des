@@ -65,6 +65,9 @@ input::placeholder{color:var(--dim)}
 .status{position:absolute;right:12px;left:64px;bottom:12px;display:none;gap:10px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--dim);text-align:right}
 .status button{font-size:13px;padding:6px 12px;background:rgba(11,11,11,.8);white-space:nowrap}
 .hide{display:none!important}
+.key{display:flex;gap:12px;overflow-x:auto;padding:0 20px 8px;font-size:11px;color:var(--dim);white-space:nowrap;scrollbar-width:none}
+.key span{display:inline-flex;align-items:center;gap:4px}
+.key canvas{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -111,7 +114,8 @@ input::placeholder{color:var(--dim)}
     <h2 id="placeName">—</h2>
     <p class="dim" id="hint2">حرّك الخريطة حتى يصبح مكانك تمامًا تحت العلامة الحمراء، ثم اضغط «هنا مكاني».</p>
   </div>
-  <div class="legend"><span><i class="w"></i>المكان كما هو</span><span id="lgMine"><i></i>خطوطك</span></div>
+  <div class="legend"><span><i class="w"></i>المكان كما هو</span><span id="lgMine"><i></i>خطوطك</span><span><i class="d" style="border-top-style:dotted"></i>ممرّ مشاة</span></div>
+  <div class="key" id="key1"></div>
   <div class="stage locating" id="stage1">
     <canvas id="cv1"></canvas>
     <div class="cross"></div>
@@ -164,6 +168,7 @@ input::placeholder{color:var(--dim)}
     <h1 id="thanksTitle">شكرًا لك.</h1>
     <p style="margin-top:14px" id="thanksText">خطوطك أصبحت جزءًا من الخريطة.</p>
     <p class="en small dim" dir="ltr" style="margin-top:30px;text-align:right">ROOM TO MOVE?</p>
+    <div id="againWrap" style="margin-top:30px"><button id="again">شارك مرة أخرى</button></div>
   </div>
 </section>
 
@@ -172,20 +177,31 @@ input::placeholder{color:var(--dim)}
 <script>
 (function(){
 var SENT='rtm.sent.v1';
+/* Test mode: true lets the same phone send again and again. Set to false before sharing publicly. */
+var ALLOW_REPEAT=true;
 var $=function(id){ return document.getElementById(id); };
 var state={g:null, place:null, none1:false, none2:false};
 var b1=null, b2=null;
 
 function show(n){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); }); $('s'+n).classList.add('on'); window.scrollTo(0,0); if(n===2&&b1) b1.resize(); if(n===3&&b2) b2.resize(); }
 
-if(localStorage.getItem(SENT)){ $('thanksTitle').textContent='شاركتَ من قبل.'; $('thanksText').textContent='شكرًا لك، خطوطك محفوظة.'; show(4); }
+if(!ALLOW_REPEAT && localStorage.getItem(SENT)){ $('thanksTitle').textContent='شاركتَ من قبل.'; $('thanksText').textContent='شكرًا لك، خطوطك محفوظة.'; show(4); }
 
+/* icon key */
+RTM.POI_KEY.forEach(function(k){
+  var sp=document.createElement('span'), cv=document.createElement('canvas'); cv.width=32; cv.height=32;
+  var c=cv.getContext('2d'); c.scale(2,2); RTM.icon(c, k[0], 8, 8);
+  var t=document.createElement('b'); t.style.fontWeight='300'; t.textContent=k[1];
+  sp.appendChild(cv); sp.appendChild(t); $('key1').appendChild(sp);
+});
 /* 0 */
 $('gender').addEventListener('click', function(e){
   var b=e.target.closest('button'); if(!b) return;
   state.g=b.dataset.g; this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('sel', x===b); });
   $('start').disabled=false;
 });
+if(!ALLOW_REPEAT) $('againWrap').style.display='none';
+$('again').onclick=function(){ location.reload(); };
 $('start').onclick=function(){ show(1); setTimeout(function(){ $('q').focus(); }, 50); };
 
 /* 1 */
@@ -235,11 +251,12 @@ function status(t, retry){
   $('status1').style.display=t?'flex':'none'; $('statusText').textContent=t||''; $('retry1').classList.toggle('hide', !retry);
 }
 function loadBase(lat, lon){
-  var R=650, layers={roads:[], buildings:[]}, me=loaded={lat:lat, lon:lon};
-  function paint(){ if(loaded!==me) return; b1.base=RTM.paintLines(layers.roads.concat(layers.buildings)); b1.render(); }
+  var R=650, layers={roads:[], buildings:[], pois:[]}, me=loaded={lat:lat, lon:lon};
+  function paint(){ if(loaded!==me) return; b1.base=RTM.paintLines(layers.buildings.concat(layers.roads, layers.pois)); b1.render(); }
   status('جارٍ تحميل الشوارع…');
   RTM.baseLines(lat, lon, R, 'roads').then(function(l){
-    layers.roads=l; paint(); status('جارٍ تحميل البيوت…');
+    layers.roads=l; paint(); status('جارٍ تحميل الأسماء والبيوت…');
+    RTM.baseLines(lat, lon, R, 'pois').then(function(p){ layers.pois=p; paint(); }).catch(function(){});
     return RTM.baseLines(lat, lon, R, 'buildings').then(function(l2){ layers.buildings=l2; paint(); status(''); })
       .catch(function(){ status('تعذّر تحميل البيوت. يمكنك المتابعة مع الشوارع.', true); });
   }).catch(function(){ status('تعذّر تحميل خطوط المكان. يمكنك الرسم رغم ذلك.', true); });
