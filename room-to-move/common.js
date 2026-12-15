@@ -262,7 +262,8 @@ function paintLines(lines, opts){
     c.lineCap='round'; c.lineJoin='round';
     var pois=[], named={};
     /* photo when far, drawing when close: fade between ~0.8 and ~0.45 m per pixel */
-    var photo=(opts.sat&&opts.sat())?Math.max(0,Math.min(1,(b.mpp-.45)/(.8-.45))):0;
+    var hi=Math.max(.8, nativeMpp(b.proj.lat0)*.9), lo=hi*.55;
+    var photo=(opts.sat&&opts.sat())?Math.max(0,Math.min(1,(b.mpp-lo)/(hi-lo))):0;
     if(photo>0) satellite(c,b,photo);
     var sat=photo>.5;
     lines.forEach(function(f){
@@ -310,31 +311,44 @@ function paintLines(lines, opts){
   };
 }
 /* ---------- aerial photo tiles (Esri World Imagery), drawn grey and dark ---------- */
-var TILE_URL='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-var tiles={};
+var TILE_URL='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false';
+var tiles={}, MAXZ=18;   /* lowered automatically when a level has no photo for this area */
 function tx(lon,z){ return (lon+180)/360*Math.pow(2,z); }
 function ty(lat,z){ var r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z); }
 function tlon(x,z){ return x/Math.pow(2,z)*360-180; }
 function tlat(y,z){ var n=Math.PI*(1-2*y/Math.pow(2,z)); return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n))); }
+function nativeMpp(lat){ return 156543*Math.cos(lat*Math.PI/180)/Math.pow(2,MAXZ); }
+function getTile(z,x,y,b){
+  var k=z+'/'+y+'/'+x, t=tiles[k];
+  if(!t){
+    t=tiles[k]={im:new Image(), ok:false, bad:false};
+    t.im.onload=function(){ t.ok=true; redraw(b); };
+    t.im.onerror=function(){ t.bad=true; if(z<=MAXZ && z>12){ MAXZ=z-1; } redraw(b); };
+    t.im.src=TILE_URL.replace('{z}',z).replace('{y}',y).replace('{x}',x);
+  }
+  return t;
+}
+function redraw(b){ if(!b._raf) b._raf=requestAnimationFrame(function(){ b._raf=0; b.render(); }); }
 function satellite(c,b,alpha){
   var d=window.devicePixelRatio||1, lat=b.proj.lat0;
   var z=Math.ceil(Math.log2(156543*Math.cos(lat*Math.PI/180)/(b.mpp/Math.min(d,2))));
-  z=Math.max(10, Math.min(17, z)); /* deeper levels are often empty grey tiles here */
+  z=Math.max(10, Math.min(MAXZ, z));
   var nw=b.toLL(0,0), se=b.toLL(b.W,b.H);
   var x0=Math.floor(tx(nw[1],z)), x1=Math.floor(tx(se[1],z)), y0=Math.floor(ty(nw[0],z)), y1=Math.floor(ty(se[0],z));
   if((x1-x0+1)*(y1-y0+1)>80) return;
+  c.globalAlpha=alpha==null?1:alpha;
   for(var x=x0;x<=x1;x++) for(var y=y0;y<=y1;y++){
-    var k=z+'/'+y+'/'+x, im=tiles[k];
-    if(!im){
-      im=tiles[k]=new Image();
-      im.onload=function(){ if(!b._raf) b._raf=requestAnimationFrame(function(){ b._raf=0; b.render(); }); };
-      im.src=TILE_URL.replace('{z}',z).replace('{y}',y).replace('{x}',x);
-    }
-    if(im.complete&&im.naturalWidth){
-      var a=b.toScreen(tlat(y,z),tlon(x,z)), e=b.toScreen(tlat(y+1,z),tlon(x+1,z));
-      c.globalAlpha=alpha==null?1:alpha; c.drawImage(im, a[0], a[1], e[0]-a[0]+.6, e[1]-a[1]+.6); c.globalAlpha=1;
+    var a=b.toScreen(tlat(y,z),tlon(x,z)), e=b.toScreen(tlat(y+1,z),tlon(x+1,z)), w=e[0]-a[0]+.6, h=e[1]-a[1]+.6;
+    var t=getTile(z,x,y,b);
+    if(t.ok){ c.drawImage(t.im, a[0], a[1], w, h); continue; }
+    /* not there (yet): draw the part of a coarser photo that covers this square */
+    for(var dz=1; dz<=6 && z-dz>=10; dz++){
+      var s=Math.pow(2,dz), px=Math.floor(x/s), py=Math.floor(y/s), pt=getTile(z-dz,px,py,b);
+      if(pt.ok){ var sz=256/s; c.drawImage(pt.im, (x-px*s)*sz, (y-py*s)*sz, sz, sz, a[0], a[1], w, h); break; }
+      if(!pt.bad) break;
     }
   }
+  c.globalAlpha=1;
   /* grey it, then darken, so it stays black / white / red */
   c.save(); c.globalCompositeOperation='saturation'; c.fillStyle='#000'; c.fillRect(0,0,b.W,b.H);
   c.globalCompositeOperation='source-over'; c.fillStyle='rgba(11,11,11,.5)'; c.fillRect(0,0,b.W,b.H); c.restore();
