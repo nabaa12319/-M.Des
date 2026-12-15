@@ -261,13 +261,15 @@ function paintLines(lines, opts){
   return function(c, b){
     c.lineCap='round'; c.lineJoin='round';
     var pois=[], named={};
-    var sat=opts.sat&&opts.sat();
-    if(sat) satellite(c,b);
+    /* photo when far, drawing when close: fade between ~0.8 and ~0.45 m per pixel */
+    var photo=(opts.sat&&opts.sat())?Math.max(0,Math.min(1,(b.mpp-.45)/(.8-.45))):0;
+    if(photo>0) satellite(c,b,photo);
+    var sat=photo>.5;
     lines.forEach(function(f){
       if(f.k==='p'){ pois.push(f); return; }
       if(f.k==='b'){
-        if(sat) return;
-        b.path(f.p, true); c.fillStyle='rgba(242,240,235,.13)'; c.fill(); c.strokeStyle='rgba(242,240,235,.5)'; c.lineWidth=.7; c.setLineDash([]); c.stroke(); return;
+        var ha=1-photo; if(ha<=0) return;
+        b.path(f.p, true); c.fillStyle='rgba(242,240,235,'+(.13*ha)+')'; c.fill(); c.strokeStyle='rgba(242,240,235,'+(.55*ha)+')'; c.lineWidth=b.mpp<.4?1:.7; c.setLineDash([]); c.stroke(); return;
       }
       c.strokeStyle=f.k==='f'?C.dim:(sat?'rgba(242,240,235,.85)':C.line);
       c.lineWidth=f.k==='H'?2:(f.k==='h'?(sat?.9:1.1):(f.k==='r'?1.4:.7));
@@ -314,10 +316,10 @@ function tx(lon,z){ return (lon+180)/360*Math.pow(2,z); }
 function ty(lat,z){ var r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z); }
 function tlon(x,z){ return x/Math.pow(2,z)*360-180; }
 function tlat(y,z){ var n=Math.PI*(1-2*y/Math.pow(2,z)); return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n))); }
-function satellite(c,b){
+function satellite(c,b,alpha){
   var d=window.devicePixelRatio||1, lat=b.proj.lat0;
   var z=Math.ceil(Math.log2(156543*Math.cos(lat*Math.PI/180)/(b.mpp/Math.min(d,2))));
-  z=Math.max(10, Math.min(19, z));
+  z=Math.max(10, Math.min(17, z)); /* deeper levels are often empty grey tiles here */
   var nw=b.toLL(0,0), se=b.toLL(b.W,b.H);
   var x0=Math.floor(tx(nw[1],z)), x1=Math.floor(tx(se[1],z)), y0=Math.floor(ty(nw[0],z)), y1=Math.floor(ty(se[0],z));
   if((x1-x0+1)*(y1-y0+1)>80) return;
@@ -330,7 +332,7 @@ function satellite(c,b){
     }
     if(im.complete&&im.naturalWidth){
       var a=b.toScreen(tlat(y,z),tlon(x,z)), e=b.toScreen(tlat(y+1,z),tlon(x+1,z));
-      c.drawImage(im, a[0], a[1], e[0]-a[0]+.6, e[1]-a[1]+.6);
+      c.globalAlpha=alpha==null?1:alpha; c.drawImage(im, a[0], a[1], e[0]-a[0]+.6, e[1]-a[1]+.6); c.globalAlpha=1;
     }
   }
   /* grey it, then darken, so it stays black / white / red */
