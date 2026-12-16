@@ -72,6 +72,8 @@ input::placeholder{color:var(--dim)}
 .status{position:absolute;right:12px;left:64px;bottom:12px;display:none;gap:10px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--dim);text-align:right}
 .status button{font-size:13px;padding:6px 12px;background:rgba(11,11,11,.8);white-space:nowrap}
 .hide{display:none!important}
+.housebtn{position:absolute;right:12px;top:52px;font-size:12px;padding:7px 10px;background:rgba(11,11,11,.75);z-index:3}
+.housebtn.on{border-color:var(--red);color:var(--red)}
 .palsearch{display:flex;gap:10px;padding:2px 20px 8px;align-items:flex-end}
 .palsearch input{font-size:16px;padding:6px 0}
 .palsearch button{font-size:13px;padding:7px 12px}
@@ -145,7 +147,7 @@ input::placeholder{color:var(--dim)}
   <div class="stage locating" id="stage1">
     <div id="cv1" class="mapbox"></div>
     <div class="cross"></div>
-    <div class="bgsw" id="bgsw"><button data-bg="sat">صورة جوية</button><button data-bg="lines" class="on">خطوط</button></div>
+    <div class="bgsw" id="bgsw"><button data-bg="auto" class="on">تلقائي</button><button data-bg="map">خريطة</button><button data-bg="draw">رسم</button><button data-bg="sat">جوية</button></div>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
   </div>
@@ -177,6 +179,8 @@ input::placeholder{color:var(--dim)}
   <p class="dim" style="font-size:12px;padding:0 20px 6px">قرّب الخريطة: أسماء وحدود البلدات، ثم المعالم والمداخل، ثم الحارات والبيوت.</p>
   <div class="stage" id="stage2">
     <div id="cv2" class="mapbox"></div>
+    <div class="bgsw" id="bgsw2"><button data-bg="auto" class="on">تلقائي</button><button data-bg="map">خريطة</button><button data-bg="draw">رسم</button><button data-bg="sat">جوية</button></div>
+    <button class="housebtn" id="houses2">بيوت: مخفية</button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
   </div>
   <div class="tools" data-board="2">
@@ -211,7 +215,7 @@ var SENT='rtm.sent.v1';
 /* Test mode: true lets the same phone send again and again. Set to false before sharing publicly. */
 var ALLOW_REPEAT=true;
 var $=function(id){ return document.getElementById(id); };
-var state={g:null, place:null, none1:false, none2:false, bg:'lines'};
+var state={g:null, place:null, none1:false, none2:false, bg:'auto', bg2:'auto', houses2:false};
 var b1=null, b2=null;
 
 function show(n){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); }); $('s'+n).classList.add('on'); window.scrollTo(0,0); if(n===2&&b1) b1.resize(); if(n===3&&b2) b2.resize(); }
@@ -265,7 +269,7 @@ function choose(r, typed, src){
     status('جارٍ تحميل الخريطة…');
     b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:15.3, onchange:upd1});
     b1.whenReady.then(function(m){
-      m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setSat(state.bg==='sat'); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
+      m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setLook(state.bg); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
       m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
     });
   } else { b1.strokes=[]; b1.update(); b1.flyTo(r.lat, r.lon, 15.3); }
@@ -298,7 +302,7 @@ $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; goPal(); };
 
 $('bgsw').addEventListener('click', function(e){
   var bt=e.target.closest('button'); if(!bt) return; state.bg=bt.dataset.bg;
-  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.setSat(state.bg==='sat');
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.setLook(state.bg);
 });
 $('gps').onclick=function(){
   if(!navigator.geolocation){ $('gpsmsg').textContent='هذا الهاتف لا يسمح بتحديد الموقع. اكتب اسم المكان.'; return; }
@@ -325,10 +329,16 @@ function palFind(){
 $('pfind').onclick=palFind;
 $('pq').addEventListener('keydown', function(e){ if(e.key==='Enter') palFind(); });
 
+$('bgsw2').addEventListener('click', function(e){
+  var bt=e.target.closest('button'); if(!bt) return; state.bg2=bt.dataset.bg;
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b2) b2.setLook(state.bg2);
+});
+$('houses2').onclick=function(){ state.houses2=!state.houses2; this.textContent=state.houses2?'بيوت: ظاهرة':'بيوت: مخفية'; this.classList.toggle('on', state.houses2); if(b2) b2.setLook(null, state.houses2); };
+
 /* 3 */
 function goPal(){
   show(3);
-  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, fitPal:true, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); }); }
+  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, fitPal:true, look:state.bg2, houses:state.houses2, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); m.map.on('load', function(){ m.setLook(state.bg2, state.houses2); }); }); }
   else { b2.setDots([[state.place.lat, state.place.lon]]); b2.resize(); }
   upd2();
 }

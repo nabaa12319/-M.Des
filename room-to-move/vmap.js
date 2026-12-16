@@ -54,7 +54,8 @@ function baseStyle(){
     var src=null; Object.keys(s.sources||{}).forEach(function(k){ var v=s.sources[k]; if(v.type==='vector'&&!src) src=v; });
     /* use the exact font names the OpenFreeMap style uses, so labels (and tiles) load */
     (s.layers||[]).some(function(l){ var f=l.layout&&l.layout['text-font']; if(Array.isArray(f)&&typeof f[0]==='string'){ FONT=[f[0]]; return true; } return false; });
-    return {src:src, glyphs:s.glyphs};
+    var srcKey=null; Object.keys(s.sources||{}).forEach(function(k){ if(s.sources[k]===src) srcKey=k; });
+    return {src:src, glyphs:s.glyphs, lib:{layers:s.layers||[], srcKey:srcKey, sprite:s.sprite}};
   }).catch(function(){
     return {src:{type:'vector', url:'https://tiles.openfreemap.org/planet'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf'};
   }).then(function(bs){ return ovb.then(function(u){ bs.ovb=u; return bs; }); });
@@ -107,6 +108,7 @@ function layers(kind, ovb){
     layout:{'line-cap':'round','line-join':'round'},
     paint:{'line-color':C.bg,'line-width':['interpolate',['linear'],['zoom'],15.4,0,15.6,6,17,11.6,18,19.4,19,33]}});
   if(kind==='pal'){
+    L.push({id:'pal-case', type:'line', source:'pal', paint:{'line-color':'#111','line-width':4,'line-opacity':.85}});
     L.push({id:'pal-out', type:'line', source:'pal', filter:['==',['get','k'],'out'], paint:{'line-color':C.line,'line-width':1.8}});
     L.push({id:'pal-green', type:'line', source:'pal', filter:['==',['get','k'],'green'], paint:{'line-color':C.line,'line-width':1.2,'line-dasharray':[4,3]}});
   }
@@ -128,6 +130,7 @@ function layers(kind, ovb){
     paint:{'text-color':C.line,'text-halo-color':C.bg,'text-halo-width':1.8}});
   /* landmarks: invisible here, drawn as our own line icons on the overlay */
   L.push({id:'poi-q', type:'circle', source:'omt', 'source-layer':'poi', minzoom:kind==='pal'?12:14.5, paint:{'circle-radius':1,'circle-opacity':0}});
+  L.push({id:'dots-case', type:'circle', source:'dots', paint:{'circle-radius':5,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#111','circle-stroke-width':4}});
   L.push({id:'dots', type:'circle', source:'dots', paint:{'circle-radius':5,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':C.line,'circle-stroke-width':1.6}});
   L.push({id:'mine', type:'line', source:'mine', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':C.red,'line-width':3.2}});
   return L;
@@ -173,7 +176,7 @@ function simplify(pts, tol){
 function VMap(el, o){
   var self=this; o=o||{};
   this.el=el; this.kind=o.kind||'close'; this.strokes=[]; this.mode='pan'; this.onchange=o.onchange||function(){};
-  this.sat=false; this.ready=false; this.dotList=o.dots||[];
+  this.sat=false; this.look=o.look||'auto'; this.houses=o.houses!==false; this.ready=false; this.dotList=o.dots||[];
   if(getComputedStyle(el).position==='static') el.style.position='relative';
   var mapDiv=document.createElement('div'); mapDiv.style.cssText='position:absolute;inset:0'; el.appendChild(mapDiv);
   var ov=this.ov=document.createElement('canvas'); ov.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; el.appendChild(ov);
@@ -185,6 +188,24 @@ function VMap(el, o){
       dots:{type:'geojson', data:{type:'FeatureCollection', features:[]}},
       pal:{type:'geojson', data:self.kind==='pal'?palGeo():{type:'FeatureCollection', features:[]}}
     }, layers:layers(self.kind, bs.ovb)};
+    /* the ordinary map (OpenFreeMap "Liberty"), shown as it is, with Arabic names where they exist */
+    self.libIds=[]; self.ranges={};
+    if(bs.lib&&bs.lib.srcKey){
+      if(bs.lib.sprite) style.sprite=bs.lib.sprite;
+      var libL=[];
+      bs.lib.layers.forEach(function(l){
+        if(l.type!=='background' && l.source!==bs.lib.srcKey) return;
+        var c=JSON.parse(JSON.stringify(l)); c.id='lib-'+l.id; if(c.source) c.source='omt';
+        if(c.type==='symbol' && c.layout && c.layout['text-field']) c.layout['text-field']=NAME;
+        libL.push(c); self.libIds.push(c.id);
+      });
+      style.layers.splice(1,0,...libL);
+    }
+    self.drawIds=[];
+    style.layers.forEach(function(l){
+      self.ranges[l.id]=[l.minzoom||0, l.maxzoom||24];
+      if(l.id.indexOf('lib-')!==0 && ['bg','sat','pal-case','pal-out','pal-green','dots-case','dots','mine','poi-q'].indexOf(l.id)<0) self.drawIds.push(l.id);
+    });
     if(bs.ovb){ style.sources.ovb={type:'vector', url:'pmtiles://'+bs.ovb.url, attribution:/source\.coop/.test(bs.ovb.url)?'Buildings © Google, Microsoft (VIDA)':'Buildings © Overture Maps Foundation'}; }
     self.hasOvb=!!bs.ovb;
     var m=self.map=new maplibregl.Map({container:mapDiv, style:style, center:[o.lon||35, o.lat||31.5], zoom:o.zoom||8,
@@ -204,13 +225,31 @@ VMap.prototype.flyTo=function(lat,lon,zoom){ var self=this; this.whenReady.then(
 VMap.prototype.center=function(){ var c=this.map.getCenter(); return [c.lat, c.lng]; };
 VMap.prototype.zoom=function(f){ if(this.map) this.map.zoomTo(this.map.getZoom()+(f<1?1:-1), {duration:200}); };
 VMap.prototype.resize=function(){ if(this.map) this.map.resize(); this.sizeOv(); };
-VMap.prototype.setSat=function(on){
-  this.sat=on; if(!this.map||!this.ready) return;
-  this.map.setLayoutProperty('sat','visibility', on?'visible':'none');
-  var fade=on?['interpolate',['linear'],['zoom'],16.3,0,17.3,1]:1;
-  this.map.setPaintProperty('bld-fill','fill-opacity', fade); this.map.setPaintProperty('bld-line','line-opacity', fade);
-  if(this.hasOvb){ this.map.setPaintProperty('ob-line','line-opacity', fade); }
+/* look: 'auto' (ordinary map, drawing when close) | 'map' | 'draw' | 'sat' ; houses: show house outlines or not */
+var SWITCH=16;
+VMap.prototype.setLook=function(look, houses){
+  if(look) this.look=look; if(houses!=null) this.houses=houses;
+  if(!this.map||!this.ready) return;
+  var m=this.map, L=this.look, R=this.ranges, H=this.houses;
+  function vis(id,on){ if(m.getLayer(id)) m.setLayoutProperty(id,'visibility', on?'visible':'none'); }
+  function rng(id,a,b){ if(m.getLayer(id)) m.setLayerZoomRange(id, a, Math.max(a,b)); }
+  function isHouse(id){ return /building|bld-|ob-line/.test(id); }
+  this.libIds.forEach(function(id){
+    vis(id, (L==='auto'||L==='map') && (H||!isHouse(id)));
+    rng(id, R[id][0], L==='auto'?Math.min(R[id][1],SWITCH):R[id][1]);
+  });
+  this.drawIds.forEach(function(id){
+    vis(id, (L!=='map') && (H||!isHouse(id)));
+    rng(id, L==='auto'?Math.max(R[id][0],SWITCH):R[id][0], R[id][1]);
+  });
+  vis('sat', L==='sat');
+  var fade=L==='sat'?['interpolate',['linear'],['zoom'],16.3,0,17.3,1]:1;
+  m.setPaintProperty('bld-fill','fill-opacity', fade); m.setPaintProperty('bld-line','line-opacity', fade);
+  if(this.hasOvb) m.setPaintProperty('ob-line','line-opacity', fade);
+  this.drawOverlay();
 };
+VMap.prototype.drawingShown=function(){ return this.look!=='map' && (this.look!=='auto' || this.map.getZoom()>=SWITCH); };
+VMap.prototype.setSat=function(on){ this.setLook(on?'sat':'draw'); };
 VMap.prototype.setDots=function(list){
   this.dotList=list||[]; if(!this.ready) return;
   this.map.getSource('dots').setData({type:'FeatureCollection', features:this.dotList.map(function(d){ return {type:'Feature', properties:{}, geometry:{type:'Point', coordinates:[d[1],d[0]]}}; })});
@@ -218,7 +257,7 @@ VMap.prototype.setDots=function(list){
 VMap.prototype.update=function(){
   if(this.ready) this.map.getSource('mine').setData({type:'FeatureCollection', features:this.strokes.map(function(s){
     return {type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:s.map(function(p){ return [p[1],p[0]]; })}}; })});
-  if(this.ready) this.setSat(this.sat);
+  if(this.ready) this.setLook();
   this.drawOverlay();
 };
 VMap.prototype.undo=function(){ this.strokes.pop(); this.update(); this.onchange(); };
@@ -259,7 +298,7 @@ VMap.prototype.drawOverlay=function(){
   var c=this.ov.getContext('2d'), d=this.d; c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,this.W,this.H);
   /* landmarks as small line icons + names */
   var z=this.map.getZoom();
-  if(this.ready && z>=(this.kind==='pal'?12:14)){
+  if(this.ready && this.drawingShown() && z>=(this.kind==='pal'?12:14)){
     var fs=[]; try{ fs=this.map.queryRenderedFeatures({layers:['poi-q']}); }catch(e){}
     var seen={}, boxes=[], showNames=z>=(this.kind==='pal'?13:15.5);
     c.font='11px Cairo, Arial, sans-serif'; c.textBaseline='middle'; c.textAlign='right';
@@ -295,7 +334,11 @@ VMap.prototype.drawOverlay=function(){
 VMap.prototype.findEntrances=function(){
   var m=this.map, z=m.getZoom(); if(!this.ready||z<11.5){ this.entr=null; return; }
   var bnd=[], roads=[], places=[];
-  try{ bnd=m.queryRenderedFeatures({layers:['bnd-local']}); roads=m.queryRenderedFeatures({layers:['major']}); places=m.queryRenderedFeatures({layers:['place-big','place-small']}); }catch(e){ return; }
+  try{
+    bnd=m.querySourceFeatures('omt',{sourceLayer:'boundary'}).filter(function(f){ return +f.properties.admin_level>=7 && f.properties.maritime!=1; });
+    roads=m.querySourceFeatures('omt',{sourceLayer:'transportation'}).filter(function(f){ return ['motorway','trunk','primary','secondary'].indexOf(f.properties.class)>=0; });
+    places=m.querySourceFeatures('omt',{sourceLayer:'place'}).filter(function(f){ return ['city','town','village'].indexOf(f.properties.class)>=0 && f.geometry.type==='Point'; });
+  }catch(e){ return; }
   function lines(fs){ var out=[]; fs.forEach(function(f){ var g=f.geometry, ls=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]);
     ls.forEach(function(l){ var pts=l.map(function(c){ var p=m.project(c); return [p.x,p.y]; }); for(var i=1;i<pts.length;i++) out.push([pts[i-1],pts[i]]); }); }); return out; }
   var B=lines(bnd), R=lines(roads); if(B.length*R.length>400000){ this.entr=null; return; }
@@ -304,6 +347,7 @@ VMap.prototype.findEntrances=function(){
     return (t>=0&&t<=1&&u>=0&&u<=1)?[a[0][0]+t*(a[1][0]-a[0][0]), a[0][1]+t*(a[1][1]-a[0][1])]:null; }
   var pts=[];
   B.forEach(function(b){ R.forEach(function(r){ var p=hit(b,r); if(p && !pts.some(function(q){ return Math.hypot(q[0]-p[0],q[1]-p[1])<40; })) pts.push(p); }); });
+  var W=m.getCanvas().clientWidth, Hh=m.getCanvas().clientHeight; pts=pts.filter(function(p){ return p[0]>=0&&p[1]>=0&&p[0]<=W&&p[1]<=Hh; });
   var P=places.map(function(f){ var p=m.project(f.geometry.coordinates); return [p.x,p.y]; });
   this.entr=pts.slice(0,24).map(function(p){
     var best=null; P.forEach(function(q){ var d=Math.hypot(q[0]-p[0],q[1]-p[1]); if(!best||d<best.d) best={q:q,d:d}; });
