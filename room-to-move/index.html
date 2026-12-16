@@ -257,7 +257,7 @@ function choose(r, typed, src){
     status('جارٍ تحميل الخريطة…');
     b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:17, onchange:upd1});
     b1.whenReady.then(function(m){
-      m.map.on('load', function(){ status(''); m.setSat(state.bg==='sat'); });
+      m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setSat(state.bg==='sat'); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
       m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
     });
   } else { b1.strokes=[]; b1.update(); b1.flyTo(r.lat, r.lon, 17); }
