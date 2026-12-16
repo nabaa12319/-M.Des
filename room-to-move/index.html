@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>مساحة للحركة؟ · Room to move?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<script src="lib/maplibre-gl.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600&family=Raleway:wght@300;400&display=swap">
 <style>
 :root{--bg:#0B0B0B;--fg:#F2F0EB;--dim:rgba(242,240,235,.55);--line:rgba(242,240,235,.22);--red:#D7261E}
@@ -41,7 +43,11 @@ input::placeholder{color:var(--dim)}
 .top h2{font-size:20px}
 .top p{font-size:14px;line-height:1.6;margin-top:4px}
 .stage{position:relative;flex:1;min-height:320px}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .mapbox{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{background:rgba(11,11,11,.7)!important;font-size:9px}
+.maplibregl-ctrl-attrib a{color:rgba(242,240,235,.6)!important}
+.maplibregl-ctrl-attrib-button{filter:invert(1)}
+.cross,.zoom,.bgsw,.status{z-index:3}
 .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--dim);font-size:15px;pointer-events:none}
 .msg.err{pointer-events:auto;flex-direction:column;gap:14px}
 .zoom{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px}
@@ -130,7 +136,7 @@ input::placeholder{color:var(--dim)}
   <div class="legend"><span><i class="w"></i>المكان كما هو</span><span id="lgMine"><i></i>خطوطك</span><span><i class="d" style="border-top-style:dotted"></i>ممرّ مشاة</span></div>
   <div class="key" id="key1"></div>
   <div class="stage locating" id="stage1">
-    <canvas id="cv1"></canvas>
+    <div id="cv1" class="mapbox"></div>
     <div class="cross"></div>
     <div class="bgsw" id="bgsw"><button data-bg="sat" class="on">صورة جوية</button><button data-bg="lines">خطوط</button></div>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
@@ -161,7 +167,7 @@ input::placeholder{color:var(--dim)}
   <div class="legend"><span><i class="w"></i>حدود فلسطين التاريخية</span><span><i class="d"></i>الخط الأخضر</span><span><i></i>خطوطك</span></div>
   <p class="dim" style="font-size:12px;padding:0 20px 6px">قرّب الخريطة لتظهر أسماء البلدات وحدودها، ثم الشوارع.</p>
   <div class="stage" id="stage2">
-    <canvas id="cv2"></canvas>
+    <div id="cv2" class="mapbox"></div>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
   </div>
   <div class="tools" data-board="2">
@@ -189,6 +195,7 @@ input::placeholder{color:var(--dim)}
 
 <script src="palestine.js"></script>
 <script src="common.js"></script>
+<script src="vmap.js"></script>
 <script>
 (function(){
 var SENT='rtm.sent.v1';
@@ -239,18 +246,21 @@ function find(){
 $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
 
-var loaded=null, phase='locate';
+var phase='locate';
 function choose(r, typed, src){
   state.place={src:src||'search', q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6), searchLat:+r.lat.toFixed(6), searchLon:+r.lon.toFixed(6)};
   state.none1=false;
   $('placeName').textContent=r.short;
   show(2);
-  if(!b1){ b1=new RTM.Board($('cv1'), {lat:r.lat, lon:r.lon, mpp:1, minMpp:.15, maxMpp:8, onchange:upd1}); }
-  else { b1.proj=new RTM.Proj(r.lat, r.lon); b1.strokes=[]; }
-  b1.base=RTM.paintLines([], {sat:function(){ return state.bg==='sat'; }});
-  setPhase('locate');
-  b1.resize(); b1.fitRadius(300); upd1();
-  loadBase(r.lat, r.lon);
+  if(!b1){
+    status('جارٍ تحميل الخريطة…');
+    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:17, onchange:upd1});
+    b1.whenReady.then(function(m){
+      m.map.on('load', function(){ status(''); m.setSat(state.bg==='sat'); });
+      m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
+    });
+  } else { b1.strokes=[]; b1.update(); b1.flyTo(r.lat, r.lon, 17); }
+  setPhase('locate'); upd1();
 }
 function setPhase(p){
   phase=p;
@@ -258,31 +268,19 @@ function setPhase(p){
   $('tools1').classList.toggle('hide', p==='locate');
   $('footLocate').classList.toggle('hide', p!=='locate');
   $('footDraw').classList.toggle('hide', p==='locate');
-  $('hint2').textContent=p==='locate'?'حرّك الخريطة حتى يصبح مكانك تمامًا تحت العلامة الحمراء، ثم اضغط «هنا مكاني».':'ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب.';
-  if(b1){ b1.mode=p==='locate'?'pan':'draw'; }
+  $('hint2').textContent=p==='locate'?'حرّك الخريطة حتى يصبح مكانك تمامًا تحت العلامة الحمراء، ثم اضغط «هنا مكاني».':'ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب. الخط يصبح مستقيمًا بعد الرسم.';
+  if(b1){ b1.setMode(p==='locate'?'pan':'draw'); }
   document.querySelectorAll('#tools1 [data-t=draw],#tools1 [data-t=pan]').forEach(function(x){ x.classList.toggle('on', x.dataset.t===(p==='locate'?'pan':'draw')); });
 }
 function status(t, retry){
   $('status1').style.display=t?'flex':'none'; $('statusText').textContent=t||''; $('retry1').classList.toggle('hide', !retry);
 }
-function loadBase(lat, lon){
-  var R=650, layers={roads:[], buildings:[], pois:[]}, me=loaded={lat:lat, lon:lon};
-  function paint(){ if(loaded!==me) return; b1.base=RTM.paintLines(layers.buildings.concat(layers.roads, layers.pois), {sat:function(){ return state.bg==='sat'; }}); b1.render(); }
-  status('جارٍ تحميل الشوارع…');
-  RTM.baseLines(lat, lon, R, 'roads').then(function(l){
-    layers.roads=l; paint(); status('جارٍ تحميل الأسماء والبيوت…');
-    RTM.baseLines(lat, lon, R, 'pois').then(function(p){ layers.pois=p; paint(); }).catch(function(){});
-    return RTM.baseLines(lat, lon, R, 'buildings').then(function(l2){ layers.buildings=l2; paint(); status(''); })
-      .catch(function(){ status('تعذّر تحميل البيوت. يمكنك المتابعة مع الشوارع.', true); });
-  }).catch(function(){ status('تعذّر تحميل خطوط المكان. يمكنك الرسم رغم ذلك.', true); });
-  $('retry1').onclick=function(){ loadBase(lat, lon); };
-}
+$('retry1').onclick=function(){ location.reload(); };
 $('here').onclick=function(){
-  var c=b1.toLL(b1.W/2, b1.H/2);
-  var moved=RTM.distM([loaded.lat, loaded.lon], c);
+  if(!b1||!b1.map) return;
+  var c=b1.center();
   state.place.moved=Math.round(RTM.distM([state.place.searchLat,state.place.searchLon], c)); state.place.lat=+c[0].toFixed(6); state.place.lon=+c[1].toFixed(6);
   setPhase('draw');
-  if(moved>350) loadBase(c[0], c[1]);
 };
 $('change').onclick=function(){ show(1); status(''); };
 function upd1(){ $('next1').disabled=!(b1&&b1.strokes.length); }
@@ -291,7 +289,7 @@ $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; goPal(); };
 
 $('bgsw').addEventListener('click', function(e){
   var bt=e.target.closest('button'); if(!bt) return; state.bg=bt.dataset.bg;
-  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.render();
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.setSat(state.bg==='sat');
 });
 $('gps').onclick=function(){
   if(!navigator.geolocation){ $('gpsmsg').textContent='هذا الهاتف لا يسمح بتحديد الموقع. اكتب اسم المكان.'; return; }
@@ -307,11 +305,8 @@ $('gps').onclick=function(){
 /* 3 */
 function goPal(){
   show(3);
-  if(!b2){
-    b2=new RTM.Board($('cv2'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], mpp:600, minMpp:1.5, maxMpp:1500, onchange:upd2,
-      base:RTM.paintPalestine({dots:[[state.place.lat, state.place.lon]]})});
-    b2.resize(); b2.fitBounds(29.45,34.2,33.35,35.7);
-  } else { b2.base=RTM.paintPalestine({dots:[[state.place.lat, state.place.lon]]}); b2.render(); }
+  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, fitPal:true, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); }); }
+  else { b2.setDots([[state.place.lat, state.place.lon]]); b2.resize(); }
   upd2();
 }
 function upd2(){ $('send').disabled=!(b2&&b2.strokes.length); }
@@ -324,7 +319,7 @@ document.querySelectorAll('.tools').forEach(function(bar){
     var bt=e.target.closest('button'); if(!bt) return;
     var b=bar.dataset.board==='1'?b1:b2; if(!b) return;
     var t=bt.dataset.t;
-    if(t==='draw'||t==='pan'){ b.mode=t; bar.querySelectorAll('[data-t=draw],[data-t=pan]').forEach(function(x){ x.classList.toggle('on', x===bt); }); }
+    if(t==='draw'||t==='pan'){ b.setMode(t); bar.querySelectorAll('[data-t=draw],[data-t=pan]').forEach(function(x){ x.classList.toggle('on', x===bt); }); }
     if(t==='undo') b.undo();
     if(t==='clear') b.clear();
   });
@@ -332,7 +327,7 @@ document.querySelectorAll('.tools').forEach(function(bar){
 document.querySelectorAll('.zoom').forEach(function(z){
   z.addEventListener('click', function(e){
     var bt=e.target.closest('button'); if(!bt) return;
-    var b=z.closest('#stage1')?b1:b2; if(b) b.zoom(bt.dataset.z==='in'?1/1.4:1.4);
+    var b=z.closest('#stage1')?b1:b2; if(b) b.zoom(bt.dataset.z==='in'?.5:2);
   });
 });
 
@@ -343,7 +338,7 @@ function submit(){
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
     v:2, lang:'ar', g:state.g, place:state.place, bg:state.bg,
-    close:state.none1?[]:round(b1?b1.strokes:[],6), noneClose:state.none1, view:b1?+b1.mpp.toFixed(3):null,
+    close:state.none1?[]:round(b1?b1.strokes:[],6), noneClose:state.none1, view:(b1&&b1.map)?+b1.metersPerPixel().toFixed(3):null,
     pal:state.none2?[]:round(b2?b2.strokes:[],4), nonePal:state.none2
   };
   var body=JSON.stringify(e);

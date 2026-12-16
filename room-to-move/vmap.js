@@ -1,0 +1,230 @@
+/* Room to move? — vector map (MapLibre + OpenFreeMap tiles), black / white / red,
+   with red straight "fear lines" drawn on top. Needs common.js and palestine.js. */
+(function(){
+'use strict';
+var C=RTM.C;
+var LIBERTY='https://tiles.openfreemap.org/styles/liberty';
+var FONT=['Noto Sans Regular'];
+var NAME=['coalesce',['get','name:ar'],['get','name']];
+
+try{ maplibregl.setRTLTextPlugin(new URL('lib/mapbox-gl-rtl-text.js', location.href).href, true); }catch(e){}
+
+var stylePromise=null;
+function baseStyle(){
+  if(stylePromise) return stylePromise;
+  stylePromise=fetch(LIBERTY).then(function(r){ return r.json(); }).then(function(s){
+    var src=null; Object.keys(s.sources||{}).forEach(function(k){ var v=s.sources[k]; if(v.type==='vector'&&!src) src=v; });
+    /* use the exact font names the OpenFreeMap style uses, so labels (and tiles) load */
+    (s.layers||[]).some(function(l){ var f=l.layout&&l.layout['text-font']; if(Array.isArray(f)&&typeof f[0]==='string'){ FONT=[f[0]]; return true; } return false; });
+    return {src:src, glyphs:s.glyphs};
+  }).catch(function(){
+    return {src:{type:'vector', url:'https://tiles.openfreemap.org/planet'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf'};
+  });
+  return stylePromise;
+}
+
+function layers(kind){
+  var L=[];
+  L.push({id:'bg', type:'background', paint:{'background-color':C.bg}});
+  L.push({id:'sat', type:'raster', source:'sat', layout:{visibility:'none'},
+    paint:{'raster-saturation':-1, 'raster-brightness-max':.5, 'raster-contrast':.1,
+      'raster-opacity':['interpolate',['linear'],['zoom'],16.3,1,17.3,0]}});
+  L.push({id:'water', type:'fill', source:'omt', 'source-layer':'water', paint:{'fill-color':'#1A1A1A'}});
+  /* public / enclosed spaces: parks, squares, schoolyards, cemeteries… */
+  L.push({id:'park', type:'line', source:'omt', 'source-layer':'park', minzoom:12, paint:{'line-color':'rgba(242,240,235,.55)','line-width':.9,'line-dasharray':[3,2]}});
+  L.push({id:'public', type:'line', source:'omt', 'source-layer':'landuse', minzoom:13,
+    filter:['in',['get','class'],['literal',['cemetery','school','kindergarten','university','college','hospital','stadium','pitch','playground','square','grass','recreation_ground','parking']]],
+    paint:{'line-color':'rgba(242,240,235,.55)','line-width':.9,'line-dasharray':[3,2]}});
+  L.push({id:'public-lc', type:'line', source:'omt', 'source-layer':'landcover', minzoom:14,
+    filter:['in',['get','class'],['literal',['grass']]], paint:{'line-color':'rgba(242,240,235,.3)','line-width':.7,'line-dasharray':[2,2]}});
+  /* houses */
+  L.push({id:'bld-fill', type:'fill', source:'omt', 'source-layer':'building', minzoom:13, paint:{'fill-color':'rgba(242,240,235,.12)'}});
+  L.push({id:'bld-line', type:'line', source:'omt', 'source-layer':'building', minzoom:13,
+    paint:{'line-color':'rgba(242,240,235,.6)','line-width':['interpolate',['linear'],['zoom'],14,.4,18,1.1]}});
+  /* town borders */
+  L.push({id:'bnd-local', type:'line', source:'omt', 'source-layer':'boundary', minzoom:9,
+    filter:['all',['>=',['to-number',['get','admin_level']],7],['!=',['get','maritime'],1]],
+    paint:{'line-color':'rgba(242,240,235,.38)','line-width':['interpolate',['linear'],['zoom'],9,.5,14,1.2],'line-dasharray':[4,2]}});
+  /* roads */
+  L.push({id:'path', type:'line', source:'omt', 'source-layer':'transportation', minzoom:14,
+    filter:['in',['get','class'],['literal',['path','track']]], paint:{'line-color':'rgba(242,240,235,.45)','line-width':.8,'line-dasharray':[1,2]}});
+  L.push({id:'rail', type:'line', source:'omt', 'source-layer':'transportation',
+    filter:['in',['get','class'],['literal',['rail','transit']]], paint:{'line-color':C.line,'line-width':1.2,'line-dasharray':[5,3]}});
+  L.push({id:'minor', type:'line', source:'omt', 'source-layer':'transportation', minzoom:12,
+    filter:['in',['get','class'],['literal',['minor','service','tertiary']]],
+    paint:{'line-color':C.line,'line-width':['interpolate',['linear'],['zoom'],12,.3,15,1,18,2.2],'line-opacity':.9}});
+  L.push({id:'major', type:'line', source:'omt', 'source-layer':'transportation',
+    filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary']]],
+    paint:{'line-color':C.line,'line-width':['interpolate',['linear'],['zoom'],7,.5,12,1.2,16,2.6,18,4]}});
+  if(kind==='pal'){
+    L.push({id:'pal-out', type:'line', source:'pal', filter:['==',['get','k'],'out'], paint:{'line-color':C.line,'line-width':1.8}});
+    L.push({id:'pal-green', type:'line', source:'pal', filter:['==',['get','k'],'green'], paint:{'line-color':C.line,'line-width':1.2,'line-dasharray':[4,3]}});
+  }
+  /* names */
+  L.push({id:'road-name', type:'symbol', source:'omt', 'source-layer':'transportation_name', minzoom:kind==='pal'?11:14,
+    layout:{'symbol-placement':'line','text-field':NAME,'text-font':FONT,'text-size':11,'text-max-angle':30},
+    paint:{'text-color':'rgba(242,240,235,.75)','text-halo-color':C.bg,'text-halo-width':1.6}});
+  L.push({id:'place-small', type:'symbol', source:'omt', 'source-layer':'place',
+    filter:['in',['get','class'],['literal',['village','suburb','neighbourhood','hamlet']]], minzoom:10,
+    layout:{'text-field':NAME,'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],10,10,15,13]},
+    paint:{'text-color':'rgba(242,240,235,.7)','text-halo-color':C.bg,'text-halo-width':1.6}});
+  L.push({id:'place-big', type:'symbol', source:'omt', 'source-layer':'place',
+    filter:['in',['get','class'],['literal',['city','town']]],
+    layout:{'text-field':NAME,'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],6,11,12,15]},
+    paint:{'text-color':C.line,'text-halo-color':C.bg,'text-halo-width':1.8}});
+  /* landmarks: invisible here, drawn as our own line icons on the overlay */
+  L.push({id:'poi-q', type:'circle', source:'omt', 'source-layer':'poi', minzoom:kind==='pal'?12:14, paint:{'circle-radius':1,'circle-opacity':0}});
+  L.push({id:'dots', type:'circle', source:'dots', paint:{'circle-radius':5,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':C.line,'circle-stroke-width':1.6}});
+  L.push({id:'mine', type:'line', source:'mine', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':C.red,'line-width':3.2}});
+  return L;
+}
+
+function palGeo(){
+  function ring(a){ return a.slice(); }
+  return {type:'FeatureCollection', features:[
+    {type:'Feature', properties:{k:'out'}, geometry:{type:'LineString', coordinates:ring(PALESTINE.outline)}},
+    {type:'Feature', properties:{k:'green'}, geometry:{type:'LineString', coordinates:ring(PALESTINE.westbank)}},
+    {type:'Feature', properties:{k:'green'}, geometry:{type:'LineString', coordinates:ring(PALESTINE.gaza)}}
+  ]};
+}
+
+/* OpenMapTiles poi class -> our icon + Arabic word */
+function poiOf(p){
+  var c=p.class, s=p.subclass||'';
+  if(s==='train_station_entrance'||s==='subway_entrance'||c==='entrance') return ['door','مدخل'];
+  if(c==='bus'||s==='bus_stop'||s==='bus_station') return ['bus','محطة باص'];
+  if(c==='railway'||s==='station'||s==='halt') return ['train','محطة قطار'];
+  if(c==='place_of_worship'){ return ['worship', s==='mosque'||p.religion==='muslim'?'مسجد':(p.religion==='christian'?'كنيسة':(p.religion==='jewish'?'كنيس':'مكان عبادة'))]; }
+  if(c==='school'||s==='school') return ['edu','مدرسة']; if(s==='kindergarten') return ['edu','روضة'];
+  if(c==='college'||s==='university'||s==='college') return ['edu','كلية']; if(c==='library') return ['edu','مكتبة'];
+  if(c==='hospital') return ['health','مستشفى']; if(c==='doctors'||s==='clinic') return ['health','عيادة']; if(c==='pharmacy') return ['health','صيدلية'];
+  if(c==='police') return ['police','شرطة']; if(c==='parking') return ['parking','موقف سيارات'];
+  if(c==='cemetery'||s==='grave_yard') return ['grave','مقبرة'];
+  if(c==='park') return ['park','حديقة']; if(s==='playground'||c==='playground') return ['park','ملعب أطفال']; if(c==='stadium'||c==='pitch') return ['park','ملعب'];
+  if(c==='town_hall') return ['civic','بلدية']; if(s==='community_centre') return ['civic','مركز جماهيري'];
+  if(c==='bank') return ['shop','بنك']; if(c==='fuel') return ['shop','محطة وقود']; if(c==='post') return ['shop','بريد'];
+  if(c==='grocery'||s==='supermarket') return ['shop','سوبرماركت'];
+  return null;
+}
+
+function simplify(pts, tol){
+  if(pts.length<3) return pts.slice();
+  var keep=new Array(pts.length).fill(false); keep[0]=keep[pts.length-1]=true; var st=[[0,pts.length-1]];
+  while(st.length){ var s=st.pop(), a=pts[s[0]], b=pts[s[1]], md=0, mi=-1, dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy;
+    for(var i=s[0]+1;i<s[1];i++){ var p=pts[i], t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0; t=Math.max(0,Math.min(1,t)); var ex=a[0]+t*dx-p[0], ey=a[1]+t*dy-p[1], d=ex*ex+ey*ey; if(d>md){ md=d; mi=i; } }
+    if(mi>0&&md>tol*tol){ keep[mi]=true; st.push([s[0],mi],[mi,s[1]]); } }
+  return pts.filter(function(_,i){ return keep[i]; });
+}
+
+function VMap(el, o){
+  var self=this; o=o||{};
+  this.el=el; this.kind=o.kind||'close'; this.strokes=[]; this.mode='pan'; this.onchange=o.onchange||function(){};
+  this.sat=false; this.ready=false; this.dotList=o.dots||[];
+  if(getComputedStyle(el).position==='static') el.style.position='relative';
+  var mapDiv=document.createElement('div'); mapDiv.style.cssText='position:absolute;inset:0'; el.appendChild(mapDiv);
+  var ov=this.ov=document.createElement('canvas'); ov.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; el.appendChild(ov);
+  this.whenReady=baseStyle().then(function(bs){
+    var style={version:8, glyphs:bs.glyphs, sources:{
+      omt:bs.src,
+      sat:{type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:16, attribution:'Imagery © Esri'},
+      mine:{type:'geojson', data:{type:'FeatureCollection', features:[]}},
+      dots:{type:'geojson', data:{type:'FeatureCollection', features:[]}},
+      pal:{type:'geojson', data:self.kind==='pal'?palGeo():{type:'FeatureCollection', features:[]}}
+    }, layers:layers(self.kind)};
+    var m=self.map=new maplibregl.Map({container:mapDiv, style:style, center:[o.lon||35, o.lat||31.5], zoom:o.zoom||8,
+      maxZoom:19, minZoom:self.kind==='pal'?6:12, dragRotate:false, pitchWithRotate:false, touchPitch:false, attributionControl:{compact:true}});
+    m.touchZoomRotate.disableRotation();
+    if(self.kind==='pal') m.setMaxBounds([[33.2,28.8],[36.8,34.0]]);
+    m.on('render', function(){ self.drawOverlay(); });
+    m.on('load', function(){ self.ready=true; self.update(); self.setDots(self.dotList); if(o.fitPal) self.fitPal(); });
+    self.bindDraw();
+    return self;
+  });
+}
+VMap.prototype.fitPal=function(){ if(this.map) this.map.fitBounds([[34.2,29.45],[35.7,33.35]], {padding:16, duration:0}); };
+VMap.prototype.flyTo=function(lat,lon,zoom){ var self=this; this.whenReady.then(function(){ self.map.jumpTo({center:[lon,lat], zoom:zoom||17}); }); };
+VMap.prototype.center=function(){ var c=this.map.getCenter(); return [c.lat, c.lng]; };
+VMap.prototype.zoom=function(f){ if(this.map) this.map.zoomTo(this.map.getZoom()+(f<1?1:-1), {duration:200}); };
+VMap.prototype.resize=function(){ if(this.map) this.map.resize(); this.sizeOv(); };
+VMap.prototype.setSat=function(on){
+  this.sat=on; if(!this.map||!this.ready) return;
+  this.map.setLayoutProperty('sat','visibility', on?'visible':'none');
+  var fade=on?['interpolate',['linear'],['zoom'],16.3,0,17.3,1]:1;
+  this.map.setPaintProperty('bld-fill','fill-opacity', fade); this.map.setPaintProperty('bld-line','line-opacity', fade);
+};
+VMap.prototype.setDots=function(list){
+  this.dotList=list||[]; if(!this.ready) return;
+  this.map.getSource('dots').setData({type:'FeatureCollection', features:this.dotList.map(function(d){ return {type:'Feature', properties:{}, geometry:{type:'Point', coordinates:[d[1],d[0]]}}; })});
+};
+VMap.prototype.update=function(){
+  if(this.ready) this.map.getSource('mine').setData({type:'FeatureCollection', features:this.strokes.map(function(s){
+    return {type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:s.map(function(p){ return [p[1],p[0]]; })}}; })});
+  if(this.ready) this.setSat(this.sat);
+  this.drawOverlay();
+};
+VMap.prototype.undo=function(){ this.strokes.pop(); this.update(); this.onchange(); };
+VMap.prototype.clear=function(){ this.strokes=[]; this.update(); this.onchange(); };
+VMap.prototype.setMode=function(m){
+  this.mode=m; this.ov.style.pointerEvents=m==='draw'?'auto':'none'; this.ov.style.touchAction=m==='draw'?'none':'auto';
+};
+VMap.prototype.sizeOv=function(){
+  var r=this.el.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  if(this.ov.width!==Math.round(r.width*d)||this.ov.height!==Math.round(r.height*d)){ this.ov.width=Math.round(r.width*d); this.ov.height=Math.round(r.height*d); }
+  this.W=r.width; this.H=r.height; this.d=d;
+};
+VMap.prototype.bindDraw=function(){
+  var self=this, ov=this.ov, cur=null, ptrs={};
+  function pos(e){ var r=ov.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
+  ov.addEventListener('pointerdown', function(e){
+    ptrs[e.pointerId]=1; ov.setPointerCapture&&ov.setPointerCapture(e.pointerId);
+    if(Object.keys(ptrs).length>1){ cur=null; self.cur=null; self.drawOverlay(); return; }
+    cur=[pos(e)]; self.cur=cur;
+  });
+  ov.addEventListener('pointermove', function(e){
+    if(!cur) return; var p=pos(e), l=cur[cur.length-1];
+    if(Math.hypot(p[0]-l[0],p[1]-l[1])>2){ cur.push(p); self.drawOverlay(); }
+  });
+  function end(e){
+    delete ptrs[e.pointerId];
+    if(!cur) return;
+    if(cur.length>1){
+      var s=simplify(cur, 16).map(function(p){ var ll=self.map.unproject(p); return [ll.lat, ll.lng]; });
+      self.strokes.push(s); self.update(); self.onchange();
+    }
+    cur=null; self.cur=null; self.drawOverlay();
+  }
+  ['pointerup','pointercancel'].forEach(function(n){ ov.addEventListener(n, end); });
+};
+VMap.prototype.drawOverlay=function(){
+  if(!this.map) return; this.sizeOv();
+  var c=this.ov.getContext('2d'), d=this.d; c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,this.W,this.H);
+  /* landmarks as small line icons + names */
+  var z=this.map.getZoom();
+  if(this.ready && z>=(this.kind==='pal'?12:14)){
+    var fs=[]; try{ fs=this.map.queryRenderedFeatures({layers:['poi-q']}); }catch(e){}
+    var seen={}, boxes=[], showNames=z>=(this.kind==='pal'?13:15.5);
+    c.font='11px Cairo, Arial, sans-serif'; c.textBaseline='middle'; c.textAlign='right';
+    var self=this, items=[];
+    fs.forEach(function(f){
+      var p=f.properties||{}, cat=poiOf(p); if(!cat) return;
+      if(self.kind==='pal' && ['train','health','edu','civic'].indexOf(cat[0])<0) return;
+      var g=f.geometry.coordinates, key=cat[0]+(p.name||'')+g[0].toFixed(4)+g[1].toFixed(4); if(seen[key]) return; seen[key]=1;
+      var s=self.map.project(g); items.push({x:s.x, y:s.y, cat:cat[0], t:p['name:ar']||p.name||cat[1]});
+    });
+    items.forEach(function(o){ RTM.icon(c, o.cat, o.x, o.y); boxes.push([o.x-6,o.y-6,12,12]); });
+    if(showNames) items.forEach(function(o){
+      var w=c.measureText(o.t).width, b=[o.x-9-w, o.y-7, w, 14];
+      for(var i=0;i<boxes.length;i++){ var q=boxes[i]; if(b[0]<q[0]+q[2]&&b[0]+b[2]>q[0]&&b[1]<q[1]+q[3]&&b[1]+b[3]>q[1]) return; }
+      boxes.push(b); c.lineWidth=3.5; c.strokeStyle=C.bg; c.strokeText(o.t, o.x-9, o.y); c.fillStyle=C.line; c.fillText(o.t, o.x-9, o.y);
+    });
+  }
+  /* the line being drawn right now */
+  if(this.cur&&this.cur.length>1){
+    c.strokeStyle=C.red; c.lineWidth=3.2; c.lineCap='round'; c.lineJoin='round'; c.beginPath();
+    this.cur.forEach(function(p,i){ i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }); c.stroke();
+  }
+};
+VMap.prototype.metersPerPixel=function(){ var z=this.map.getZoom(), lat=this.map.getCenter().lat; return 156543*Math.cos(lat*Math.PI/180)/Math.pow(2,z+1); };
+
+window.VMap=VMap;
+})();
