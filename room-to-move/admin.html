@@ -186,7 +186,7 @@ function drawPal(f){
   var a=Math.max(.18, Math.min(.85, 2.2/Math.sqrt(Math.max(1,f.length))));
   f.forEach(function(d){ strokes=strokes.concat(redStrokes(d.pal||[], a, 2.4)); dots.push([d.place.lat,d.place.lon]); });
   if(!bPal){
-    bPal=new RTM.Board($('cvPal'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], editable:false, pannable:true, minMpp:10, maxMpp:2000});
+    bPal=new RTM.Board($('cvPal'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], editable:false, pannable:true, minMpp:1.5, maxMpp:2000});
     bPal.mode='pan'; bPal.resize(); bPal.fitBounds(29.45,34.2,33.35,35.7);
   }
   bPal.base=RTM.paintPalestine({dots:dots}); bPal.strokes=strokes; bPal.render();

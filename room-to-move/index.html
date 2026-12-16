@@ -159,6 +159,7 @@ input::placeholder{color:var(--dim)}
     <p class="dim">ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.</p>
   </div>
   <div class="legend"><span><i class="w"></i>حدود فلسطين التاريخية</span><span><i class="d"></i>الخط الأخضر</span><span><i></i>خطوطك</span></div>
+  <p class="dim" style="font-size:12px;padding:0 20px 6px">قرّب الخريطة لتظهر أسماء البلدات وحدودها، ثم الشوارع.</p>
   <div class="stage" id="stage2">
     <canvas id="cv2"></canvas>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
@@ -307,7 +308,7 @@ $('gps').onclick=function(){
 function goPal(){
   show(3);
   if(!b2){
-    b2=new RTM.Board($('cv2'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], mpp:600, minMpp:15, maxMpp:1500, onchange:upd2,
+    b2=new RTM.Board($('cv2'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], mpp:600, minMpp:1.5, maxMpp:1500, onchange:upd2,
       base:RTM.paintPalestine({dots:[[state.place.lat, state.place.lon]]})});
     b2.resize(); b2.fitBounds(29.45,34.2,33.35,35.7);
   } else { b2.base=RTM.paintPalestine({dots:[[state.place.lat, state.place.lon]]}); b2.render(); }
