@@ -9,9 +9,30 @@ var NAME=['coalesce',['get','name:ar'],['get','name']];
 
 try{ maplibregl.setRTLTextPlugin(new URL('lib/mapbox-gl-rtl-text.js', location.href).href, true); }catch(e){}
 
+/* Extra houses from Overture Maps (OpenStreetMap + Esri + Microsoft + Google building outlines). */
+var OVB_URLS=window.__OVB_URLS||[
+  'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-11-18.0/buildings.pmtiles',
+  'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-10-21.0/buildings.pmtiles',
+  'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-09-23.0/buildings.pmtiles',
+  'https://overturemaps-tiles-us-west-2-beta.s3.amazonaws.com/2025-06-25/buildings.pmtiles'
+];
+var protocol=null;
+try{ if(window.pmtiles){ protocol=new pmtiles.Protocol(); maplibregl.addProtocol('pmtiles', protocol.tile); } }catch(e){ protocol=null; }
+function findBuildings(){
+  if(!protocol) return Promise.resolve(null);
+  var i=0;
+  function next(){
+    if(i>=OVB_URLS.length) return Promise.resolve(null);
+    var u=OVB_URLS[i++], p=new pmtiles.PMTiles(u);
+    var t=new Promise(function(_,rej){ setTimeout(function(){ rej('timeout'); }, 8000); });
+    return Promise.race([p.getHeader(), t]).then(function(){ protocol.add(p); return u; }, next);
+  }
+  return next();
+}
 var stylePromise=null;
 function baseStyle(){
   if(stylePromise) return stylePromise;
+  var ovb=findBuildings();
   stylePromise=fetch(LIBERTY).then(function(r){ return r.json(); }).then(function(s){
     var src=null; Object.keys(s.sources||{}).forEach(function(k){ var v=s.sources[k]; if(v.type==='vector'&&!src) src=v; });
     /* use the exact font names the OpenFreeMap style uses, so labels (and tiles) load */
@@ -19,11 +40,11 @@ function baseStyle(){
     return {src:src, glyphs:s.glyphs};
   }).catch(function(){
     return {src:{type:'vector', url:'https://tiles.openfreemap.org/planet'}, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf'};
-  });
+  }).then(function(bs){ return ovb.then(function(u){ bs.ovb=u; return bs; }); });
   return stylePromise;
 }
 
-function layers(kind){
+function layers(kind, ovb){
   var L=[];
   L.push({id:'bg', type:'background', paint:{'background-color':C.bg}});
   L.push({id:'sat', type:'raster', source:'sat', layout:{visibility:'none'},
@@ -41,6 +62,11 @@ function layers(kind){
   L.push({id:'bld-fill', type:'fill', source:'omt', 'source-layer':'building', minzoom:13, paint:{'fill-color':'rgba(242,240,235,.12)'}});
   L.push({id:'bld-line', type:'line', source:'omt', 'source-layer':'building', minzoom:13,
     paint:{'line-color':'rgba(242,240,235,.6)','line-width':['interpolate',['linear'],['zoom'],14,.4,18,1.1]}});
+  if(ovb){
+    L.push({id:'ob-fill', type:'fill', source:'ovb', 'source-layer':'building', minzoom:14, paint:{'fill-color':'rgba(242,240,235,.1)'}});
+    L.push({id:'ob-line', type:'line', source:'ovb', 'source-layer':'building', minzoom:14,
+      paint:{'line-color':'rgba(242,240,235,.6)','line-width':['interpolate',['linear'],['zoom'],14,.4,18,1.1]}});
+  }
   /* town borders */
   L.push({id:'bnd-local', type:'line', source:'omt', 'source-layer':'boundary', minzoom:9,
     filter:['all',['>=',['to-number',['get','admin_level']],7],['!=',['get','maritime'],1]],
@@ -130,7 +156,9 @@ function VMap(el, o){
       mine:{type:'geojson', data:{type:'FeatureCollection', features:[]}},
       dots:{type:'geojson', data:{type:'FeatureCollection', features:[]}},
       pal:{type:'geojson', data:self.kind==='pal'?palGeo():{type:'FeatureCollection', features:[]}}
-    }, layers:layers(self.kind)};
+    }, layers:layers(self.kind, !!bs.ovb)};
+    if(bs.ovb){ style.sources.ovb={type:'vector', url:'pmtiles://'+bs.ovb, attribution:'Buildings © Overture Maps Foundation'}; }
+    self.hasOvb=!!bs.ovb;
     var m=self.map=new maplibregl.Map({container:mapDiv, style:style, center:[o.lon||35, o.lat||31.5], zoom:o.zoom||8,
       maxZoom:19, minZoom:self.kind==='pal'?6:12, dragRotate:false, pitchWithRotate:false, touchPitch:false, attributionControl:{compact:true}});
     m.touchZoomRotate.disableRotation();
@@ -151,6 +179,7 @@ VMap.prototype.setSat=function(on){
   this.map.setLayoutProperty('sat','visibility', on?'visible':'none');
   var fade=on?['interpolate',['linear'],['zoom'],16.3,0,17.3,1]:1;
   this.map.setPaintProperty('bld-fill','fill-opacity', fade); this.map.setPaintProperty('bld-line','line-opacity', fade);
+  if(this.hasOvb){ this.map.setPaintProperty('ob-fill','fill-opacity', fade); this.map.setPaintProperty('ob-line','line-opacity', fade); }
 };
 VMap.prototype.setDots=function(list){
   this.dotList=list||[]; if(!this.ready) return;
