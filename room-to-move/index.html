@@ -138,11 +138,14 @@ input::placeholder{color:var(--dim)}
 <!-- 2 · draw the close-up -->
 <section class="screen" id="s2">
   <div class="top">
-    <p class="step">المكان الأول من اثنين · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
-    <h2 id="placeName">—</h2>
-    <p class="dim" id="hint2">قرّب الخريطة لتظهر البيوت، وحرّكها حتى يصبح مكانك تحت العلامة الحمراء، ثم اضغط «هنا مكاني».</p>
+    <p class="step"><span id="stepNo">المرحلة الأولى</span> · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
+    <h2 id="phaseTitle">أين بيتك؟</h2>
+    <p class="dim" id="hint2"></p>
   </div>
-  <div class="legend"><span><i class="w"></i>المكان كما هو</span><span id="lgMine"><i></i>خطوطك</span><span><i class="d" style="border-top-style:dotted"></i>ممرّ مشاة</span></div>
+  <div id="search2wrap">
+    <div class="palsearch"><input type="text" id="q2" placeholder="ابحث: عربي، עברית، English" autocomplete="off"><button id="find2">ابحث</button></div>
+    <ul class="presults" id="results2"></ul>
+  </div>
   <div class="key" id="key1"></div>
   <div class="stage locating" id="stage1">
     <div id="cv1" class="mapbox"></div>
@@ -151,18 +154,15 @@ input::placeholder{color:var(--dim)}
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
   </div>
-  <div class="tools hide" data-board="1" id="tools1">
-    <button class="on" data-t="draw">ارسم</button>
-    <button data-t="pan">حرّك</button>
-    <button data-t="undo">تراجع</button>
-    <button data-t="clear">امسح</button>
+  <div class="tools" id="tools1">
+    <button data-t="pan" id="panBtn">حرّك الخريطة</button>
+    <button data-t="undo" id="undoBtn">تراجع</button>
+    <button data-t="clear" id="clearBtn">امسح الخطوط</button>
   </div>
-  <div class="foot" id="footLocate">
-    <button class="main" id="here">هنا مكاني</button>
-  </div>
-  <div class="foot hide" id="footDraw">
-    <button class="link" id="none1">لا حدود لي هنا</button>
-    <button class="main" id="next1" disabled>التالي</button>
+  <div class="foot">
+    <button class="link" id="back1">رجوع</button>
+    <button class="link hide" id="none1">لا حدود لي هنا</button>
+    <button class="main" id="next1">هنا بيتي</button>
   </div>
 </section>
 
@@ -259,46 +259,94 @@ function find(){
 $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
 
-var phase='locate';
+var PH=['locate','shape','door','win','exit','fear'], phase='locate';
+var PHASE={
+  locate:{t:'أين بيتك؟', h:'ابحث عن بيتك أو حرّك الخريطة حتى يصبح بيتك تحت العلامة الحمراء. قرّب الخريطة لترى البيوت.', tool:'pan', next:'هنا بيتي'},
+  shape:{t:'شكل البيت', h:'هذا شكل بيتك كما في الخريطة. اسحب النقاط البيضاء لتعديله، اضغط على نقطة صغيرة لإضافة زاوية، واضغط مرتين على زاوية لحذفها.', tool:'shape', next:'التالي'},
+  door:{t:'الباب', h:'اضغط على حائط البيت لتضع الباب.', tool:'door', next:'التالي'},
+  win:{t:'الشبابيك', h:'اضغط على الحيطان لتضع الشبابيك، شباك واحد على الأقل. اضغط على شباك لحذفه.', tool:'win', next:'التالي'},
+  exit:{t:'مخارج الحارة', h:'ضع المخارج الحقيقية التي تخرج منها من حارتك إلى خارجها. يمكنك وضع أكثر من مخرج. اضغط على مخرج لحذفه.', tool:'exit', next:'التالي'},
+  fear:{t:'الخوف حول البيت', h:'ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب، حتى لو كان هناك مخرج. يصبح الخط مستقيمًا بعد الرسم.', tool:'draw', next:'التالي'}
+};
 function choose(r, typed, src){
   state.place={src:src||'search', q:typed, name:r.name, short:r.short, lat:+r.lat.toFixed(6), lon:+r.lon.toFixed(6), searchLat:+r.lat.toFixed(6), searchLon:+r.lon.toFixed(6)};
   state.none1=false;
-  $('placeName').textContent=r.short;
   show(2);
   if(!b1){
     status('جارٍ تحميل الخريطة…');
-    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:15.3, onchange:upd1});
+    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:16.6, onchange:upd1});
     b1.whenReady.then(function(m){
       m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setLook(state.bg); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
       m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
     });
-  } else { b1.strokes=[]; b1.update(); b1.flyTo(r.lat, r.lon, 15.3); }
-  setPhase('locate'); upd1();
+  } else { b1.strokes=[]; b1.house=null; b1.exits=[]; b1.flyTo(r.lat, r.lon, 16.6); }
+  setPhase('locate');
 }
 function setPhase(p){
-  phase=p;
+  phase=p; var P=PHASE[p], i=PH.indexOf(p);
+  $('stepNo').textContent='المرحلة الأولى · '+(i+1)+' من '+PH.length;
+  $('phaseTitle').textContent=P.t; $('hint2').textContent=P.h; $('next1').textContent=P.next;
   $('stage1').classList.toggle('locating', p==='locate');
-  $('tools1').classList.toggle('hide', p==='locate');
-  $('footLocate').classList.toggle('hide', p!=='locate');
-  $('footDraw').classList.toggle('hide', p==='locate');
-  $('hint2').textContent=p==='locate'?'قرّب الخريطة لتظهر البيوت، وحرّكها حتى يصبح مكانك تحت العلامة الحمراء، ثم اضغط «هنا مكاني».':'ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب. الخط يصبح مستقيمًا بعد الرسم.';
-  if(b1){ b1.setMode(p==='locate'?'pan':'draw'); }
-  document.querySelectorAll('#tools1 [data-t=draw],#tools1 [data-t=pan]').forEach(function(x){ x.classList.toggle('on', x.dataset.t===(p==='locate'?'pan':'draw')); });
+  $('search2wrap').classList.toggle('hide', p!=='locate');
+  $('panBtn').classList.toggle('hide', p==='locate');
+  $('undoBtn').classList.toggle('hide', ['win','exit','fear','door'].indexOf(p)<0);
+  $('clearBtn').classList.toggle('hide', p!=='fear');
+  $('none1').classList.toggle('hide', p!=='fear');
+  $('back1').classList.toggle('hide', p==='locate');
+  $('panBtn').classList.remove('on'); $('panBtn').textContent='حرّك الخريطة';
+  if(b1) b1.setTool(P.tool);
+  upd1();
 }
 function status(t, retry){
   $('status1').style.display=t?'flex':'none'; $('statusText').textContent=t||''; $('retry1').classList.toggle('hide', !retry);
 }
 $('retry1').onclick=function(){ location.reload(); };
-$('here').onclick=function(){
+function upd1(){
+  var ok=true, H=b1&&b1.house;
+  if(phase==='door') ok=!!(H&&H.door);
+  if(phase==='win') ok=!!(H&&H.wins.length);
+  if(phase==='exit') ok=!!(b1&&b1.exits.length);
+  if(phase==='fear') ok=!!(b1&&b1.strokes.length);
+  $('next1').disabled=!ok;
+}
+function whenIdle(fn){ var m=b1.map, t=setTimeout(fn, 6000); m.once('idle', function(){ clearTimeout(t); setTimeout(fn, 150); }); }
+$('next1').onclick=function(){
   if(!b1||!b1.map) return;
-  var c=b1.center();
-  state.place.moved=Math.round(RTM.distM([state.place.searchLat,state.place.searchLon], c)); state.place.lat=+c[0].toFixed(6); state.place.lon=+c[1].toFixed(6);
-  setPhase('draw');
+  if(phase==='locate'){
+    var c=b1.center();
+    state.place.moved=Math.round(RTM.distM([state.place.searchLat,state.place.searchLon], c)); state.place.lat=+c[0].toFixed(6); state.place.lon=+c[1].toFixed(6);
+    b1.map.jumpTo({center:[c[1],c[0]], zoom:18.6});
+    var done=false; whenIdle(function(){ if(done) return; done=true; var found=b1.detectHouse(); state.houseAuto=found; setPhase('shape'); });
+    return;
+  }
+  if(phase==='win'){ b1.map.easeTo({center:[state.place.lon,state.place.lat], zoom:16.4, duration:500}); }
+  if(phase==='fear'){ state.none1=false; goPal(); return; }
+  setPhase(PH[PH.indexOf(phase)+1]);
 };
-$('change').onclick=function(){ show(1); status(''); };
-function upd1(){ $('next1').disabled=!(b1&&b1.strokes.length); }
-$('next1').onclick=function(){ state.none1=false; goPal(); };
+$('back1').onclick=function(){
+  var i=PH.indexOf(phase); if(i<=0) return;
+  var prev=PH[i-1];
+  if(prev==='win'||prev==='door'||prev==='shape') b1.map.easeTo({center:[state.place.lon,state.place.lat], zoom:18.6, duration:400});
+  if(prev==='locate'){ b1.house=null; b1.drawOverlay(); }
+  setPhase(prev);
+};
 $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; goPal(); };
+$('panBtn').onclick=function(){
+  if(!b1) return; var on=!this.classList.contains('on'); this.classList.toggle('on', on);
+  this.textContent=on?'رجوع للأداة':'حرّك الخريطة'; b1.setTool(on?'pan':PHASE[phase].tool);
+};
+$('undoBtn').onclick=function(){ if(b1){ b1.undo(); } };
+$('clearBtn').onclick=function(){ if(b1){ b1.clear(); } };
+function closeFind(){
+  var q=$('q2').value.trim(); if(!q||!b1) return; var ul=$('results2'); ul.innerHTML='<li class="dim">جارٍ البحث…</li>';
+  RTM.geocode(q).then(function(a){
+    ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">لم نجد هذا المكان.</li>'; return; }
+    a.slice(0,5).forEach(function(r){ var li=document.createElement('li'); li.textContent=r.short; var sp=document.createElement('span'); sp.textContent=r.name.split(/[،,]/).slice(1,3).join('، '); li.appendChild(sp);
+      li.onclick=function(){ ul.innerHTML=''; $('q2').blur(); state.place.short=r.short; state.place.name=r.name; b1.flyTo(r.lat, r.lon, 17.5); }; ul.appendChild(li); });
+  }).catch(function(){ ul.innerHTML='<li class="dim">تعذّر البحث الآن.</li>'; });
+}
+$('find2').onclick=closeFind;
+$('q2').addEventListener('keydown', function(e){ if(e.key==='Enter') closeFind(); });
 
 $('bgsw').addEventListener('click', function(e){
   var bt=e.target.closest('button'); if(!bt) return; state.bg=bt.dataset.bg;
@@ -371,7 +419,8 @@ function submit(){
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
     v:2, lang:'ar', g:state.g, place:state.place, bg:state.bg,
-    close:state.none1?[]:round(b1?b1.strokes:[],6), noneClose:state.none1, view:(b1&&b1.map)?+b1.metersPerPixel().toFixed(3):null,
+    close:state.none1?[]:round(b1?b1.strokes:[],6), house:b1&&b1.house?{poly:round(b1.house.poly,6), door:b1.house.door?round([b1.house.door],6)[0]:null, wins:round(b1.house.wins,6), auto:!!state.houseAuto}:null, exits:b1?round(b1.exits,6):[],
+    noneClose:state.none1, view:(b1&&b1.map)?+b1.metersPerPixel().toFixed(3):null,
     pal:state.none2?[]:round(b2?b2.strokes:[],4), nonePal:state.none2
   };
   var body=JSON.stringify(e);

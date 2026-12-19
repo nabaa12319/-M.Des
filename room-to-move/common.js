@@ -55,8 +55,10 @@ function withTimeout(url, opt, ms){
   opt=opt||{}; if(c) opt.signal=c.signal;
   return fetch(url,opt).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error('http '+r.status); return r.json(); }, function(e){ clearTimeout(t); throw e; });
 }
+function langOf(q){ return /[\u0590-\u05FF]/.test(q)?'he':(/[A-Za-z]/.test(q)&&!/[\u0600-\u06FF]/.test(q)?'en':'ar'); }
 function nominatim(q){
-  var u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=ar&countrycodes=il,ps'
+  var lg=langOf(q);
+  var u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language='+lg+','+(lg==='ar'?'he,en':'ar')+'&countrycodes=il,ps'
     +'&viewbox='+BOX.w+','+BOX.n+','+BOX.e+','+BOX.s+'&bounded=1&q='+encodeURIComponent(q);
   return withTimeout(u,{headers:{'Accept':'application/json'}},12000).then(function(a){
     return a.map(function(x){ return {name:x.display_name, short:(x.name||x.display_name.split(',')[0]), kind:x.type||'', lat:+x.lat, lon:+x.lon}; });

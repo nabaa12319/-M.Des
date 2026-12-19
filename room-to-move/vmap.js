@@ -82,6 +82,7 @@ function layers(kind, ovb){
   L.push({id:'bld-line', type:'line', source:'omt', 'source-layer':'building', minzoom:HZ,
     paint:{'line-color':'rgba(242,240,235,.85)','line-width':['interpolate',['linear'],['zoom'],15,.5,16,.9,18,1.6]}});
   if(ovb){
+    L.push({id:'ob-fill', type:'fill', source:'ovb', 'source-layer':ovb.layer, minzoom:HZ, paint:{'fill-color':'rgba(0,0,0,0)'}});
     L.push({id:'ob-line', type:'line', source:'ovb', 'source-layer':ovb.layer, minzoom:HZ,
       paint:{'line-color':'rgba(242,240,235,.85)','line-width':['interpolate',['linear'],['zoom'],15,.5,16,.9,18,1.6]}});
   }
@@ -130,9 +131,6 @@ function layers(kind, ovb){
     paint:{'text-color':C.line,'text-halo-color':C.bg,'text-halo-width':1.8}});
   /* landmarks: invisible here, drawn as our own line icons on the overlay */
   L.push({id:'poi-q', type:'circle', source:'omt', 'source-layer':'poi', minzoom:kind==='pal'?12:14.5, paint:{'circle-radius':1,'circle-opacity':0}});
-  L.push({id:'dots-case', type:'circle', source:'dots', paint:{'circle-radius':5,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#111','circle-stroke-width':4}});
-  L.push({id:'dots', type:'circle', source:'dots', paint:{'circle-radius':5,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':C.line,'circle-stroke-width':1.6}});
-  L.push({id:'mine', type:'line', source:'mine', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':C.red,'line-width':3.2}});
   return L;
 }
 
@@ -176,9 +174,10 @@ function simplify(pts, tol){
 function VMap(el, o){
   var self=this; o=o||{};
   this.el=el; this.kind=o.kind||'close'; this.strokes=[]; this.mode='pan'; this.onchange=o.onchange||function(){};
+  this.house=null; this.exits=[]; this.tool='pan';
   this.sat=false; this.look=o.look||'auto'; this.houses=o.houses!==false; this.ready=false; this.dotList=o.dots||[];
   if(getComputedStyle(el).position==='static') el.style.position='relative';
-  var mapDiv=document.createElement('div'); mapDiv.style.cssText='position:absolute;inset:0'; el.appendChild(mapDiv);
+  var mapDiv=document.createElement('div'); mapDiv.style.cssText='position:absolute;inset:0;filter:grayscale(1) contrast(1.05)'; el.appendChild(mapDiv);
   var ov=this.ov=document.createElement('canvas'); ov.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; el.appendChild(ov);
   this.whenReady=baseStyle().then(function(bs){
     var style={version:8, glyphs:bs.glyphs, sources:{
@@ -251,44 +250,101 @@ VMap.prototype.setLook=function(look, houses){
 VMap.prototype.drawingShown=function(){ return this.look!=='map' && (this.look!=='auto' || this.map.getZoom()>=SWITCH); };
 VMap.prototype.setSat=function(on){ this.setLook(on?'sat':'draw'); };
 VMap.prototype.setDots=function(list){
-  this.dotList=list||[]; if(!this.ready) return;
+  this.dotList=list||[]; this.drawOverlay(); return;
   this.map.getSource('dots').setData({type:'FeatureCollection', features:this.dotList.map(function(d){ return {type:'Feature', properties:{}, geometry:{type:'Point', coordinates:[d[1],d[0]]}}; })});
 };
 VMap.prototype.update=function(){
-  if(this.ready) this.map.getSource('mine').setData({type:'FeatureCollection', features:this.strokes.map(function(s){
-    return {type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:s.map(function(p){ return [p[1],p[0]]; })}}; })});
   if(this.ready) this.setLook();
   this.drawOverlay();
 };
-VMap.prototype.undo=function(){ this.strokes.pop(); this.update(); this.onchange(); };
-VMap.prototype.clear=function(){ this.strokes=[]; this.update(); this.onchange(); };
-VMap.prototype.setMode=function(m){
-  this.mode=m; this.ov.style.pointerEvents=m==='draw'?'auto':'none'; this.ov.style.touchAction=m==='draw'?'none':'auto';
+VMap.prototype.undo=function(){
+  if(this.tool==='win'&&this.house&&this.house.wins.length) this.house.wins.pop();
+  else if(this.tool==='exit'&&this.exits.length) this.exits.pop();
+  else if(this.tool==='door'&&this.house) this.house.door=null;
+  else this.strokes.pop();
+  this.update(); this.onchange();
 };
+VMap.prototype.clear=function(){ this.strokes=[]; this.update(); this.onchange(); };
+/* tool: 'pan' | 'draw' (fear lines) | 'shape' | 'door' | 'win' | 'exit' */
+VMap.prototype.setTool=function(t){
+  this.tool=t; var on=t!=='pan'; this.ov.style.pointerEvents=on?'auto':'none'; this.ov.style.touchAction=on?'none':'auto'; this.drawOverlay();
+};
+VMap.prototype.setMode=function(m){ this.setTool(m); };
+/* the house under the map centre, from the map's own building outlines; else a 12×10 m box */
+VMap.prototype.detectHouse=function(){
+  var m=this.map, c=m.project(m.getCenter()), ids=['bld-fill','ob-fill'].filter(function(id){ return m.getLayer(id); }), ring=null;
+  try{
+    var fs=m.queryRenderedFeatures([[c.x-3,c.y-3],[c.x+3,c.y+3]], {layers:ids});
+    fs.some(function(f){ var g=f.geometry; var r=g.type==='Polygon'?g.coordinates[0]:(g.type==='MultiPolygon'?g.coordinates[0][0]:null); if(r&&r.length>3){ ring=r; return true; } return false; });
+  }catch(e){}
+  var poly;
+  if(ring){
+    var pts=ring.slice(0,-1).map(function(q){ var p=m.project(q); return [p.x,p.y]; });
+    pts=simplify(pts.concat([pts[0]]), 1.5).slice(0,-1);
+    if(pts.length>16) pts=pts.filter(function(_,i){ return i%Math.ceil(pts.length/16)===0; });
+    poly=pts.map(function(p){ var ll=m.unproject(p); return [ll.lat, ll.lng]; });
+  } else {
+    var ce=m.getCenter(), dl=5/110540, dk=6/(111320*Math.cos(ce.lat*Math.PI/180));
+    poly=[[ce.lat+dl,ce.lng-dk],[ce.lat+dl,ce.lng+dk],[ce.lat-dl,ce.lng+dk],[ce.lat-dl,ce.lng-dk]];
+  }
+  this.house={poly:poly, door:null, wins:[], auto:!!ring};
+  this.drawOverlay(); return !!ring;
+};
+function nearestOnPoly(P, p){ /* P screen ring, returns {x,y,i,t,d} */
+  var best=null;
+  for(var i=0;i<P.length;i++){ var a=P[i], b=P[(i+1)%P.length], dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy;
+    var t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0, x=a[0]+t*dx, y=a[1]+t*dy, d=Math.hypot(p[0]-x,p[1]-y);
+    if(!best||d<best.d) best={x:x,y:y,i:i,t:t,d:d}; }
+  return best;
+}
 VMap.prototype.sizeOv=function(){
   var r=this.el.getBoundingClientRect(), d=window.devicePixelRatio||1;
   if(this.ov.width!==Math.round(r.width*d)||this.ov.height!==Math.round(r.height*d)){ this.ov.width=Math.round(r.width*d); this.ov.height=Math.round(r.height*d); }
   this.W=r.width; this.H=r.height; this.d=d;
 };
 VMap.prototype.bindDraw=function(){
-  var self=this, ov=this.ov, cur=null, ptrs={};
+  var self=this, ov=this.ov, cur=null, ptrs={}, drag=null, lastTap=0;
   function pos(e){ var r=ov.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
+  function scr(ll){ var p=self.map.project([ll[1],ll[0]]); return [p.x,p.y]; }
+  function toLL(p){ var ll=self.map.unproject(p); return [ll.lat, ll.lng]; }
   ov.addEventListener('pointerdown', function(e){
     ptrs[e.pointerId]=1; ov.setPointerCapture&&ov.setPointerCapture(e.pointerId);
-    if(Object.keys(ptrs).length>1){ cur=null; self.cur=null; self.drawOverlay(); return; }
-    cur=[pos(e)]; self.cur=cur;
+    if(Object.keys(ptrs).length>1){ cur=null; self.cur=null; drag=null; self.drawOverlay(); return; }
+    var p=pos(e), t=self.tool, H=self.house;
+    if(t==='draw'){ cur=[p]; self.cur=cur; return; }
+    if(t==='shape'&&H){
+      var P=H.poly.map(scr), now=Date.now();
+      for(var i=0;i<P.length;i++){ if(Math.hypot(P[i][0]-p[0],P[i][1]-p[1])<16){
+        if(now-lastTap<350 && H.poly.length>3){ H.poly.splice(i,1); H.wins=[]; H.door=null; self.drawOverlay(); self.onchange(); lastTap=0; return; }
+        lastTap=now; drag={i:i}; return; } }
+      for(var j=0;j<P.length;j++){ var a=P[j], b=P[(j+1)%P.length], mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+        if(Math.hypot(mx-p[0],my-p[1])<16){ H.poly.splice(j+1,0,toLL([mx,my])); drag={i:j+1}; self.drawOverlay(); return; } }
+      return;
+    }
+    if((t==='door'||t==='win')&&H){
+      var P2=H.poly.map(scr);
+      if(t==='win'){ for(var k=0;k<H.wins.length;k++){ var w=scr(H.wins[k]); if(Math.hypot(w[0]-p[0],w[1]-p[1])<16){ H.wins.splice(k,1); self.drawOverlay(); self.onchange(); return; } } }
+      var n=nearestOnPoly(P2,p); if(!n||n.d>40) return;
+      var ll=toLL([n.x,n.y]); ll.push(n.i);
+      if(t==='door') H.door=ll; else H.wins.push(ll);
+      self.drawOverlay(); self.onchange(); return;
+    }
+    if(t==='exit'){
+      for(var q=0;q<self.exits.length;q++){ var s=scr(self.exits[q]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<18){ self.exits.splice(q,1); self.drawOverlay(); self.onchange(); return; } }
+      self.exits.push(toLL(p)); self.drawOverlay(); self.onchange(); return;
+    }
   });
   ov.addEventListener('pointermove', function(e){
-    if(!cur) return; var p=pos(e), l=cur[cur.length-1];
+    var p=pos(e);
+    if(drag&&self.house){ self.house.poly[drag.i]=toLL(p); self.drawOverlay(); return; }
+    if(!cur) return; var l=cur[cur.length-1];
     if(Math.hypot(p[0]-l[0],p[1]-l[1])>2){ cur.push(p); self.drawOverlay(); }
   });
   function end(e){
     delete ptrs[e.pointerId];
+    if(drag){ drag=null; if(self.house){ self.house.wins=[]; self.house.door=self.house.door&&null; } self.onchange(); self.drawOverlay(); return; }
     if(!cur) return;
-    if(cur.length>1){
-      var s=simplify(cur, 16).map(function(p){ var ll=self.map.unproject(p); return [ll.lat, ll.lng]; });
-      self.strokes.push(s); self.update(); self.onchange();
-    }
+    if(cur.length>1){ self.strokes.push(simplify(cur, 16).map(toLL)); self.onchange(); }
     cur=null; self.cur=null; self.drawOverlay();
   }
   ['pointerup','pointercancel'].forEach(function(n){ ov.addEventListener(n, end); });
@@ -325,6 +381,33 @@ VMap.prototype.drawOverlay=function(){
       RTM.icon(c,'door',s.x,s.y); c.lineWidth=3.5; c.strokeStyle=C.bg; c.strokeText(e.t, s.x-9, s.y); c.fillStyle=C.line; c.fillText(e.t, s.x-9, s.y);
     });
   }
+  var self3=this;
+  function scr(ll){ var p=self3.map.project([ll[1],ll[0]]); return [p.x,p.y]; }
+  /* the house: outline, door, windows */
+  var H=this.house;
+  if(H&&H.poly.length>2){
+    var P=H.poly.map(scr);
+    c.beginPath(); P.forEach(function(p,i){ i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }); c.closePath();
+    c.fillStyle='rgba(242,240,235,.14)'; c.fill(); c.lineWidth=5; c.strokeStyle='rgba(11,11,11,.8)'; c.stroke(); c.lineWidth=2.2; c.strokeStyle=C.line; c.stroke();
+    function onWall(pt, len, draw){ var i=pt[2]||0, a=P[i], b=P[(i+1)%P.length], s=scr(pt), ang=Math.atan2(b[1]-a[1], b[0]-a[0]);
+      c.save(); c.translate(s[0],s[1]); c.rotate(ang); draw(len); c.restore(); }
+    H.wins.forEach(function(w){ onWall(w, 14, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-4,L,8); c.strokeStyle=C.line; c.lineWidth=1.4; c.strokeRect(-L/2,-4,L,8); c.beginPath(); c.moveTo(-L/2,0); c.lineTo(L/2,0); c.stroke(); }); });
+    if(H.door) onWall(H.door, 16, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-5,L,10); c.strokeStyle=C.line; c.lineWidth=1.6; c.beginPath(); c.moveTo(-L/2,0); c.lineTo(-L/2,-L); c.stroke(); c.beginPath(); c.arc(-L/2,0,L,-Math.PI/2,0); c.stroke(); });
+    if(this.tool==='shape'){
+      P.forEach(function(p,i){ var q=P[(i+1)%P.length]; c.beginPath(); c.arc((p[0]+q[0])/2,(p[1]+q[1])/2,4.5,0,7); c.fillStyle=C.bg; c.fill(); c.strokeStyle=C.line; c.lineWidth=1.2; c.stroke(); });
+      P.forEach(function(p){ c.beginPath(); c.arc(p[0],p[1],7,0,7); c.fillStyle=C.line; c.fill(); c.strokeStyle=C.bg; c.lineWidth=2; c.stroke(); });
+    }
+  }
+  /* neighbourhood exits */
+  this.exits.forEach(function(x){ var s=scr(x); c.save(); c.translate(s[0],s[1]);
+    c.beginPath(); c.arc(0,0,11,0,7); c.fillStyle=C.bg; c.fill(); c.strokeStyle=C.line; c.lineWidth=1.6; c.stroke();
+    c.beginPath(); c.moveTo(-5,4); c.lineTo(0,-5); c.lineTo(5,4); c.moveTo(0,-5); c.lineTo(0,6); c.stroke(); c.restore();
+    c.font='11px Cairo, Arial, sans-serif'; c.textAlign='right'; c.textBaseline='middle'; c.lineWidth=3.5; c.strokeStyle=C.bg; c.strokeText('مخرج', s[0]-15, s[1]); c.fillStyle=C.line; c.fillText('مخرج', s[0]-15, s[1]); });
+  /* home dot (Palestine map) */
+  (this.dotList||[]).forEach(function(dd){ var s=scr(dd); c.beginPath(); c.arc(s[0],s[1],5,0,7); c.lineWidth=4; c.strokeStyle='#111'; c.stroke(); c.lineWidth=1.8; c.strokeStyle=C.line; c.stroke(); });
+  /* fear lines (red, above the grey map) */
+  c.lineCap='round'; c.lineJoin='round';
+  this.strokes.forEach(function(st){ c.beginPath(); st.forEach(function(pt,i){ var s=scr(pt); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.lineWidth=6; c.strokeStyle='rgba(11,11,11,.55)'; c.stroke(); c.lineWidth=3.2; c.strokeStyle=C.red; c.stroke(); });
   /* the line being drawn right now */
   if(this.cur&&this.cur.length>1){
     c.strokeStyle=C.red; c.lineWidth=3.2; c.lineCap='round'; c.lineJoin='round'; c.beginPath();
