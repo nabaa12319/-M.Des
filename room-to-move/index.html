@@ -90,6 +90,25 @@ input::placeholder{color:var(--dim)}
 .gps i:after{content:'';position:absolute;left:3px;top:3px;width:3px;height:3px;background:var(--red);border-radius:50%}
 .or{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px;margin:22px 0 4px}
 .or:before,.or:after{content:'';flex:1;height:1px;background:var(--line)}
+.hint{display:flex;gap:14px;align-items:flex-start;margin-top:8px}
+.hint ul{list-style:none;flex:1;font-size:15px;line-height:1.55}
+.hint li{position:relative;padding-right:14px}
+.hint li:before{content:'';position:absolute;right:0;top:.7em;width:6px;height:6px;background:var(--red);border-radius:50%}
+.demo{width:104px;height:78px;flex:none;border:1px solid var(--line)}
+.demo svg{width:100%;height:100%;display:block}
+.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:stretch}
+.seg{display:flex;flex:1.3}
+.seg button{flex:1;font-size:15px;padding:11px 6px}
+.seg button+button{border-right:none}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.bar .ic{font-size:15px;padding:11px 10px;min-width:52px}
+.bar .ic.on{border-color:var(--red);color:var(--red)}
+.bar .ic:disabled{opacity:.3;cursor:default}
+.nav{display:flex;gap:10px;padding:10px 12px 16px}
+.nav button{flex:1;font-size:17px;padding:15px 10px}
+.nav .back{flex:0 0 34%}
+.nav .main:disabled{opacity:.25}
+.extra{text-align:center;padding:0 12px 4px}
 .key{display:flex;gap:12px;overflow-x:auto;padding:0 20px 8px;font-size:11px;color:var(--dim);white-space:nowrap;scrollbar-width:none}
 .key span{display:inline-flex;align-items:center;gap:4px}
 .key canvas{width:16px;height:16px}
@@ -135,32 +154,33 @@ input::placeholder{color:var(--dim)}
   </div>
 </section>
 
-<!-- 2 · draw the close-up -->
+<!-- 2 · house and neighbourhood -->
 <section class="screen" id="s2">
   <div class="top">
-    <p class="step"><span id="stepNo">المرحلة الأولى</span> · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
+    <p class="step"><span id="stepNo"></span> · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
     <h2 id="phaseTitle">أين بيتك؟</h2>
-    <p class="dim" id="hint2"></p>
+    <div class="hint"><ul id="hint2"></ul><div class="demo" id="demo1"></div></div>
   </div>
   <div id="search2wrap">
     <div class="palsearch"><input type="text" id="q2" placeholder="ابحث: عربي، עברית، English" autocomplete="off"><button id="find2">ابحث</button></div>
     <ul class="presults" id="results2"></ul>
   </div>
-    <div class="stage locating" id="stage1">
+  <div class="stage locating" id="stage1">
     <div id="cv1" class="mapbox"></div>
     <div class="cross"></div>
     <div class="bgsw" id="bgsw"><button data-bg="draw" class="on">رسم</button><button data-bg="sat">جوية</button></div>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
   </div>
-  <div class="tools" id="tools1">
-    <button data-t="pan" id="panBtn">حرّك الخريطة</button>
-    <button data-t="undo" id="undoBtn">تراجع</button>
-    <button data-t="clear" id="clearBtn">امسح الخطوط</button>
+  <div class="bar" id="bar1">
+    <div class="seg"><button data-t="edit" class="on" id="editBtn1">ارسم</button><button data-t="pan">حرّك</button></div>
+    <button class="ic" data-t="erase" title="امحُ">امحُ</button>
+    <button class="ic" data-t="undo" title="خطوة للخلف">↶</button>
+    <button class="ic" data-t="redo" title="خطوة للأمام">↷</button>
   </div>
-  <div class="foot">
-    <button class="link" id="back1">رجوع</button>
-    <button class="link hide" id="none1">لا حدود لي هنا</button>
+  <div class="extra"><button class="link hide" id="none1">لا حدود لي هنا</button></div>
+  <div class="nav">
+    <button class="back" id="back1">رجوع</button>
     <button class="main" id="next1">هنا بيتي</button>
   </div>
 </section>
@@ -181,27 +201,27 @@ input::placeholder{color:var(--dim)}
 <section class="screen" id="s3">
   <div class="top">
     <p class="step">المرحلة الثالثة من ثلاث: فلسطين</p>
-    <h2>فلسطين</h2>
-    <p class="dim">ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.</p>
+    <h2>أين لا تذهب؟</h2>
+    <div class="hint"><ul id="hint3"></ul><div class="demo" id="demo3"></div></div>
   </div>
   <div class="legend"><span><i class="w"></i>حدود فلسطين التاريخية</span><span><i class="d"></i>الخط الأخضر</span><span><i></i>خطوطك</span></div>
   <div class="palsearch"><input type="text" id="pq" placeholder="ابحث عن مكان في الخريطة" autocomplete="off"><button id="pfind">ابحث</button></div>
   <ul class="presults" id="presults"></ul>
-  <p class="dim" style="font-size:12px;padding:0 20px 6px">قرّب الخريطة: أسماء وحدود البلدات، ثم المعالم والمداخل، ثم الحارات والبيوت.</p>
   <div class="stage" id="stage2">
     <div id="cv2" class="mapbox"></div>
     <div class="bgsw" id="bgsw2"><button data-bg="draw" class="on">رسم</button><button data-bg="sat">جوية</button></div>
     <button class="housebtn" id="houses2">بيوت: مخفية</button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
   </div>
-  <div class="tools" data-board="2">
-    <button class="on" data-t="draw">ارسم</button>
-    <button data-t="pan">حرّك</button>
-    <button data-t="undo">تراجع</button>
-    <button data-t="clear">امسح</button>
+  <div class="bar" id="bar2">
+    <div class="seg"><button data-t="edit" class="on">ارسم</button><button data-t="pan">حرّك</button></div>
+    <button class="ic" data-t="erase" title="امحُ">امحُ</button>
+    <button class="ic" data-t="undo" title="خطوة للخلف">↶</button>
+    <button class="ic" data-t="redo" title="خطوة للأمام">↷</button>
   </div>
-  <div class="foot">
-    <button class="link" id="none2">لا حدود لي هنا</button>
+  <div class="extra"><button class="link" id="none2">لا حدود لي هنا</button></div>
+  <div class="nav">
+    <button class="back" id="back3">رجوع</button>
     <button class="main" id="send" disabled>أرسل</button>
   </div>
 </section>
@@ -267,12 +287,24 @@ var PH=['locate','shape','win','exit','fear'], phase='locate';
 var STAGE={locate:1, shape:1, win:1, exit:2, fear:2};
 var STAGE_NAME={1:'المرحلة الأولى من ثلاث: البيت', 2:'المرحلة الثانية من ثلاث: الحارة'};
 var PHASE={
-  locate:{t:'أين بيتك؟', h:'ابحث عن بيتك أو حرّك الخريطة حتى يصبح بيتك تحت العلامة الحمراء. قرّب الخريطة لترى البيوت.', tool:'pan', next:'هنا بيتي'},
-  shape:{t:'شكل البيت', h:'هذا بيتك وحده، مع الشارع حوله. اسحب النقاط البيضاء لتعديل الشكل، اضغط على نقطة صغيرة لإضافة زاوية، واضغط مرتين على زاوية لحذفها.', tool:'shape', next:'التالي'},
-  win:{t:'الشبابيك', h:'اضغط على حائط لتضع شباكًا، ثم اسحبه يمينًا أو يسارًا على الحائط. شباك واحد على الأقل. اضغط مرتين على شباك لحذفه.', tool:'win', next:'انتهيت من البيت'},
-  exit:{t:'مخارج الحارة', h:'ضع المخارج الحقيقية التي تخرج منها من حارتك إلى خارجها. يمكنك وضع أكثر من مخرج. اضغط على مخرج لحذفه.', tool:'exit', next:'التالي'},
-  fear:{t:'الخوف حول البيت', h:'ارسم بالأحمر خطوط الخوف: حيث تتوقّف، وأين لا تمشي ولا تذهب، حتى لو كان هناك مخرج. يصبح الخط مستقيمًا بعد الرسم.', tool:'draw', next:'انتهيت من الحارة'}
+  locate:{t:'أين بيتك؟', pts:['حرّك الخريطة بإصبع','إصبعان: كبّر وصغّر','ضع بيتك تحت العلامة الحمراء'], tool:'pan', next:'هنا بيتي'},
+  shape:{t:'شكل البيت', pts:['اسحب نقطة: غيّر الشكل','نقطة صغيرة: زاوية جديدة','امحُ: احذف زاوية'], tool:'shape', erase:'corner', edit:'عدّل', next:'التالي'},
+  win:{t:'الشبابيك', pts:['اضغط على الحائط: شباك','اسحبه يمينًا ويسارًا','امحُ: احذف شباكًا'], tool:'win', erase:'win', edit:'ضع', next:'انتهيت من البيت'},
+  exit:{t:'مخارج الحارة', pts:['اضغط: مخرج من الحارة','أكثر من مخرج؟ اضغط مرة أخرى','امحُ: احذف مخرجًا'], tool:'exit', erase:'exit', edit:'ضع', next:'التالي'},
+  fear:{t:'أين تتوقّف؟', pts:['ارسم بالأحمر: أين تتوقّف','وأين لا تمشي','امحُ: احذف خطًا'], tool:'draw', erase:'stroke', edit:'ارسم', next:'انتهيت من الحارة'}
 };
+var PAL_PTS=['ارسم بالأحمر: أين لا تذهب','إصبعان: كبّر وحرّك','امحُ: احذف خطًا'];
+/* small looping demos: how to use each step */
+var F='<circle r="7" fill="rgba(242,240,235,.25)" stroke="#F2F0EB" stroke-width="1.5"/>';
+var DEMO={
+  locate:'<svg viewBox="0 0 120 90"><g stroke="#F2F0EB" stroke-width="1.2" fill="none"><g><animateTransform attributeName="transform" type="translate" values="18,10;0,0;0,0;18,10" keyTimes="0;.5;.8;1" dur="3.2s" repeatCount="indefinite"/><rect x="34" y="30" width="18" height="14"/><rect x="58" y="24" width="14" height="18"/><rect x="40" y="52" width="16" height="12"/><rect x="72" y="50" width="18" height="14"/><path d="M10 47H112M66 0V90" stroke-width="5" opacity=".35"/></g></g><path d="M60 37V53M52 45H68" stroke="#D7261E" stroke-width="2"/><g><animateTransform attributeName="transform" type="translate" values="96,70;78,60;78,60;96,70" keyTimes="0;.5;.8;1" dur="3.2s" repeatCount="indefinite"/>'+F+'</g></svg>',
+  shape:'<svg viewBox="0 0 120 90"><polygon fill="rgba(242,240,235,.14)" stroke="#F2F0EB" stroke-width="1.6" points="30,25 88,25 88,68 30,68"><animate attributeName="points" values="30,25 88,25 88,68 30,68;30,25 100,16 88,68 30,68;30,25 100,16 88,68 30,68;30,25 88,25 88,68 30,68" keyTimes="0;.45;.8;1" dur="3s" repeatCount="indefinite"/></polygon><circle cx="30" cy="25" r="3.5" fill="#F2F0EB"/><circle cx="88" cy="68" r="3.5" fill="#F2F0EB"/><circle cx="30" cy="68" r="3.5" fill="#F2F0EB"/><g><animateTransform attributeName="transform" type="translate" values="88,25;100,16;100,16;88,25" keyTimes="0;.45;.8;1" dur="3s" repeatCount="indefinite"/><circle r="3.5" fill="#F2F0EB"/>'+F+'</g></svg>',
+  win:'<svg viewBox="0 0 120 90"><rect x="28" y="28" width="64" height="44" fill="rgba(242,240,235,.14)" stroke="#F2F0EB" stroke-width="1.6"/><g><animateTransform attributeName="transform" type="translate" values="44,28;76,28;44,28" dur="3s" repeatCount="indefinite"/><rect x="-8" y="-3" width="16" height="6" fill="#0B0B0B" stroke="#F2F0EB" stroke-width="1.2"/><path d="M-8 0H8" stroke="#F2F0EB" stroke-width="1"/><g transform="translate(0,-14)">'+F+'</g></g></svg>',
+  exit:'<svg viewBox="0 0 120 90"><path d="M0 50H120M70 0V90" stroke="#F2F0EB" stroke-width="6" opacity=".35"/><g transform="translate(98,50)"><circle r="9" fill="#0B0B0B" stroke="#F2F0EB" stroke-width="1.4"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.35;.9;1" dur="2.6s" repeatCount="indefinite"/></circle><path d="M-4 3L0-4L4 3M0-4V5" stroke="#F2F0EB" stroke-width="1.3" fill="none"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.35;.9;1" dur="2.6s" repeatCount="indefinite"/></path><g><animateTransform attributeName="transform" type="scale" values="1;1;.7;1;1" keyTimes="0;.25;.3;.4;1" dur="2.6s" repeatCount="indefinite"/>'+F+'</g></g></svg>',
+  fear:'<svg viewBox="0 0 120 90"><rect x="46" y="34" width="22" height="18" fill="rgba(242,240,235,.14)" stroke="#F2F0EB" stroke-width="1.4"/><path id="fp" d="M16 72L50 66L84 70L104 30" fill="none" stroke="#D7261E" stroke-width="3" stroke-linecap="round" stroke-dasharray="130" stroke-dashoffset="130"><animate attributeName="stroke-dashoffset" values="130;0;0" keyTimes="0;.6;1" dur="3s" repeatCount="indefinite"/></path><g>'+F+'<animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.6;1" calcMode="linear" path="M16 72L50 66L84 70L104 30"/></g></svg>'
+};
+DEMO.pal=DEMO.fear;
+function hint(ul, demo, pts, svg){ $(ul).innerHTML=''; pts.forEach(function(t){ var li=document.createElement('li'); li.textContent=t; $(ul).appendChild(li); }); $(demo).innerHTML=svg; }
 var INTRO={
   2:{step:'المرحلة الثانية من ثلاث', t:'حارتك', p:'انتهيت من البيت. الآن نبتعد قليلًا إلى الحارة: من أين تخرج منها، وأين تتوقّف ولا تمشي.'},
   3:{step:'المرحلة الثالثة من ثلاث', t:'فلسطين', p:'انتهيت من الحارة. الآن الخريطة كلها: ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.'}
@@ -289,34 +321,32 @@ function choose(r, typed, src){
   show(2);
   if(!b1){
     status('جارٍ تحميل الخريطة…');
-    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:16.6, onchange:upd1});
+    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:18, onchange:upd1});
     b1.whenReady.then(function(m){
       m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setLook(state.bg); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
       m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
     });
-  } else { b1.strokes=[]; b1.house=null; b1.exits=[]; houses(true); b1.flyTo(r.lat, r.lon, 16.6); }
+  } else { b1.strokes=[]; b1.house=null; b1.exits=[]; houses(true); b1.flyTo(r.lat, r.lon, 18); }
   setPhase('locate');
 }
 function setPhase(p){
   phase=p; var P=PHASE[p], st=STAGE[p], list=PH.filter(function(x){ return STAGE[x]===st; }), i=list.indexOf(p);
   $('stepNo').textContent=STAGE_NAME[st]+' · '+(i+1)+' من '+list.length;
-  $('phaseTitle').textContent=P.t; $('hint2').textContent=P.h; $('next1').textContent=P.next;
+  $('phaseTitle').textContent=P.t; hint('hint2','demo1',P.pts,DEMO[p]); $('next1').textContent=P.next;
   $('stage1').classList.toggle('locating', p==='locate');
   $('search2wrap').classList.toggle('hide', p!=='locate');
-  $('panBtn').classList.toggle('hide', p==='locate');
-  $('undoBtn').classList.toggle('hide', ['win','exit','fear'].indexOf(p)<0);
-  $('clearBtn').classList.toggle('hide', p!=='fear');
+  $('bar1').classList.toggle('hide', p==='locate');
+  if(P.edit) $('editBtn1').textContent=P.edit;
+  setBar('bar1', 'edit');
   $('none1').classList.toggle('hide', p!=='fear');
-  $('back1').classList.toggle('hide', p==='locate');
-  $('panBtn').classList.remove('on'); $('panBtn').textContent='حرّك الخريطة';
-  if(b1) b1.setTool(P.tool);
+  if(b1){ b1.eraseWhat=P.erase||'stroke'; b1.setTool(P.tool); b1.resetHistory(); }
   upd1();
 }
 function status(t, retry){
   $('status1').style.display=t?'flex':'none'; $('statusText').textContent=t||''; $('retry1').classList.toggle('hide', !retry);
 }
 $('retry1').onclick=function(){ location.reload(); };
-function upd1(){
+function upd1(){ updBar('bar1');
   var ok=true, H=b1&&b1.house;
   if(phase==='win') ok=!!(H&&H.wins.length);
   if(phase==='exit') ok=!!(b1&&b1.exits.length);
@@ -330,7 +360,7 @@ $('next1').onclick=function(){
     var c=b1.center();
     state.place.moved=Math.round(RTM.distM([state.place.searchLat,state.place.searchLon], c)); state.place.lat=+c[0].toFixed(6); state.place.lon=+c[1].toFixed(6);
     b1.map.jumpTo({center:[c[1],c[0]], zoom:19});
-    var done=false; whenIdle(function(){ if(done) return; done=true; var found=b1.detectHouse(); state.houseAuto=found; houses(false); setPhase('shape'); });
+    var done=false; whenIdle(function(){ if(done) return; done=true; var found=b1.detectHouse(); state.houseAuto=found; houses(false); b1.fitHouse(); setPhase('shape'); });
     return;
   }
   if(phase==='win'){
@@ -341,25 +371,41 @@ $('next1').onclick=function(){
   setPhase(PH[PH.indexOf(phase)+1]);
 };
 $('back1').onclick=function(){
-  var i=PH.indexOf(phase); if(i<=0) return;
+  var i=PH.indexOf(phase); if(i<=0){ show(1); return; }
   var prev=PH[i-1];
-  if(prev==='win'||prev==='shape'){ houses(false); b1.map.easeTo({center:[state.place.lon,state.place.lat], zoom:19, duration:400}); }
+  if(prev==='win'||prev==='shape'){ houses(false); b1.fitHouse(); }
   if(prev==='locate'){ houses(true); b1.house=null; b1.drawOverlay(); }
   setPhase(prev);
 };
 $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; intro(3, goPal, function(){ show(2); }); };
-$('panBtn').onclick=function(){
-  if(!b1) return; var on=!this.classList.contains('on'); this.classList.toggle('on', on);
-  this.textContent=on?'رجوع للأداة':'حرّك الخريطة'; b1.setTool(on?'pan':PHASE[phase].tool);
-};
-$('undoBtn').onclick=function(){ if(b1){ b1.undo(); } };
-$('clearBtn').onclick=function(){ if(b1){ b1.clear(); } };
+/* the tool bar: draw-or-edit / move map, erase, undo, redo */
+function boardOf(id){ return id==='bar1'?b1:b2; }
+function toolFor(id, t){ if(t==='pan') return 'pan'; if(t==='erase') return 'erase'; return id==='bar1'?PHASE[phase].tool:'draw'; }
+function setBar(id, t){
+  var bar=$(id), b=boardOf(id);
+  bar.querySelectorAll('.seg button').forEach(function(x){ x.classList.toggle('on', x.dataset.t===t); });
+  bar.querySelector('[data-t=erase]').classList.toggle('on', t==='erase');
+  bar.dataset.mode=t; if(b) b.setTool(toolFor(id, t));
+  updBar(id);
+}
+function updBar(id){ var bar=$(id), b=boardOf(id); if(!bar||!b) return;
+  bar.querySelector('[data-t=undo]').disabled=!b.hist.length; bar.querySelector('[data-t=redo]').disabled=!b.fut.length; }
+['bar1','bar2'].forEach(function(id){
+  $(id).addEventListener('click', function(e){
+    var bt=e.target.closest('button'), b=boardOf(id); if(!bt||!b) return; var t=bt.dataset.t;
+    if(t==='edit'||t==='pan') setBar(id, t);
+    if(t==='erase') setBar(id, this.dataset.mode==='erase'?'edit':'erase');
+    if(t==='undo') b.undo();
+    if(t==='redo') b.redo();
+    updBar(id);
+  });
+});
 function closeFind(){
   var q=$('q2').value.trim(); if(!q||!b1) return; var ul=$('results2'); ul.innerHTML='<li class="dim">جارٍ البحث…</li>';
   RTM.geocode(q).then(function(a){
     ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">لم نجد هذا المكان.</li>'; return; }
     a.slice(0,5).forEach(function(r){ var li=document.createElement('li'); li.textContent=r.short; var sp=document.createElement('span'); sp.textContent=r.name.split(/[،,]/).slice(1,3).join('، '); li.appendChild(sp);
-      li.onclick=function(){ ul.innerHTML=''; $('q2').blur(); state.place.short=r.short; state.place.name=r.name; b1.flyTo(r.lat, r.lon, 17.5); }; ul.appendChild(li); });
+      li.onclick=function(){ ul.innerHTML=''; $('q2').blur(); state.place.short=r.short; state.place.name=r.name; b1.flyTo(r.lat, r.lon, 18.5); }; ul.appendChild(li); });
   }).catch(function(){ ul.innerHTML='<li class="dim">تعذّر البحث الآن.</li>'; });
 }
 $('find2').onclick=closeFind;
@@ -402,26 +448,16 @@ $('houses2').onclick=function(){ state.houses2=!state.houses2; this.textContent=
 
 /* 3 */
 function goPal(){
-  show(3);
-  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, fitPal:true, look:state.bg2, houses:state.houses2, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); m.map.on('load', function(){ m.setLook(state.bg2, state.houses2); }); }); }
+  show(3); hint('hint3','demo3',PAL_PTS,DEMO.pal);
+  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, fitPal:true, look:state.bg2, houses:state.houses2, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); setBar('bar2','edit'); m.map.on('load', function(){ m.setLook(state.bg2, state.houses2); }); }); }
   else { b2.setDots([[state.place.lat, state.place.lon]]); b2.resize(); }
   upd2();
 }
-function upd2(){ $('send').disabled=!(b2&&b2.strokes.length); }
+function upd2(){ $('send').disabled=!(b2&&b2.strokes.length); updBar('bar2'); }
+$('back3').onclick=function(){ show(2); };
 $('send').onclick=function(){ state.none2=false; submit(); };
 $('none2').onclick=function(){ if(b2) b2.clear(); state.none2=true; submit(); };
 
-/* tools */
-document.querySelectorAll('.tools').forEach(function(bar){
-  bar.addEventListener('click', function(e){
-    var bt=e.target.closest('button'); if(!bt) return;
-    var b=bar.dataset.board==='1'?b1:b2; if(!b) return;
-    var t=bt.dataset.t;
-    if(t==='draw'||t==='pan'){ b.setMode(t); bar.querySelectorAll('[data-t=draw],[data-t=pan]').forEach(function(x){ x.classList.toggle('on', x===bt); }); }
-    if(t==='undo') b.undo();
-    if(t==='clear') b.clear();
-  });
-});
 document.querySelectorAll('.zoom').forEach(function(z){
   z.addEventListener('click', function(e){
     var bt=e.target.closest('button'); if(!bt) return;
