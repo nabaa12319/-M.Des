@@ -303,7 +303,7 @@ VMap.prototype.sizeOv=function(){
   this.W=r.width; this.H=r.height; this.d=d;
 };
 VMap.prototype.bindDraw=function(){
-  var self=this, ov=this.ov, cur=null, ptrs={}, drag=null, lastTap=0;
+  var self=this, ov=this.ov, cur=null, ptrs={}, drag=null, lastTap=0, lastWin=-1;
   function pos(e){ var r=ov.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
   function scr(ll){ var p=self.map.project([ll[1],ll[0]]); return [p.x,p.y]; }
   function toLL(p){ var ll=self.map.unproject(p); return [ll.lat, ll.lng]; }
@@ -323,10 +323,13 @@ VMap.prototype.bindDraw=function(){
     }
     if((t==='door'||t==='win')&&H){
       var P2=H.poly.map(scr);
-      if(t==='win'){ for(var k=0;k<H.wins.length;k++){ var w=scr(H.wins[k]); if(Math.hypot(w[0]-p[0],w[1]-p[1])<16){ H.wins.splice(k,1); self.drawOverlay(); self.onchange(); return; } } }
+      if(t==='win'){ for(var k=0;k<H.wins.length;k++){ var w=scr(H.wins[k]); if(Math.hypot(w[0]-p[0],w[1]-p[1])<18){
+        var now2=Date.now();
+        if(now2-lastTap<350 && lastWin===k){ H.wins.splice(k,1); lastTap=0; lastWin=-1; self.drawOverlay(); self.onchange(); return; }
+        lastTap=now2; lastWin=k; drag={win:k}; return; } } }
       var n=nearestOnPoly(P2,p); if(!n||n.d>40) return;
       var ll=toLL([n.x,n.y]); ll.push(n.i);
-      if(t==='door') H.door=ll; else H.wins.push(ll);
+      if(t==='door') H.door=ll; else { H.wins.push(ll); drag={win:H.wins.length-1}; lastWin=-1; }
       self.drawOverlay(); self.onchange(); return;
     }
     if(t==='exit'){
@@ -336,12 +339,14 @@ VMap.prototype.bindDraw=function(){
   });
   ov.addEventListener('pointermove', function(e){
     var p=pos(e);
+    if(drag&&self.house&&drag.win!=null){ var P3=self.house.poly.map(scr), n3=nearestOnPoly(P3,p); if(n3&&n3.d<90){ var l3=toLL([n3.x,n3.y]); l3.push(n3.i); self.house.wins[drag.win]=l3; self.drawOverlay(); } return; }
     if(drag&&self.house){ self.house.poly[drag.i]=toLL(p); self.drawOverlay(); return; }
     if(!cur) return; var l=cur[cur.length-1];
     if(Math.hypot(p[0]-l[0],p[1]-l[1])>2){ cur.push(p); self.drawOverlay(); }
   });
   function end(e){
     delete ptrs[e.pointerId];
+    if(drag&&drag.win!=null){ drag=null; self.onchange(); self.drawOverlay(); return; }
     if(drag){ drag=null; if(self.house){ self.house.wins=[]; self.house.door=self.house.door&&null; } self.onchange(); self.drawOverlay(); return; }
     if(!cur) return;
     if(cur.length>1){ self.strokes.push(simplify(cur, 16).map(toLL)); self.onchange(); }
@@ -391,7 +396,7 @@ VMap.prototype.drawOverlay=function(){
     c.fillStyle='rgba(242,240,235,.14)'; c.fill(); c.lineWidth=5; c.strokeStyle='rgba(11,11,11,.8)'; c.stroke(); c.lineWidth=2.2; c.strokeStyle=C.line; c.stroke();
     function onWall(pt, len, draw){ var i=pt[2]||0, a=P[i], b=P[(i+1)%P.length], s=scr(pt), ang=Math.atan2(b[1]-a[1], b[0]-a[0]);
       c.save(); c.translate(s[0],s[1]); c.rotate(ang); draw(len); c.restore(); }
-    H.wins.forEach(function(w){ onWall(w, 14, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-4,L,8); c.strokeStyle=C.line; c.lineWidth=1.4; c.strokeRect(-L/2,-4,L,8); c.beginPath(); c.moveTo(-L/2,0); c.lineTo(L/2,0); c.stroke(); }); });
+    H.wins.forEach(function(w){ onWall(w, 18, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-4,L,8); c.strokeStyle=C.line; c.lineWidth=1.4; c.strokeRect(-L/2,-4,L,8); c.beginPath(); c.moveTo(-L/2,0); c.lineTo(L/2,0); c.stroke(); }); });
     if(H.door) onWall(H.door, 16, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-5,L,10); c.strokeStyle=C.line; c.lineWidth=1.6; c.beginPath(); c.moveTo(-L/2,0); c.lineTo(-L/2,-L); c.stroke(); c.beginPath(); c.arc(-L/2,0,L,-Math.PI/2,0); c.stroke(); });
     if(this.tool==='shape'){
       P.forEach(function(p,i){ var q=P[(i+1)%P.length]; c.beginPath(); c.arc((p[0]+q[0])/2,(p[1]+q[1])/2,4.5,0,7); c.fillStyle=C.bg; c.fill(); c.strokeStyle=C.line; c.lineWidth=1.2; c.stroke(); });
