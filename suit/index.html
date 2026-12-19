@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>חתך בחליפה</title>
+<meta name="claude:search" content="Interactive cross-section of a speculative transparent protective suit, built as an air envelope of five layers, with slowed-down bullet and blast scenes showing the body underneath, a rotatable 3D sample of the current single-polymer material, and a realistic 3D person inside a column-shaped suit showing how oxygen, CO2 and body heat pass through the material. Visitors switch between structure, gunshot, blast and ventilation modes, scrub a timeline to watch each layer react, and read what each layer is made of, how thick it is and where the material exists today. A clean scientific plate in navy and red on white, in Hebrew and Arabic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--ink:light-dark(#132233,#e6ebf1);--mute:light-dark(#5a6673,#9fabb8);--line:light-dark(#dcd9d3,#2a3646);--soft:light-dark(#f3f2ef,#162131);--red:light-dark(#d9473b,#ff6a5c);--cell:light-dark(#dbe7f0,#1f3347);--air:light-dark(#ffffff,#0e1622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Heebo,Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 14px;font-weight:800}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--red)}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:18px;color:var(--mute);margin-bottom:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button,.ctl button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.fig{background:var(--soft);border-radius:14px;padding:10px}
+#sec{width:100%;height:auto;display:block}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:12px}
+.ctl input{flex:1;accent-color:var(--red);height:44px}
+.ctl label{font-weight:500;white-space:nowrap}
+.panel h3{font-size:22px;margin:0 0 6px}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.steps li{padding:12px 0;border-bottom:1px solid var(--line);color:var(--mute);cursor:pointer}
+.steps li b{display:block;color:var(--ink);font-size:17px}
+.steps li.on{color:var(--ink)}
+.steps li.on b{color:var(--red)}
+.steps li small{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid currentColor;border-radius:999px;padding:0 10px;margin-inline-start:6px;vertical-align:middle}
+.tag.real{color:var(--mute)}.tag.half{color:var(--red)}.tag.new{color:var(--bg);background:var(--red);border-color:var(--red)}
+.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 12px;margin-top:10px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+</style>
+<section class="band"><div class="wrap">
+<h1>מעטפת אוויר: חתך בחליפה</h1>
+<p class="lead">חמש שכבות, בערך 16 מ"מ, מעל הבגדים הרגילים. בחרו מצב, הזיזו את ציר הזמן, ולחצו על שכבה כדי לראות ממה היא עשויה ואיפה החומר קיים היום.</p>
+<div class="hero">
+ <div>
+  <div class="tabs" role="group" aria-label="מצב">
+   <button id="m-build" aria-pressed="true">מבנה</button>
+   <button id="m-shot" aria-pressed="false">ירי</button>
+   <button id="m-blast" aria-pressed="false">פיצוץ ואש</button>
+   <button id="m-air" aria-pressed="false">אוורור</button>
+  </div>
+  <div class="fig"><svg id="sec" viewBox="0 0 900 540" role="img" aria-label="חתך בחומר החליפה"></svg></div>
+  <div class="ctl">
+   <button id="play" aria-label="נגן">▶ נגן</button>
+   <label for="t" id="tl">פירוק</label>
+   <input id="t" type="range" min="0" max="1000" value="0">
+  </div>
+ </div>
+ <div class="panel" id="panel"></div>
+</div>
+</div></section>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:18px 0 22px}
+.nums div{padding:12px 0}
+.nums b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.1}
+.nums span{color:var(--mute);font-size:15px}
+.scn{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.scn{grid-template-columns:minmax(0,1fr)}}
+#scn{width:100%;height:auto;display:block}
+.sx h3{font-size:24px;margin:0}
+.sx .tm{color:var(--red);font-weight:800;font-size:18px;margin:2px 0 12px}
+.cols{display:grid;gap:0;border-top:1px solid var(--line)}
+.cols div{padding:12px 0;border-bottom:1px solid var(--line)}
+.cols b{display:block;font-size:15px;color:var(--mute);font-weight:700}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.dots button{font:inherit;min-width:44px;min-height:44px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:800;cursor:pointer}
+.dots button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<section class="band" id="scene" style="background:var(--soft)"><div class="wrap">
+<h2>סצנה: קליע פוגע, מקרוב</h2>
+<p class="mute">קליע של אקדח נורה ממרחק 10 מטר. הסצנה מואטת פי מאה אלף. מתחת לחליפה: בגדים, עור, שומן, שריר וצלע. בכל רגע: מה קורה בפיזיקה, בכימיה ובגוף.</p>
+<div class="nums">
+ <div><b>8 גרם</b><span>משקל הקליע</span></div>
+ <div><b>≈400 מ'/ש'</b><span>מהר מהקול (343)</span></div>
+ <div><b>≈630 ג'אול</b><span>אנרגיה, כמו להרים 64 ק"ג למטר</span></div>
+ <div><b>≈3.2 ק"ג·מ'/ש'</b><span>תנע, כמו שקית של קילו שנזרקת חזק</span></div>
+ <div><b>≈5 ס"מ/ש'</b><span>כמה הגוף זז מהדחיפה</span></div>
+</div>
+<div class="scn">
+ <div>
+  <div class="fig" style="background:var(--bg)"><svg id="scn" viewBox="0 0 900 600" role="img" aria-label="קליע פוגע בחליפה ובגוף שמתחתיה"></svg></div>
+  <div class="ctl">
+   <button id="splay" aria-label="נגן סצנה">▶ נגן</button>
+   <label for="st">רגע</label>
+   <input id="st" type="range" min="0" max="700" value="0">
+  </div>
+  <div class="dots" id="sdots"></div>
+ </div>
+ <div class="sx" id="sx"></div>
+</div>
+<p class="mute" style="margin-top:20px">המספרים הם לקליע 9 מ"מ רגיל וגוף של 70 ק"ג. הזמנים מעוגלים. בלי החליפה, כל האנרגיה הזאת הייתה נכנסת לרקמה בנקודה אחת.</p>
+</div></section>
+
+<style>
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border-top:2px solid var(--ink);margin:18px 0 22px}
+.kinds div{padding:12px 0 12px 16px;border-bottom:1px solid var(--line)}
+.kinds b{display:block;font-size:20px;font-weight:800}
+.kinds span{color:var(--mute);font-size:15px}
+.kinds em{display:block;font-style:normal;color:var(--red);font-weight:700;font-size:15px;margin-top:4px}
+</style>
+<section class="band" id="blast"><div class="wrap">
+<h2>סצנה: פיצוץ, מקרוב</h2>
+<p class="mute">פיצוץ קרוב פוגע בגוף בארבע דרכים שונות, אחת אחרי השנייה. הסצנה מואטת מאוד. מתחת לחליפה: בגדים, עור, שומן, שריר, צלע וריאה.</p>
+<div class="kinds">
+ <div><b>לחץ</b><span>גל הדף שפוגע באיברים שיש בהם אוויר: אוזניים, ריאות</span><em>מחזיר ההדף + כרית האוויר</em></div>
+ <div><b>רסיסים</b><span>הרבה חלקים קטנים שעפים כמו קליעים</span><em>שכבת העצירה</em></div>
+ <div><b>העפה</b><span>רוח ההדף דוחפת את כל הגוף</span><em>כרית האוויר בנחיתה</em></div>
+ <div><b>חום ועשן</b><span>כדור אש, ואחריו עשן ואבק</span><em>העור החיצוני + האוויר + שסתומים</em></div>
+</div>
+<div class="scn">
+ <div>
+  <div class="fig" style="background:var(--soft)"><svg id="bscn" viewBox="0 0 900 600" role="img" aria-label="פיצוץ פוגע בחליפה ובגוף שמתחתיה"></svg></div>
+  <div class="ctl">
+   <button id="bplay" aria-label="נגן סצנת פיצוץ">▶ נגן</button>
+   <label for="bst">רגע</label>
+   <input id="bst" type="range" min="0" max="799" value="0">
+  </div>
+  <div class="dots" id="bdots"></div>
+ </div>
+ <div class="sx" id="bsx"></div>
+</div>
+<p class="mute" style="margin-top:20px">הסצנה מתארת עקרונות, בלי סוג מטען ובלי מספרים מדויקים. הזמנים מעוגלים.</p>
+</div></section>
+
+<style>
+.v3{position:relative;background:linear-gradient(#f6f6f6,#ececec);border-radius:14px;overflow:hidden;touch-action:pan-y}
+:root[data-theme=dark] .v3{background:linear-gradient(#2a2d31,#1f2226)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .v3{background:linear-gradient(#2a2d31,#1f2226)}}
+.v3 canvas{display:block;width:100%;cursor:grab}
+.v3 canvas:active{cursor:grabbing}
+.v3 .load{position:absolute;inset:0;display:grid;place-items:center;color:#666;font-size:15px}
+.bl{position:absolute;left:0;top:0;pointer-events:none;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:700;color:#111;transition:opacity .3s;opacity:0}
+.bl i{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 0 3px #fff}
+.bl span{background:#fff;padding:2px 8px;border-radius:6px;box-shadow:0 1px 6px rgb(0 0 0/.14)}
+.bl.on{opacity:1}
+.bhint{position:absolute;bottom:10px;inset-inline-start:12px;font-size:13px;color:#777;pointer-events:none}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 18px;font-size:15px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.gz{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:0 0 18px}
+.gz div{padding:10px 0}
+.gz b{display:block;font-size:clamp(22px,2.4vw,28px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.gz b.warn{color:var(--red)}
+.gz span{color:var(--mute);font-size:14px}
+.need{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.need h4{margin:0 0 10px;font-size:15px}
+.need .r{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:6px 0;font-size:15px;color:var(--mute)}
+.need .r.on{color:var(--ink);font-weight:700}
+.need .tr{position:relative;height:14px;background:var(--soft);border-radius:7px}
+.need .tr i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:7px;background:#3fa9e0}
+.need .r.over .tr i{background:var(--red)}
+.need .tr em{position:absolute;inset-block:-4px;width:2px;background:var(--ink)}
+.need small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.mat{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.mat{grid-template-columns:minmax(0,1fr)}}
+.props{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.props li{padding:11px 0;border-bottom:1px solid var(--line)}
+.props b{display:block;font-size:17px}
+.props span{color:var(--mute);font-size:15px}
+</style>
+<section class="band" id="material" style="background:var(--soft)"><div class="wrap">
+<h2>הכיוון הנוכחי: חומר אחד</h2>
+<p class="mute">החלקים למעלה מציגים את הגרסה הראשונה, חמש שכבות. הכיוון הנוכחי הוא פולימר אחד: דק, גמיש ושקוף, שעוצר פגיעה ונושם. דוגמה של 15 על 22 ס"מ מונחת על קובייה, עם תפר ריתוך ונקודות פריט. גררו כדי לסובב.</p>
+<div class="mat">
+ <div class="v3" id="ffig"><canvas id="fcv" aria-label="דוגמה תלת־ממדית של החומר"></canvas><div class="load" id="fload">טוען מודל…</div><div class="bhint">גררו לסיבוב · גלגלת או צביטה לזום</div></div>
+ <ul class="props">
+  <li><b>עובי: 4 מ"מ <span class="tag new">חדש</span></b><span>הערכה עיצובית. דק מספיק כדי ליפול כמו בד, עבה מספיק כדי שיראו את הקצה.</span></li>
+  <li><b>שקוף לאור <span class="tag real">אמיתי</span></b><span>כמו ניילון נצמד של מטבח (פוליאתילן).</span></li>
+  <li><b>שקוף לקרינת חום <span class="tag real">אמיתי</span></b><span>פוליאתילן מעביר את הקרינה התת־אדומה שהגוף פולט, כך שהחום יוצא החוצה.</span></li>
+  <li><b>מעביר חמצן ו־CO₂ <span class="tag half">חצי</span></b><span>כמו קרום סיליקון, בלי חורים. הקפיצה: פי 5 יותר מסיליקון, עד כליטר חמצן בדקה דרך כל החליפה.</span></li>
+  <li><b>מעביר אדי זיעה <span class="tag real">אמיתי</span></b><span>מולקולה אחרי מולקולה, כמו במעילי גשם נושמים.</span></li>
+  <li><b>עוצר קליע ודקירה <span class="tag new">חדש</span></b><span>שרשראות ארוכות ומסודרות, מאותה משפחה כמו סיבי Dyneema שבשכפ"צים. זו הקפיצה הספקולטיבית.</span></li>
+  <li><b>מתחבר בריתוך <span class="tag real">אמיתי</span></b><span>בחום או באולטרסאונד, בלי מחט ובלי חוט.</span></li>
+ </ul>
+</div>
+</div></section>
+
+<section class="band" id="breath" style="background:var(--bg)"><div class="wrap">
+<h2>סצנה: לנשום דרך החומר</h2>
+<p class="mute">אין כיפה, אין מאווררים ואין שסתומים. כל המשטח של החליפה נושם: חמצן נכנס, ו־CO₂ וחום יוצאים. מודל של אדם בבגדים רגילים, והחליפה בקו עמוד, רכה בערך 60% על הגוף. גררו כדי לסובב, ובחרו רגע.</p>
+<div class="key"><span><i style="background:#3fa9e0"></i>חמצן נכנס</span><span><i style="background:#ff8a3d"></i>CO₂ יוצא</span><span><i style="background:#e5484d"></i>חום (קרינה)</span><span><i style="background:#9aa3ad"></i>אדי זיעה</span><span><i style="background:#4b4f55"></i>עשן וגז</span></div>
+<div class="scn">
+ <div>
+  <div class="v3" id="bfig"><canvas id="bcv" aria-label="מודל תלת־ממדי של אדם בתוך החליפה"></canvas><div id="blabs"></div><div class="load" id="bload">טוען מודל…</div><div class="bhint">גררו לסיבוב · גלגלת או צביטה לזום</div></div>
+  <div class="ctl">
+   <button id="brplay" aria-label="נגן סצנת נשימה">▶ נגן</button>
+   <label for="brst">רגע</label>
+   <input id="brst" type="range" min="0" max="799" value="0">
+  </div>
+  <div class="dots" id="brdots"></div>
+ </div>
+ <div>
+  <div class="gz">
+   <div><b id="g-co2">0.5%</b><span>CO₂ בפנים</span></div>
+   <div><b id="g-o2">20.5%</b><span>חמצן בפנים</span></div>
+   <div><b id="g-need">0.3</b><span>הגוף צריך, ל'/דקה</span></div>
+   <div><b id="g-sup">0.3</b><span>החומר מעביר, ל'/דקה</span></div>
+  </div>
+  <div class="sx" id="brsx"></div>
+  <div class="need" id="bneed">
+   <h4>כמה חמצן הגוף צריך, מול מה שהחומר מעביר</h4>
+   <div class="r" data-k="rest"><span>מנוחה</span><div class="tr"><i style="width:10%"></i><em style="inset-inline-start:35.7%"></em></div><span>0.3</span></div>
+   <div class="r" data-k="walk"><span>הליכה</span><div class="tr"><i style="width:35.7%"></i><em style="inset-inline-start:35.7%"></em></div><span>1</span></div>
+   <div class="r over" data-k="run"><span>ריצה</span><div class="tr"><i style="width:100%"></i><em style="inset-inline-start:35.7%"></em></div><span>2.8</span></div>
+   <small>הקו השחור: בערך ליטר בדקה, מה שכל החליפה מעבירה.</small>
+  </div>
+ </div>
+</div>
+<p class="mute" style="margin-top:20px">המספרים הם הערכות עיצוביות: משטח של כ־2.5 מ"ר, כ־170 ליטר אוויר בתוך העמוד, ואדם בגובה ממוצע. במאמץ, או כשמפחדים, הכול קורה מהר יותר. מודל האדם: Ready Player Me, מתוך דוגמאות three.js.</p>
+</div></section>
+
+
+<style>
+.layers{display:grid;gap:0;border-top:2px solid var(--ink)}
+.lay{display:grid;grid-template-columns:3em minmax(0,1.1fr) minmax(0,2fr);gap:8px 20px;padding:18px 0;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.lay{grid-template-columns:2.4em minmax(0,1fr)}.lay .more{grid-column:2}}
+.num{width:2.2em;height:2.2em;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800}
+.lay h3{margin:0;font-size:21px}
+.lay .mat{color:var(--mute);margin:2px 0 8px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--red)}
+.th{font-weight:800;font-size:20px}
+.more p{margin-bottom:6px}
+.more .where{color:var(--mute);font-size:15px}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>חמש שכבות, מבחוץ פנימה</h2>
+<p class="mute">העובי בפס הוא יחסי לשכבה העבה ביותר (כרית האוויר). "אמיתי" קיים היום כמו שהוא. "חצי" קיים, והחליפה מותחת אותו. "חדש" הוא חומר שעוד לא קיים, אבל נשען על פיזיקה אמיתית.</p>
+<div class="layers" id="layers"></div>
+</div></section>
+
+<style>
+.newm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:860px){.newm{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(22px,2.6vw,30px);font-weight:800;line-height:1.25;color:var(--red);margin-bottom:14px}
+.cmp{display:grid;gap:10px;margin-top:8px}
+.cmp div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;align-items:center}
+.cmp span{font-weight:500}
+.cmp .b{height:28px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.cmp .b i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--ink)}
+.cmp .b i.r{background:var(--red)}
+.cmp .b em{position:absolute;inset-inline-start:10px;top:2px;font-style:normal;font-size:14px;color:var(--bg);font-weight:700}
+</style>
+<section class="band"><div class="wrap newm">
+<div>
+<h2>החומר החדש: נוזל נעילת־סף <span class="tag new">חדש</span></h2>
+<div class="big">נוזל מתעבה אמיתי ננעל לפי מהירות. החליפה צריכה חומר שננעל לפי כמה חזק לוחצים, גם כשלוחצים לאט.</div>
+<p>נוזל מתעבה (STF) עשוי ננו־חלקיקי סיליקה בתוך פוליאתילן גליקול. כשהוא נפגע מהר, החלקיקים נדחסים ל"אשכולות" וננעלים, ואחרי שהכוח עובר הם חוזרים לזרום. לחץ איטי, כמו יד שחונקת, עובר דרכו. זה הגבול של החומר האמיתי.</p>
+<p>במחקר על תרחיפים צפופים מאוד יש תופעה שנקראת <b>נעילת גזירה</b>: כשהחלקיקים קרובים מאוד זה לזה, גם מעוות איטי מספיק כדי שהם יינעלו. הקפיצה הספקולטיבית: לכוונן את צפיפות החלקיקים כך שהנעילה תתחיל <b>בסף הכוח שפוגע בגוף</b>, בלי קשר למהירות.</p>
+<p><b>מה זה פותח לעולם:</b> החומר עצמו קובע מה נחשב פגיעה. חיבוק, יד של אמא, לחיצת יד, כולם מתחת לסף ועוברים. השאלה מי קבע את הסף, ואיפה, נשארת פתוחה.</p>
+</div>
+<div>
+<h3 style="margin-top:0">מה עוצר מה</h3>
+<div class="cmp" id="cmp"></div>
+<p class="mute" style="margin-top:12px">אורך הפס מראה איזו שכבה עושה את רוב העבודה בכל איום. זו הערכה עיצובית, לא מדידה.</p>
+</div>
+</div></section>
+
+<style>
+.src{columns:2 300px;column-gap:40px;padding:0;margin:0;list-style:none}
+.src li{break-inside:avoid;padding:8px 0;border-bottom:1px solid var(--line)}
+footer{font-size:14px;color:var(--mute)}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>מקורות</h2>
+<ul class="src">
+<li><a href="https://ocw.mit.edu/courses/4-511-digital-mock-up-workshop-spring-2006/4897d6170b6f413913d3a6fe0151074d_etfe_class.pdf">כריות ETFE ב-Eden Project</a> · MIT OCW</li>
+<li><a href="https://www.architen.com/wp-content/uploads/2022/01/Architen-ETFE-System-Guide-to-Design-3.pdf">ETFE: העברת אור, הדפסת פריט, ניפוח</a> · Architen</li>
+<li><a href="https://www1.udel.edu/researchmagazine/issue/vol2_no2_security/superhero_technology.html">שריון נוזלי (STF)</a> · אוניברסיטת דלאוור</li>
+<li><a href="https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11999844">נוזל מתעבה שקוף אופטית</a> · פטנט אמריקאי</li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9322945/">נעילת גזירה בתרחיפי סיליקה</a> · Polymers, 2022</li>
+<li><a href="https://patents.google.com/patent/US8752469">מיגון לביש מפני גל הדף: שכבה מחזירה</a> · פטנט אמריקאי</li>
+<li><a href="https://www.nationalacademies.org/read/13390/chapter/10">חבלה קהה מאחורי שריון (BABT)</a> · National Academies</li>
+<li><a href="https://en.wikipedia.org/wiki/Dropstitch_Inflatable_Fabric">בד drop-stitch</a> · ויקיפדיה</li>
+<li><a href="https://nippon.com/en/japan-topics/g02207">בגדים עם מאווררים (Kuchofuku)</a> · nippon.com</li>
+<li><a href="https://nij.ojp.gov/standard-0101-07">רמות הגנה של שריון גוף</a> · NIJ</li>
+</ul>
+<footer style="margin-top:24px">עולם החליפה · עיצוב ספקולטיבי. העוביים והזמנים הם הערכות עיצוביות שנשענות על המקורות, לא מפרט הנדסי.</footer>
+</div></section>
+
+<script>
+{
+const L=[
+ {n:'עור חיצוני',mat:'ETFE (אתילן־טטרה־פלואורו־אתילן)',th:0.2,tag:'real',h:14,
+  chem:'פולימר פלואורי, קרוב לטפלון: שרשרת פחמן עם אטומי פלואור. לכלוך ומים לא נדבקים אליו, והוא עמיד לשמש.',
+  phys:'מעביר עד 95% מהאור. דק, קל וגמיש. אפשר להדפיס עליו דוגמה (פריט), וכאן קורה העיצוב האישי.',
+  where:'הגגות של Eden Project בקורנוול ושל ה-Watercube בבייג׳ינג.'},
+ {n:'שכבת עצירה',mat:'נוזל מתעבה שקוף בתאים משושים, בין שני סרטי TPU',th:3,tag:'half',h:72,
+  chem:'ננו־סיליקה (SiO₂) בתוך פוליאתילן גליקול (PEG). לחלקיקים ולנוזל אותו מקדם שבירה, ולכן העין לא רואה את הגבול ביניהם, והשכבה שקופה.',
+  phys:'בפגיעה החלקיקים ננעלים לגוש מוצק תוך אלפיות שנייה ומפזרים את הכוח על שטח רחב, ואז חוזרים לנוזל. התאים מונעים מהנוזל לזרום למטה. הקפיצה: עוצר גם רובה, וננעל גם בלחץ איטי (ראו "החומר החדש").',
+  where:'שריון נוזלי של אוניברסיטת דלאוור וצבא ארה״ב. פטנט לנוזל מתעבה שקוף (למסכים). D3O בציוד ספורט.'},
+ {n:'מחזיר הדף',mat:'קשקשים חופפים של זכוכית דקה במיוחד',th:0.1,tag:'half',h:10,
+  chem:'זכוכית בעובי עשרות מיקרונים, כמו במסכים של טלפונים מתקפלים. חופפת כמו קשקשי דג, כדי להתכופף בלי להישבר.',
+  phys:'לזכוכית עכבה אקוסטית שונה מאוד מזו של האוויר, ולכן היא מחזירה את רוב גל ההדף. דיבור רגיל חלש מספיק כדי לעבור, קצת עמום.',
+  where:'זכוכית דקה בטלפונים מתקפלים. פטנטים על מיגון לביש עם שכבה שמחזירה הדף.'},
+ {n:'כרית אוויר',mat:'בד כפול (drop-stitch) עם חוטי ניילון שקופים, דפנות TPU',th:12,tag:'half',h:170,
+  chem:'אלפי חוטים שקופים (כמו חוט דיג) מחברים את שתי הדפנות. האוויר מחולק לתאים נפרדים.',
+  phys:'האוויר דחיס, ולכן הבליטה של שכבת העצירה נכנסת לתוכו ולא לגוף. החוטים שומרים מרחק קבוע, כך שהחליפה לא תופחת ולא נצמדת. שכבות אוויר מבודדות חום, כמו בכריות ETFE. כאן עוברים גם ערוצי האוורור.',
+  where:'גלשני SUP וסירות מתנפחות. כריות ETFE בבניינים.'},
+ {n:'דופן פנימית',mat:'ממברנה נושמת רציפה (פוליאוריתן הידרופילי)',th:0.3,tag:'half',h:18,
+  chem:'אין בה חורים. אדי מים עוברים דרכה מולקולה אחרי מולקולה, דרך החלקים ההידרופיליים של הפולימר. מים נוזליים ורוח לא עוברים.',
+  phys:'מוציאה זיעה אל כרית האוויר, ולא נדבקת לגוף. מתחתיה הבגדים הרגילים.',
+  where:'מעילי גשם ובגדי ספורט נושמים.'}
+];
+const TAG={real:'אמיתי',half:'חצי',new:'חדש'};
+const S={
+ shot:[
+  {a:0,b:'הקליע מתקרב',t:'קליע של אקדח טס בערך 400 מטר בשנייה.',ms:'0'},
+  {a:.18,b:'חדירה לעור החיצוני',t:'ה-ETFE נחדר. כאן נשאר סימן קטן.',ms:'≈0.01 מ"ש'},
+  {a:.32,b:'הנוזל ננעל',t:'החלקיקים בתאים סביב הפגיעה ננעלים לגוש מוצק, והכוח מתפזר על שטח רחב.',ms:'≈0.05 מ"ש'},
+  {a:.52,b:'בליטה לתוך האוויר',t:'שכבת העצירה בולטת פנימה. האוויר נדחס והחוטים מתקצרים. הגוף לא זז.',ms:'≈0.3 מ"ש'},
+  {a:.78,b:'חזרה לנוזל',t:'הכוח עבר, החלקיקים זורמים שוב, והכרית חוזרת לעובי שלה. נשאר רק הסימן בעור החיצוני.',ms:'≈1 מ"ש'}],
+ blast:[
+  {a:0,b:'גל ההדף מגיע',t:'חזית לחץ שנעה מהר מהקול, ומאחוריה חום.',ms:'0'},
+  {a:.2,b:'השתקפות',t:'מחזיר ההדף מחזיר את רוב הגל החוצה. רק גל חלש עובר פנימה.',ms:'≈0.01 מ"ש'},
+  {a:.4,b:'השסתומים נסגרים',t:'פתחי האוורור נסגרים, כמו מגני שמיעה שחוסמים רעש חזק פתאומי.',ms:'≈1 מ"ש'},
+  {a:.58,b:'החום נעצר',t:'העור החיצוני מתחמם. שכבות האוויר מבודדות, והצד הפנימי נשאר בטמפרטורת גוף.',ms:'שניות'},
+  {a:.82,b:'יניקה',t:'אחרי הלחץ בא תת־לחץ. החוטים מחזיקים את הצורה, והחליפה לא נמשכת החוצה.',ms:'עשרות מ"ש'}],
+ air:[
+  {a:0,b:'חום הגוף עולה',t:'הגוף מחמם את האוויר שסביבו.',ms:''},
+  {a:.2,b:'זיעה עוברת את הממברנה',t:'אדי מים עוברים דרך הדופן הפנימית אל כרית האוויר.',ms:''},
+  {a:.4,b:'מאווררים בגב התחתון',t:'שני מאווררים קטנים מושכים אוויר מבחוץ דרך מסנן, כמו בבגדי Kuchofuku ביפן.',ms:''},
+  {a:.6,b:'זרימה ויציאה',t:'האוויר זורם בערוצים של הכרית ויוצא בצוואר ובכיפה, ולוקח איתו חום ולחות.',ms:''},
+  {a:.8,b:'חירום: הכול נסגר',t:'בפיצוץ, באש או במים השסתומים נסגרים. החליפה לא מגינה מטביעה: האוויר שבפנים לא מספיק לנשימה.',ms:''}]
+};
+const CMP=[['ירי ודקירה',[['שכבת עצירה',90,1]]],['חבלה קהה',[['כרית אוויר',80,1]]],['הדף',[['מחזיר הדף',75,1]]],['אש וחום',[['כרית אוויר + עור',65,0]]],['תאונה ונפילה',[['כרית אוויר',70,0]]],['חנק',[['נוזל נעילת־סף',85,1]]],['רעל, טביעה',[['לא נעצר',0,0]]]];
+
+const $=i=>document.getElementById(i);
+const svg=$('sec'),NS='http://www.w3.org/2000/svg';
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const X0=40,X1=840,W=X1-X0,Y0=90;
+let mode='build',t=0,sel=1,playing=false,last=0;
+
+// layers table
+$('layers').innerHTML=L.map((l,i)=>`<div class="lay"><div class="num">${i+1}</div><div><h3>${l.n}<span class="tag ${l.tag}">${TAG[l.tag]}</span></h3><div class="mat">${l.mat}</div><div class="th">${l.th} מ"מ</div><div class="bar"><i style="width:${Math.max(2,l.th/12*100)}%"></i></div></div><div class="more"><p><b>כימיה:</b> ${l.chem}</p><p><b>פיזיקה:</b> ${l.phys}</p><p class="where"><b>איפה זה קיים היום:</b> ${l.where}</p></div></div>`).join('');
+$('cmp').innerHTML=CMP.map(([k,r])=>`<div><span>${k}</span><div class="b">${r.map(([n,w,c])=>w?`<i class="${c?'r':''}" style="width:${w}%"></i><em>${n}</em>`:`<em style="color:var(--mute)">${n}</em>`).join('')}</div></div>`).join('');
+
+// static geometry
+const ys=[];let y=Y0;for(const l of L){ys.push(y);y+=l.h}
+const YB=y; // bottom of suit
+const gOut=el('g',{});
+const lbl=(x,y,s,a)=>{const e=el('text',Object.assign({x,y,'font-size':18,fill:'var(--mute)','text-anchor':'middle','font-family':'Heebo'},a||{}));e.textContent=s;return e};
+lbl(450,40,'חוץ');
+const clothes=el('rect',{x:X0,y:YB+14,width:W,height:34,fill:'var(--line)',rx:2});
+const body=el('rect',{x:X0,y:YB+48,width:W,height:60,fill:'var(--soft)',stroke:'var(--line)'});
+const bodyT=lbl(450,YB+84,'בגדים · גוף');
+// groups per layer
+const G=L.map((l,i)=>{const g=el('g',{style:'cursor:pointer'});g.addEventListener('click',()=>{sel=i;if(mode!=='build')setMode('build');else render()});return g});
+// layer 1
+const r1=el('rect',{x:X0,y:0,width:W,height:L[0].h,fill:'var(--cell)',stroke:'var(--ink)','stroke-width':2},G[0]);
+const frit=[];for(let k=0;k<38;k++)frit.push(el('circle',{cx:X0+12+k*21.3,cy:0,r:2.6,fill:'var(--ink)',opacity:.35},G[0]));
+const hole=el('rect',{x:0,y:0,width:8,height:L[0].h,fill:'var(--ink)',opacity:0},G[0]);
+const heat=el('rect',{x:X0,y:0,width:W,height:L[0].h,fill:'var(--red)',opacity:0},G[0]);
+// layer 2 cells
+const r2=el('path',{fill:'var(--soft)',stroke:'var(--ink)','stroke-width':2},G[1]);
+const cells=[];const R=15;
+for(let row=0;row<3;row++)for(let c=0;c<32;c++){const cx=X0+14+c*R*1.73+(row%2?R*.86:0),cy=16+row*R*1.48;if(cx>X1-10)continue;cells.push({cx,cy,e:el('polygon',{fill:'var(--cell)',stroke:'var(--ink)','stroke-width':1.1},G[1])})}
+// layer 3
+const r3=el('path',{fill:'var(--ink)'},G[2]);
+// layer 4
+const r4=el('path',{fill:'var(--air)',stroke:'var(--ink)','stroke-width':2},G[3]);
+const thr=[];for(let k=0;k<34;k++)thr.push(el('line',{stroke:'var(--ink)','stroke-width':1,opacity:.45},G[3]));
+const airT=el('text',{'font-size':20,fill:'var(--mute)','text-anchor':'middle','font-family':'Heebo'},G[3]);airT.textContent='אוויר';
+const valves=[0,1].map(()=>el('rect',{width:10,height:0,fill:'var(--red)'},G[3]));
+const fan=el('g',{},G[3]);el('circle',{r:16,fill:'none',stroke:'var(--ink)','stroke-width':2},fan);const blades=el('path',{d:'M0,-12 L4,0 L0,12 L-4,0Z M-12,0 L0,-4 L12,0 L0,4Z',fill:'var(--ink)'},fan);
+const dots=[];for(let k=0;k<26;k++)dots.push({x:Math.random(),y:Math.random(),e:el('circle',{r:3,fill:'var(--red)',opacity:0},G[3])});
+const vap=[];for(let k=0;k<14;k++)vap.push({x:Math.random(),p:Math.random(),e:el('circle',{r:2.4,fill:'var(--mute)',opacity:0})});
+// layer 5
+const r5=el('rect',{x:X0,y:0,width:W,height:L[4].h,fill:'var(--line)',stroke:'var(--ink)','stroke-width':2},G[4]);
+// selection outline + badges
+const selR=el('rect',{x:X0-6,width:W+12,fill:'none',stroke:'var(--red)','stroke-width':3,rx:4,opacity:0});
+const badges=L.map((l,i)=>{const g=el('g',{style:'cursor:pointer'});el('circle',{r:15,fill:'var(--ink)'},g);const tx=el('text',{y:6,'font-size':16,'font-weight':800,fill:'var(--bg)','text-anchor':'middle','font-family':'Heebo'},g);tx.textContent=i+1;g.addEventListener('click',()=>{sel=i;if(mode!=='build')setMode('build');else render()});return g});
+// overlays
+const bullet=el('ellipse',{fill:'var(--red)',rx:7,ry:14,opacity:0});
+const waves=[0,1,2].map(()=>el('path',{fill:'none',stroke:'var(--red)','stroke-width':3,opacity:0}));
+const refl=[0,1,2].map(()=>el('path',{fill:'none',stroke:'var(--red)','stroke-width':2,'stroke-dasharray':'6 6',opacity:0}));
+const trans=el('path',{fill:'none',stroke:'var(--red)','stroke-width':1.2,opacity:0});
+const note=lbl(450,480,'',{'font-size':17,fill:'var(--ink)','font-weight':500});
+
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const seg=(x,a,b)=>ease((x-a)/(b-a));
+const XI=560;
+const bumpAt=(x,A)=>A*Math.exp(-(((x-XI)/70)**2));
+function hexPts(cx,cy,r){let s='';for(let a=0;a<6;a++){const q=Math.PI/180*(60*a+30);s+=`${(cx+r*Math.cos(q)).toFixed(1)},${(cy+r*Math.sin(q)).toFixed(1)} `}return s}
+function edge(y,A,top){let d='';for(let x=X0;x<=X1;x+=10){d+=(x===X0?'M':'L')+x+','+(y+bumpAt(x,A)).toFixed(1)}return d}
+
+function render(){
+ const ex=mode==='build'?t:0; // explode
+ const off=i=>ex*(i-2)*18;
+ const bulge=mode==='shot'?60*(seg(t,.3,.5)-seg(t,.78,.95)):0;
+ // layer 1
+ const y1=ys[0]+off(0);
+ r1.setAttribute('y',y1);heat.setAttribute('y',y1);frit.forEach(f=>f.setAttribute('cy',y1+L[0].h/2));
+ hole.setAttribute('x',XI-4);hole.setAttribute('y',y1);hole.setAttribute('opacity',mode==='shot'&&t>.18?.9:0);
+ heat.setAttribute('opacity',mode==='blast'?.75*seg(t,.55,.7):0);
+ // layer 2
+ const y2=ys[1]+off(1),h2=L[1].h;
+ r2.setAttribute('d',`M${X0},${y2} L${X1},${y2} `+edge(y2+h2,bulge).replace('M','L').split(' ').reverse().join(' ').replace(/L/g,' L')+' Z');
+ // simpler: build polygon properly
+ let d=`M${X0},${y2} L${X1},${y2}`;for(let x=X1;x>=X0;x-=10)d+=` L${x},${(y2+h2+bumpAt(x,bulge)).toFixed(1)}`;r2.setAttribute('d',d+' Z');
+ const jam=mode==='shot'?(seg(t,.2,.45)*260*(1-seg(t,.78,.95))):0;
+ for(const c of cells){const dy=bumpAt(c.cx,bulge)*(c.cy/h2);c.e.setAttribute('points',hexPts(c.cx,y2+c.cy+dy,R*.92));const dist=Math.hypot(c.cx-XI,c.cy);c.e.setAttribute('fill',dist<jam?'var(--ink)':'var(--cell)')}
+ // layer 3
+ const y3=ys[2]+off(2);let d3='';for(let x=X0;x<=X1;x+=10)d3+=(x===X0?'M':'L')+x+','+(y3+bumpAt(x,bulge)).toFixed(1)+' ';for(let x=X1;x>=X0;x-=10)d3+='L'+x+','+(y3+L[2].h+bumpAt(x,bulge)).toFixed(1)+' ';r3.setAttribute('d',d3+'Z');
+ // layer 4
+ const y4=ys[3]+off(3),h4=L[3].h;let d4='';for(let x=X0;x<=X1;x+=10)d4+=(x===X0?'M':'L')+x+','+(y4+bumpAt(x,bulge)).toFixed(1)+' ';d4+=`L${X1},${y4+h4} L${X0},${y4+h4} Z`;r4.setAttribute('d',d4);
+ thr.forEach((l,k)=>{const x=X0+14+k*23.6;l.setAttribute('x1',x);l.setAttribute('y1',y4+bumpAt(x,bulge));l.setAttribute('x2',x+(k%2?7:-7));l.setAttribute('y2',y4+h4)});
+ airT.setAttribute('x',300);airT.setAttribute('y',y4+h4/2+7);
+ // valves + fan
+ const vOpen=mode==='air'?(t>.8?0:1):mode==='blast'?1-seg(t,.38,.46):1;
+ valves.forEach((v,k)=>{const vx=k?X1-10:X0;v.setAttribute('x',vx);v.setAttribute('y',y4+h4/2-30);v.setAttribute('height',(mode==='air'||mode==='blast')?60*(1-vOpen):0)});
+ fan.setAttribute('transform',`translate(${X0+40},${y4+h4-30})`);fan.setAttribute('opacity',mode==='air'?1:0);
+ // layer 5
+ const y5=ys[4]+off(4);r5.setAttribute('y',y5);
+ const yb=YB+ex*36+14;clothes.setAttribute('y',yb);body.setAttribute('y',yb+34);bodyT.setAttribute('y',yb+70);
+ // badges & selection
+ badges.forEach((b,i)=>{const yy=ys[i]+off(i)+L[i].h/2;b.setAttribute('transform',`translate(${X1+30},${yy})`);b.setAttribute('opacity',1)});
+ if(mode==='build'){selR.setAttribute('y',ys[sel]+off(sel)-5);selR.setAttribute('height',L[sel].h+10+(sel===1?0:0));selR.setAttribute('opacity',1)}else selR.setAttribute('opacity',0);
+ // bullet
+ if(mode==='shot'){const p=seg(t,0,.18);const by=10+p*(y1+6-10);const sq=seg(t,.2,.35);const fy=by+(t>.18?(sq*20+bulge*.9):0);bullet.setAttribute('cx',XI);bullet.setAttribute('cy',fy);bullet.setAttribute('rx',7+sq*16);bullet.setAttribute('ry',14-sq*9);bullet.setAttribute('opacity',1)}else bullet.setAttribute('opacity',0);
+ // waves
+ waves.forEach((w,k)=>{const p=seg(t,0,.22)-k*.12;const wy=-10+Math.max(0,p)*(y1+10);let dd='';for(let x=X0;x<=X1;x+=20)dd+=(x===X0?'M':'L')+x+','+(wy+Math.sin(x/30+k)*3).toFixed(1);w.setAttribute('d',dd);w.setAttribute('opacity',mode==='blast'&&p>0&&t<.24?1:0)});
+ refl.forEach((w,k)=>{const p=seg(t,.22,.5)-k*.1;const wy=y1-Math.max(0,p)*(y1+10);let dd='';for(let x=X0;x<=X1;x+=20)dd+=(x===X0?'M':'L')+x+','+(wy+Math.sin(x/30+k)*3).toFixed(1);w.setAttribute('d',dd);w.setAttribute('opacity',mode==='blast'&&p>0&&t<.55?1-p:0)});
+ {const p=seg(t,.22,.45);const wy=ys[2]+p*(h4+20);let dd='';for(let x=X0;x<=X1;x+=20)dd+=(x===X0?'M':'L')+x+','+(wy+Math.sin(x/30)*2).toFixed(1);trans.setAttribute('d',dd);trans.setAttribute('opacity',mode==='blast'&&t>.22&&t<.47?.9-p*.8:0)}
+ // ventilation dots
+ const on=mode==='air'&&t<=.8;
+ dots.forEach(o=>{o.e.setAttribute('cx',X0+o.x*W);o.e.setAttribute('cy',y4+12+o.y*(h4-24));o.e.setAttribute('opacity',mode==='air'?(on?.8:.25):0)});
+ vap.forEach(o=>{const yy=YB+14-o.p*(L[4].h+40);o.e.setAttribute('cx',X0+o.x*W);o.e.setAttribute('cy',yy);o.e.setAttribute('opacity',mode==='air'&&t>.15&&on?.8:0)});
+ // note
+ note.textContent=mode==='shot'?(t>.5&&t<.8?'עיוות בגוף: 0 מ"מ. הבליטה נבלעת באוויר.':''):mode==='blast'?(t>.55&&t<.8?'חוץ: חם מאוד · פנים: טמפרטורת גוף':''):mode==='air'?(t>.8?'כל הפתחים סגורים':'אוויר נכנס מהמאווררים, יוצא בצוואר ובכיפה'):'';
+ note.setAttribute('y',YB+ex*36+138);
+ panel();
+}
+function panel(){
+ const p=$('panel');
+ if(mode==='build'){const l=L[sel];p.innerHTML=`<h3>${sel+1}. ${l.n}<span class="tag ${l.tag}">${TAG[l.tag]}</span></h3><dl class="kv"><dt>חומר</dt><dd>${l.mat}</dd><dt>עובי</dt><dd><b>${l.th} מ"מ</b></dd><dt>כימיה</dt><dd>${l.chem}</dd><dt>פיזיקה</dt><dd>${l.phys}</dd><dt>קיים היום</dt><dd>${l.where}</dd></dl><p class="mute" style="margin-top:14px">לחצו על שכבה אחרת בחתך, או הזיזו את המחוון כדי לפרק את השכבות.</p>`;return}
+ const st=S[mode];let k=0;st.forEach((s,i)=>{if(t>=s.a)k=i});
+ p.innerHTML=`<h3>${mode==='shot'?'ירי':mode==='blast'?'פיצוץ ואש':'אוורור יומיומי'}</h3>${mode==='shot'?'<p><a href="#scene">לסצנה המלאה, עם הגוף מתחת ↓</a></p>':mode==='blast'?'<p><a href="#blast">לסצנת הפיצוץ המלאה, עם הגוף מתחת ↓</a></p>':mode==='air'?'<p><a href="#breath">לסצנת הנשימה המלאה, עם אדם שלם ↓</a></p>':''}<ol class="steps">${st.map((s,i)=>`<li class="${i===k?'on':''}" data-a="${s.a}"><b>${s.b}</b>${s.t}${s.ms?` <small>· ${s.ms}</small>`:''}</li>`).join('')}</ol>`;
+ p.querySelectorAll('li').forEach(li=>li.addEventListener('click',()=>{t=+li.dataset.a+.01;$('t').value=t*1000;stop();render()}));
+}
+function setMode(m){mode=m;for(const id of ['build','shot','blast','air'])$('m-'+id).setAttribute('aria-pressed',id===m);t=m==='build'?0:0;$('t').value=0;$('tl').textContent=m==='build'?'פירוק':'זמן';stop();render()}
+function stop(){playing=false;$('play').textContent='▶ נגן'}
+function loop(ts){if(!playing)return;const dt=Math.min(50,ts-(last||ts));last=ts;
+ if(mode==='air'){t=(t+dt/9000)%1;dots.forEach(o=>{o.x=(o.x+dt/2600)%1});vap.forEach(o=>{o.p=(o.p+dt/1800)%1});fan.lastChild&&blades.setAttribute('transform',`rotate(${ts/4%360})`)}
+ else{t=Math.min(1,t+dt/(mode==='build'?1600:7000));if(t>=1){stop()}}
+ $('t').value=t*1000;render();if(playing)requestAnimationFrame(loop)}
+$('play').addEventListener('click',()=>{if(playing){stop();return}if(t>=1&&mode!=='air')t=0;playing=true;last=0;$('play').textContent='❚❚ עצור';requestAnimationFrame(loop)});
+$('t').addEventListener('input',e=>{stop();t=e.target.value/1000;render()});
+for(const id of ['build','shot','blast','air'])$('m-'+id).addEventListener('click',()=>setMode(id));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['build','shot','blast','air'].includes(h))setMode(h)});
+const h0=location.hash.slice(1);
+if(['shot','blast','air'].includes(h0))setMode(h0);else render();
+}
+</script>
+<script>
+{
+const ST=[
+ {n:'הירייה',tm:'25 מ"ש לפני הפגיעה',
+  p:'הקליע יוצא מהקנה ב-400 מטר בשנייה, מהר מהקול. הוא יגיע לפני שהאדם ישמע את הירייה.',
+  c:'אבק השריפה נשרף בבת אחת והופך לגזים חמים, והגזים דוחפים את הקליע. הקליע עצמו: עופרת בתוך מעטפת נחושת.',
+  b:'האדם עוד לא יודע כלום.'},
+ {n:'מגע',tm:'0 מ"ש',
+  p:'כל הכוח מרוכז בקצה של בערך חצי סנטימטר מרובע, ולכן הלחץ בנקודה עצום. ה-ETFE הדק נקרע.',
+  c:'הקשרים בין פחמן לפלואור ב-ETFE חזקים, אבל היריעה דקה מדי. הקליע מתחיל להתמעך ולהתחמם בנקודת המגע.',
+  b:'עדיין כלום. אותות עצביים צריכים אלפיות שנייה, והכול קורה מהר יותר.'},
+ {n:'הנוזל ננעל',tm:'≈0.02 מ"ש',
+  p:'חזית של "נעילה" מתפשטת מהנקודה החוצה. הכוח מתפזר לחרוט רחב, והקליע נעצר תוך כמה מילימטרים.',
+  c:'חלקיקי הסיליקה נדחפים זה לזה מהר מדי, וה-PEG שביניהם לא מספיק לזרום הצידה. החלקיקים נתקעים ב"אשכולות", והנוזל מתנהג כמו מוצק.',
+  b:'עדיין כלום.'},
+ {n:'בליטה לתוך האוויר',tm:'0.1–2 מ"ש',
+  p:'השכבה הנעולה בולטת פנימה. האנרגיה הופכת לחום בנוזל ובאוויר הנדחס. התנע עובר לגוף לאט ועל שטח רחב, בערך 300 סמ"ר, כמו דחיפה חזקה ביד.',
+  c:'האוויר בכרית נדחס ומתחמם קצת. החוטים השקופים מתקצרים ונמתחים בחזרה.',
+  b:'העור מקבל לחץ נמוך מסף החבלה: כלי הדם הקטנים לא נקרעים, ולכן אין סימן כחול.'},
+ {n:'הצליל מגיע',tm:'≈4 מ"ש',
+  p:'הקול נע ב-343 מטר בשנייה, לאט מהקליע. ממרחק 10 מטר הוא מגיע כמה אלפיות שנייה אחרי הפגיעה. מחזיר ההדף מנמיך את הפיצוץ החזק.',
+  c:'בתוך שכבת העצירה, החלקיקים כבר חזרו לזרום. החליפה מוכנה לפגיעה הבאה.',
+  b:'האוזן קולטת "בום", אחרי שהגוף כבר נדחף.'},
+ {n:'תחושה ורפלקס',tm:'20–100 מ"ש',
+  p:'הגוף זז בערך 5 ס"מ בשנייה, דחיפה קטנה. אין "עף אחורה" כמו בסרטים.',
+  c:'—',
+  b:'חיישני לחץ בעור שולחים אות לאורך העצב אל המוח: "דחיפה". רפלקס הבהלה: מצמוץ, כתפיים עולות, שרירים מתכווצים.'},
+ {n:'פחד',tm:'1–3 שניות',
+  p:'הגוף שלם. שום רקמה לא נפגעה.',
+  c:'בלוטות האדרנל משחררות אדרנלין לדם.',
+  b:'הלב מאיץ, הנשימה מהירה, האישונים מתרחבים, הידיים רועדות. <b>החליפה מגינה על הגוף, לא על הפחד.</b>'},
+ {n:'אחרי',tm:'דקות',
+  p:'הקליע המעוך תקוע בשכבות החיצוניות. בעור החיצוני נשאר חור קטן.',
+  c:'הנוזל חזר להיות נוזל. ה-ETFE צריך תיקון או טלאי.',
+  b:'הדופק חוזר לאט לרגיל. שאלה לעולם: בעולם שבו כולם מוגנים, האם הגוף מפסיק להיבהל? והקליע התקוע: הוא ראיה, החליפה הופכת לעדה.'}
+];
+const $=i=>document.getElementById(i);
+const svg=$('scn'),NS='http://www.w3.org/2000/svg';
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const tx=(x,y,s,a,p)=>{const e=el('text',Object.assign({x,y,'font-size':15,fill:'var(--mute)','text-anchor':'end','font-family':'Heebo,Arial'},a||{}),p);e.textContent=s;return e};
+const X0=40,X1=700,W=X1-X0,XI=330;
+const LY=[['עור חיצוני',150,8,'var(--cell)'],['שכבת עצירה',158,44,'var(--soft)'],['מחזיר הדף',202,6,'var(--ink)'],['כרית אוויר',208,78,'var(--bg)'],['דופן פנימית',286,10,'var(--line)']];
+const BY=[['בגדים',300,14,'light-dark(#cfd6de,#3a4757)'],['עור',314,28,'light-dark(#f1cdb8,#6b4b3e)'],['שומן',342,58,'light-dark(#f6e3b4,#6a5a33)'],['שריר',400,96,'light-dark(#d98f86,#6e3631)'],['צלע',496,60,'light-dark(#eee8dc,#4a4740)']];
+const bump=(x,A)=>A*Math.exp(-(((x-XI)/60)**2));
+// pressure cone (behind)
+const cone=el('path',{fill:'var(--red)',opacity:0});
+// body layers
+const bodyR=BY.map(([n,y,h,c],i)=>{const r=el('path',{fill:c,stroke:'var(--line)','stroke-width':1});tx(X1+16,y+h/2+5,n,{fill:'var(--ink)'});return [r,y,h]});
+// muscle fibers
+const fib=[];for(let k=0;k<7;k++)fib.push(el('path',{fill:'none',stroke:'light-dark(#b8665e,#8c4741)','stroke-width':1.2,opacity:.7}));
+// rib
+const rib=el('ellipse',{cx:XI+40,cy:526,rx:150,ry:22,fill:'light-dark(#fbf8f1,#5e5a51)',stroke:'light-dark(#b7ab95,#8d846f)','stroke-width':2});
+// nerve endings + nerve
+const nerve=el('path',{d:`M${XI-20},330 C ${XI+80},350 ${XI+200},420 ${X1-8},440`,fill:'none',stroke:'light-dark(#c9a227,#e0c05a)','stroke-width':2.5,'stroke-dasharray':'2 5'});
+const nends=[0,1,2].map(k=>el('circle',{cx:XI-40+k*30,cy:328,r:4,fill:'light-dark(#c9a227,#e0c05a)'}));
+const pulse=el('circle',{r:7,fill:'light-dark(#c9a227,#e0c05a)',opacity:0});
+// suit layers
+const suitR=LY.map(([n,y,h,c],i)=>{const r=el('path',{fill:c,stroke:'var(--ink)','stroke-width':i===2?0:1.6});tx(X1+16,y+h/2+5,n);return [r,y,h]});
+const cells=[];const R=11;for(let row=0;row<3;row++)for(let c=0;c<36;c++){const cx=X0+10+c*R*1.73+(row%2?R*.86:0),cy=10+row*R*1.45;if(cx>X1-8)continue;cells.push({cx,cy,e:el('polygon',{fill:'var(--cell)',stroke:'var(--ink)','stroke-width':.9})})}
+const thr=[];for(let k=0;k<28;k++)thr.push(el('line',{stroke:'var(--ink)','stroke-width':.9,opacity:.4}));
+const hole=el('rect',{x:XI-4,y:150,width:8,height:8,fill:'var(--ink)',opacity:0});
+// bullet
+const bullet=el('path',{fill:'light-dark(#b0743c,#d49a5c)',stroke:'light-dark(#6d4423,#f0c08a)','stroke-width':1.5});
+const trail=el('line',{x1:XI,x2:XI,stroke:'var(--red)','stroke-width':2,'stroke-dasharray':'4 6',opacity:0});
+const blab=tx(XI+34,0,'',{'font-size':16,'font-weight':800,'paint-order':'stroke',stroke:'var(--bg)','stroke-width':5,'stroke-linejoin':'round',fill:'light-dark(#8a5428,#f0c08a)'});
+// sound arcs
+const arcs=[0,1,2].map(()=>el('path',{fill:'none',stroke:'var(--ink)','stroke-width':2,opacity:0}));
+// clock + labels
+const clock=tx(X0,40,'',{'font-size':22,'font-weight':800,fill:'var(--red)'});
+const dist=tx(XI+18,70,'10 מטר מהיורה',{fill:'var(--ink)'});
+const plabel=tx(XI+70,330,'',{'font-size':15,fill:'var(--red)','font-weight':700,'paint-order':'stroke',stroke:'var(--bg)','stroke-width':4,'stroke-linejoin':'round'});
+// ECG
+const ecgT=tx(X0,585,'דופק',{fill:'var(--ink)','font-size':14});
+const ecg=el('path',{fill:'none',stroke:'var(--red)','stroke-width':2});
+
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const seg=(x,a,b)=>ease((x-a)/(b-a));
+function hexPts(cx,cy,r){let s='';for(let a=0;a<6;a++){const q=Math.PI/180*(60*a+30);s+=`${(cx+r*Math.cos(q)).toFixed(1)},${(cy+r*Math.sin(q)).toFixed(1)} `}return s}
+function band(y,h,A,B){let d='';for(let x=X0;x<=X1;x+=10)d+=(x===X0?'M':'L')+x+','+(y+bump(x,A)).toFixed(1);for(let x=X1;x>=X0;x-=10)d+=' L'+x+','+(y+h+bump(x,B)).toFixed(1);return d+' Z'}
+let s=0,playing=false,last=0;
+function draw(){
+ const bul=45*(seg(s,2,2.9)-seg(s,3.2,4.4));
+ const push=6*(seg(s,2.4,3)-seg(s,3.3,4.6));
+ // suit
+ suitR.forEach(([r,y,h],i)=>{const top=i<=1?(i===1?0:0):bul,bot=i===0?0:i===4?push:bul;r.setAttribute('d',band(y,h,i<=1?0:(i===4?push:bul),i===0?0:(i===3?push:(i===4?push:bul))))});
+ const jam=230*(seg(s,1.2,2.4))*(1-seg(s,3.6,4.3));
+ cells.forEach(c=>{const dy=bump(c.cx,bul)*(c.cy/44);c.e.setAttribute('points',hexPts(c.cx,158+c.cy+dy,R*.9));c.e.setAttribute('fill',Math.hypot(c.cx-XI,c.cy)<jam?'var(--ink)':'var(--cell)')});
+ thr.forEach((l,k)=>{const x=X0+12+k*23.5;l.setAttribute('x1',x);l.setAttribute('y1',208+bump(x,bul));l.setAttribute('x2',x+(k%2?6:-6));l.setAttribute('y2',286+bump(x,push))});
+ hole.setAttribute('opacity',s>=1?1:0);
+ // body
+ bodyR.forEach(([r,y,h],i)=>{const f=push*Math.max(0,1-i*.25);r.setAttribute('d',band(y,h,f,push*Math.max(0,1-(i+1)*.25)))});
+ fib.forEach((f,k)=>{let d='';const yy=410+k*12;for(let x=X0;x<=X1;x+=20)d+=(x===X0?'M':'L')+x+','+(yy+Math.sin(x/25+k)*2+bump(x,push*.3)).toFixed(1);f.setAttribute('d',d)});
+ // cone
+ const co=.32*(seg(s,1.4,2.5)-seg(s,3.2,4));
+ cone.setAttribute('d',`M${XI-6},158 L${XI+6},158 L${XI+150},${314+push} L${XI-150},${314+push} Z`);cone.setAttribute('opacity',co);
+ plabel.textContent=co>.15?'על העור: לחץ של דחיפה ביד':'';plabel.setAttribute('x',XI+160);plabel.setAttribute('y',306);
+ // bullet
+ const by=s<1?-10+s*160:150+Math.min(1,s-1)*22+bul*.9;
+ const fl=seg(s,1,2.4);
+ const w=6+fl*16,hgt=22-fl*14;
+ bullet.setAttribute('d',`M${XI-w},${by-hgt} L${XI+w},${by-hgt} L${XI+w},${by-2} Q${XI},${by+ (fl>.5?2:10)} ${XI-w},${by-2} Z`);
+ trail.setAttribute('y1',0);trail.setAttribute('y2',by-hgt);trail.setAttribute('opacity',s<1.3?.8:0);
+ dist.setAttribute('opacity',s<.9?1:0);
+ blab.textContent=s<1?'':s<2.4?'הקליע נמעך ←':'הקליע נעצר כאן ונשאר תקוע ←';blab.setAttribute('y',by-hgt/2+6);
+ // sound
+ arcs.forEach((a,k)=>{const p=seg(s,3.5,4.6)-k*.15;const r=40+Math.max(0,p)*260;a.setAttribute('d',`M${X0},${r} A${r},${r} 0 0 0 ${X0+r},0`);a.setAttribute('transform','translate(0,0)');a.setAttribute('opacity',p>0&&s<4.9?(1-p)*.8:0)});
+ // nerve pulse
+ const np=seg(s,4.6,5.5);
+ if(np>0&&np<1){const L=nerve.getTotalLength();const pt=nerve.getPointAtLength(np*L);pulse.setAttribute('cx',pt.x);pulse.setAttribute('cy',pt.y);pulse.setAttribute('opacity',1)}else pulse.setAttribute('opacity',0);
+ // ecg
+ const rate=1+1.4*seg(s,5.6,6.3)-0.9*seg(s,6.6,7);
+ let d='';for(let x=0;x<=W-60;x+=3){const ph=(x/90*rate)%1;let yv=0;if(ph>.40&&ph<.44)yv=-4;else if(ph>.46&&ph<.48)yv=-22;else if(ph>.48&&ph<.50)yv=10;else if(ph>.58&&ph<.66)yv=-5;d+=(x?'L':'M')+(X0+50+x)+','+(578+yv)}
+ ecg.setAttribute('d',d);
+ // clock
+ const k=Math.min(7,Math.floor(s+0.0001));
+ clock.textContent=ST[k].tm;
+ panel(k);
+}
+let lastK=-1;
+function panel(k){if(k===lastK)return;lastK=k;const x=ST[k];
+ $('sx').innerHTML=`<h3>${k+1}. ${x.n}</h3><div class="tm">${x.tm}</div><div class="cols"><div><b>פיזיקה</b>${x.p}</div><div><b>כימיה</b>${x.c}</div><div><b>ביולוגיה</b>${x.b}</div></div>`;
+ $('sdots').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))}
+$('sdots').innerHTML=ST.map((x,i)=>`<button aria-label="${x.n}">${i+1}</button>`).join('');
+$('sdots').querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{stop();s=i+.5;$('st').value=s*100;draw()}));
+function stop(){playing=false;$('splay').textContent='▶ נגן'}
+function loop(ts){if(!playing)return;const dt=Math.min(50,ts-(last||ts));last=ts;s=Math.min(7.99,s+dt/1400);$('st').value=s*100;draw();if(s>=7.99)stop();else requestAnimationFrame(loop)}
+$('splay').addEventListener('click',()=>{if(playing){stop();return}if(s>=7.9)s=0;playing=true;last=0;$('splay').textContent='❚❚ עצור';requestAnimationFrame(loop)});
+$('st').addEventListener('input',e=>{stop();s=Math.min(7.99,e.target.value/100);draw()});
+$('st').max=799;
+draw();
+}
+
+</script>
+<script>
+{
+const ST=[
+ {n:'הפיצוץ',tm:'רגע לפני',
+  p:'הגזים החמים מתפשטים בבת אחת ודוחפים את האוויר שסביבם. נוצרת חזית לחץ שנעה מהר מהקול, ואיתה עפים רסיסים.',
+  c:'חומר נפץ מכיל בתוכו גם "דלק" וגם חמצן. התגובה עוברת בכל החומר תוך מיליוניות שנייה, ומוצק קטן הופך לכמות ענקית של גז חם.',
+  b:'האדם עוד לא יודע כלום.'},
+ {n:'חזית הלחץ מגיעה',tm:'0',
+  p:'הלחץ קופץ בבת אחת: החזית דקה ממיקרון. מחזיר ההדף (קשקשי הזכוכית) שונה מאוד מהאוויר, ולכן רוב הגל ניתז חזרה החוצה. רק גל חלש נכנס לכרית.',
+  c:'—',
+  b:'עדיין כלום. הכול מהיר יותר מהעצבים.'},
+ {n:'רסיסים',tm:'≈0.1–1 מ"ש',
+  p:'כמה רסיסים פוגעים במקומות שונים, כל אחד כמו קליע קטן. בכל נקודה הנוזל ננעל לבד, והכוח מתפזר.',
+  c:'בכל נקודת פגיעה חלקיקי הסיליקה נתקעים ל"אשכולות", ובשאר השכבה הנוזל נשאר נוזל וגמיש.',
+  b:'העור מקבל כמה נקודות של לחץ קל.'},
+ {n:'בפנים: לחץ קטן',tm:'≈1 מ"ש',
+  p:'הגל החלש שנכנס נבלע בכרית האוויר. השסתומים של האוורור נסגרים. השינוי בלחץ שמגיע לגוף קטן ואיטי.',
+  c:'האוויר בכרית נדחס ומתחמם מעט.',
+  b:'האיברים הכי רגישים להדף הם אלה שיש בהם אוויר: עור התוף באוזן והריאות. בתוך החליפה הם מקבלים רק שינוי קטן.'},
+ {n:'כדור אש',tm:'מ"ש עד שנייה',
+  p:'גזים חמים מאוד עוטפים את החליפה לרגע קצר. החום עובר בקרינה ובמגע. שכבות האוויר עוצרות אותו, כמו חלון כפול.',
+  c:'העור החיצוני נחרך ומשנה צבע. הוא "שכבה מקריבה": אחרי פיצוץ מחליפים אותו.',
+  b:'העור של האדם נשאר בטמפרטורת גוף. זו מטרה עיצובית בעולם הזה.'},
+ {n:'רוח ההדף: העפה',tm:'10–100 מ"ש',
+  p:'אחרי החזית מגיעה רוח חזקה שדוחפת את כל הגוף. את הדחיפה החליפה לא מבטלת: הגוף עלול לעוף. בנחיתה, כרית האוויר עובדת כמו כרית אוויר ברכב.',
+  c:'—',
+  b:'רפלקס: השרירים מתכווצים, הידיים עולות להגן על הראש. בזכות הכרית, הנפילה לא שוברת.'},
+ {n:'תת־לחץ',tm:'עשרות מ"ש',
+  p:'אחרי הלחץ, הלחץ יורד אל מתחת לרגיל ו"מושך" החוצה. החוטים השקופים מחזיקים את הצורה, והחליפה לא תופחת.',
+  c:'—',
+  b:'הנשימה נעצרת לרגע, רפלקס.'},
+ {n:'אחרי: עשן',tm:'שניות עד דקות',
+  p:'עשן ואבק בכל מקום. השסתומים נשארים סגורים עד שהאוויר נקי, והאוויר שבפנים מספיק לזמן קצר בלבד.',
+  c:'בעשן יש פיח וגזים רעילים, כמו פחמן חד־חמצני. רעל לא נעצר על ידי החליפה, ולכן השסתומים חשובים.',
+  b:'אדרנלין: הלב מאיץ, אולי צפצוף באוזניים, בלבול. <b>שאלה לעולם: כמה זמן אפשר להישאר סגורים? ומי מחליט מתי לפתוח?</b>'}
+];
+const $=i=>document.getElementById(i);
+const svg=$('bscn'),NS='http://www.w3.org/2000/svg';
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const tx=(x,y,s,a,p)=>{const e=el('text',Object.assign({x,y,'font-size':15,fill:'var(--mute)','text-anchor':'end','font-family':'Heebo,Arial'},a||{}),p);e.textContent=s;return e};
+const X0=40,X1=700,W=X1-X0;
+const root=el('g',{});
+const P=(n,a)=>el(n,a,root);
+const LY=[['עור חיצוני',150,8,'var(--cell)'],['שכבת עצירה',158,44,'var(--bg)'],['מחזיר הדף',202,6,'var(--ink)'],['כרית אוויר',208,78,'var(--bg)'],['דופן פנימית',286,10,'var(--line)']];
+const BY=[['בגדים',300,14,'light-dark(#cfd6de,#3a4757)'],['עור',314,24,'light-dark(#f1cdb8,#6b4b3e)'],['שומן',338,36,'light-dark(#f6e3b4,#6a5a33)'],['שריר',374,70,'light-dark(#d98f86,#6e3631)'],['צלע',444,40,'light-dark(#eee8dc,#4a4740)'],['ריאה',484,70,'light-dark(#f4d3d6,#5a3a40)']];
+const lab=(y,h,n,c)=>tx(X1+16,y+h/2+5,n,{fill:c||'var(--mute)'},root);
+BY.forEach(([n,y,h,c])=>{P('rect',{x:X0,y,width:W,height:h,fill:c,stroke:'var(--line)','stroke-width':1});lab(y,h,n,'var(--ink)')});
+for(let k=0;k<5;k++){let d='';const yy=384+k*12;for(let x=X0;x<=X1;x+=20)d+=(x===X0?'M':'L')+x+','+(yy+Math.sin(x/25+k)*2).toFixed(1);P('path',{d,fill:'none',stroke:'light-dark(#b8665e,#8c4741)','stroke-width':1.2,opacity:.7})}
+P('ellipse',{cx:400,cy:464,rx:170,ry:14,fill:'light-dark(#fbf8f1,#5e5a51)',stroke:'light-dark(#b7ab95,#8d846f)','stroke-width':2});
+for(let k=0;k<22;k++)P('circle',{cx:X0+20+k*30,cy:500+(k%3)*16,r:9,fill:'none',stroke:'light-dark(#d9a3a9,#8a5a62)','stroke-width':1.5});
+const suit=LY.map(([n,y,h,c],i)=>{const r=P('rect',{x:X0,y,width:W,height:h,fill:c,stroke:'var(--ink)','stroke-width':i===2?0:1.6});lab(y,h,n);return r});
+const cells=[];const R=11;for(let row=0;row<3;row++)for(let c=0;c<36;c++){const cx=X0+10+c*R*1.73+(row%2?R*.86:0),cy=10+row*R*1.45;if(cx>X1-8)continue;const e=P('polygon',{fill:'var(--cell)',stroke:'var(--ink)','stroke-width':.9});cells.push({cx,cy,e})}
+const hexPts=(cx,cy,r)=>{let s='';for(let a=0;a<6;a++){const q=Math.PI/180*(60*a+30);s+=`${(cx+r*Math.cos(q)).toFixed(1)},${(cy+r*Math.sin(q)).toFixed(1)} `}return s};
+cells.forEach(c=>c.e.setAttribute('points',hexPts(c.cx,158+c.cy,R*.9)));
+for(let k=0;k<28;k++){const x=X0+12+k*23.5;P('line',{x1:x,y1:208,x2:x+(k%2?6:-6),y2:286,stroke:'var(--ink)','stroke-width':.9,opacity:.4})}
+const valves=[X0,X1-8].map(x=>P('rect',{x,y:220,width:8,height:0,fill:'var(--red)'}));
+const inLab=tx(X0+20,256,'',{'font-size':15,fill:'var(--ink)','font-weight':700},root);
+// fragments
+const FX=[170,300,450,590];
+const frags=FX.map(()=>P('rect',{width:9,height:6,fill:'var(--ink)',opacity:0}));
+// overlays outside root (do not move with push)
+const fire=el('rect',{x:X0-20,y:40,width:W+40,height:112,fill:'url(#fg)',opacity:0});
+const defs=el('defs',{});const g=el('linearGradient',{id:'fg',x1:0,y1:0,x2:0,y2:1},defs);el('stop',{offset:'0','stop-color':'light-dark(#ffcf70,#ffb347)','stop-opacity':.15},g);el('stop',{offset:'1','stop-color':'light-dark(#e2572b,#ff7a45)','stop-opacity':.9},g);
+const front=[0,1,2].map(()=>el('path',{fill:'none',stroke:'var(--red)','stroke-width':4,opacity:0}));
+const refl=[0,1].map(()=>el('path',{fill:'none',stroke:'var(--red)','stroke-width':2.5,'stroke-dasharray':'7 6',opacity:0}));
+const weak=el('path',{fill:'none',stroke:'var(--red)','stroke-width':1.2,opacity:0});
+const neg=[0,1].map(()=>el('path',{fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'3 6',opacity:0}));
+const smoke=[];for(let k=0;k<18;k++)smoke.push(el('circle',{cx:X0+Math.random()*W,cy:40+Math.random()*90,r:10+Math.random()*18,fill:'var(--mute)',opacity:0}));
+const wind=el('g',{opacity:0});el('path',{d:`M${X1-60},70 L${X1-60},128 M${X1-72},116 L${X1-60},132 L${X1-48},116`,fill:'none',stroke:'var(--ink)','stroke-width':3},wind);tx(X1-40,100,'רוח ההדף',{fill:'var(--ink)','font-weight':700},wind);
+const clock=tx(X0,40,'',{'font-size':22,'font-weight':800,fill:'var(--red)'});
+const ecg=el('path',{fill:'none',stroke:'var(--red)','stroke-width':2});tx(X0,585,'דופק',{fill:'var(--ink)','font-size':14});
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const seg=(x,a,b)=>ease((x-a)/(b-a));
+const wl=(y,amp,ph)=>{let d='';for(let x=X0-20;x<=X1+20;x+=20)d+=(x===X0-20?'M':'L')+x+','+(y+Math.sin(x/28+ph)*amp).toFixed(1);return d};
+let s=0,playing=false,last=0,lastK=-1;
+function draw(){
+ // front
+ front.forEach((f,k)=>{const p=seg(s,.4,1.15)-k*.08;f.setAttribute('d',wl(-10+Math.max(0,p)*158,3,k));f.setAttribute('opacity',p>0&&s<1.2?1:0)});
+ refl.forEach((f,k)=>{const p=seg(s,1.1,2)-k*.12;f.setAttribute('d',wl(148-Math.max(0,p)*170,3,k+1));f.setAttribute('opacity',p>0&&p<1?1-p:0)});
+ {const p=seg(s,1.1,1.8);weak.setAttribute('d',wl(210+p*74,1.5,0));weak.setAttribute('opacity',s>1.1&&s<1.85?.8-p*.6:0)}
+ // fragments + jam
+ const fp=seg(s,2,2.5);
+ frags.forEach((f,i)=>{const x=FX[i]+(i-1.5)*-30*(1-fp);const y=20+fp*(150+4-20)+i*0;f.setAttribute('x',x-4);f.setAttribute('y',y);f.setAttribute('opacity',s>=2&&s<8?1:0)});
+ const jr=60*seg(s,2.4,2.9)*(1-seg(s,3.6,4.2));
+ cells.forEach(c=>{let j=false;for(const fx of FX)if(Math.hypot(c.cx-fx,c.cy)<jr)j=true;c.e.setAttribute('fill',j?'var(--ink)':'var(--cell)')});
+ // valves
+ const vh=56*seg(s,3.1,3.5)*(1-seg(s,7.7,7.95));valves.forEach(v=>v.setAttribute('height',vh));
+ inLab.textContent=s>=3&&s<4?'בפנים: שינוי לחץ קטן ואיטי':'';
+ // fire
+ fire.setAttribute('opacity',.95*(seg(s,4,4.4)-seg(s,5.1,5.8)));
+ suit[0].setAttribute('fill',s>4.5?'light-dark(#8b6b52,#6b4a33)':'var(--cell)');
+ // push
+ const pu=16*(seg(s,5.2,5.6)-seg(s,6,6.6));root.setAttribute('transform',`translate(0,${pu.toFixed(1)})`);
+ wind.setAttribute('opacity',s>=5&&s<6.2?1:0);
+ // negative
+ neg.forEach((f,k)=>{const p=seg(s,6.1,6.9)-k*.15;f.setAttribute('d',wl(150-Math.max(0,p)*120,2,k));f.setAttribute('opacity',p>0&&p<1?.8*(1-p):0)});
+ // smoke
+ smoke.forEach((c,i)=>c.setAttribute('opacity',.25*seg(s,7,7.4+i*.02)));
+ // ecg
+ const rate=1+1.5*seg(s,5.4,6.5);let d='';for(let x=0;x<=W-60;x+=3){const ph=(x/90*rate)%1;let yv=0;if(ph>.40&&ph<.44)yv=-4;else if(ph>.46&&ph<.48)yv=-22;else if(ph>.48&&ph<.50)yv=10;else if(ph>.58&&ph<.66)yv=-5;d+=(x?'L':'M')+(X0+50+x)+','+(578+yv)}ecg.setAttribute('d',d);
+ const k=Math.min(7,Math.floor(s+1e-4));clock.textContent=ST[k].tm;
+ if(k!==lastK){lastK=k;const x=ST[k];$('bsx').innerHTML=`<h3>${k+1}. ${x.n}</h3><div class="tm">${x.tm}</div><div class="cols"><div><b>פיזיקה</b>${x.p}</div><div><b>כימיה</b>${x.c}</div><div><b>ביולוגיה</b>${x.b}</div></div>`;$('bdots').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k))}
+}
+$('bdots').innerHTML=ST.map((x,i)=>`<button aria-label="${x.n}">${i+1}</button>`).join('');
+$('bdots').querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{stop();s=i+.5;$('bst').value=s*100;draw()}));
+function stop(){playing=false;$('bplay').textContent='▶ נגן'}
+function loop(ts){if(!playing)return;const dt=Math.min(50,ts-(last||ts));last=ts;s=Math.min(7.99,s+dt/1400);$('bst').value=s*100;draw();if(s>=7.99)stop();else requestAnimationFrame(loop)}
+$('bplay').addEventListener('click',()=>{if(playing){stop();return}if(s>=7.9)s=0;playing=true;last=0;$('bplay').textContent='❚❚ עצור';requestAnimationFrame(loop)});
+$('bst').addEventListener('input',e=>{stop();s=Math.min(7.99,e.target.value/100);draw()});
+draw();
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+// ---------- texts: Hebrew shown, Arabic registered for the language switch
+const ST=[
+ {n:'מנוחה: כל המשטח נושם',tm:'כל הזמן',
+  p:'החמצן בחוץ "דוחף" יותר מהחמצן שבפנים, ולכן הוא עובר דרך החומר פנימה. ה־CO₂ בפנים דוחף יותר מבחוץ, ולכן הוא יוצא. זה קורה לבד, בלי מנוע, על כ־2.5 מ"ר של חליפה.',
+  c:'הגז מתמוסס בתוך הפולימר, זז בין השרשראות ויוצא מהצד השני, כמו בקרום סיליקון. בלי חורים, ולכן גם בלי נקודת תורפה.',
+  b:'במנוחה הגוף צריך בערך רבע ליטר חמצן בדקה. החליפה מעבירה עד כליטר, כך שיש מרווח.',
+  A:['الراحة: كل السطح يتنفّس','طوال الوقت','الأكسجين في الخارج "يدفع" أكثر من الأكسجين في الداخل، ولذلك يعبر المادة إلى الداخل. الـCO₂ في الداخل يدفع أكثر من الخارج، ولذلك يخرج. هذا يحدث وحده، بلا محرّك، على نحو 2.5 م² من البدلة.','الغاز يذوب في البوليمر، يتحرّك بين السلاسل ويخرج من الجهة الأخرى، مثل غشاء السيليكون. بلا ثقوب، وبالتالي بلا نقطة ضعف.','في الراحة يحتاج الجسم نحو ربع لتر أكسجين في الدقيقة. البدلة تمرّر حتى لتر تقريباً، فيوجد هامش.']},
+ {n:'האוויר בתוך העמוד',tm:'כל הזמן',
+  p:'בתוך העמוד יש בערך 170 ליטר אוויר. כל צעד וכל תנועה של הידיים מזיזים אותו, כמו מפוח, והאוויר מתערבב עד הפנים.',
+  c:'האוויר הנשוף מתפזר בכל הנפח, ולכן ה־CO₂ שליד הפה נמהל מהר.',
+  b:'הנפח הגדול הוא גם מאגר: הוא נותן לגוף זמן כשהוא צריך יותר ממה שהחומר מעביר.',
+  A:['الهواء داخل العمود','طوال الوقت','داخل العمود نحو 170 لتراً من الهواء. كل خطوة وكل حركة للذراعين تحرّكه، مثل المنفاخ، فيختلط الهواء حتى الوجه.','هواء الزفير ينتشر في كل الحجم، ولذلك يُخفَّف الـCO₂ القريب من الفم بسرعة.','الحجم الكبير هو أيضاً مخزون: يعطي الجسم وقتاً عندما يحتاج أكثر مما تمرّره المادة.']},
+ {n:'חום וזיעה',tm:'כל הזמן',
+  p:'הגוף פולט חום כקרינה תת־אדומה, אור שהעין לא רואה. החומר שקוף גם לקרינה הזאת, כך שהחום עובר דרכו החוצה, ולא נלכד כמו בשמיכה.',
+  c:'פוליאתילן כמעט לא בולע קרינה תת־אדומה. אדי הזיעה עוברים דרך החלקים "אוהבי המים" של הפולימר.',
+  b:'קרינה ואידוי זיעה הן שתי הדרכים העיקריות של הגוף להתקרר. אם שתיהן עובדות, לא חם מדי מתחת לחליפה.',
+  A:['الحرارة والعرق','طوال الوقت','الجسم يُطلق الحرارة كأشعة تحت حمراء، ضوء لا تراه العين. المادة شفافة لهذه الأشعة أيضاً، فتعبرها الحرارة إلى الخارج ولا تُحبَس كما في البطانية.','البولي إيثيلين لا يكاد يمتصّ الأشعة تحت الحمراء. بخار العرق يعبر عبر الأجزاء "المحبّة للماء" في البوليمر.','الإشعاع وتبخّر العرق هما الطريقتان الأساسيتان لتبريد الجسم. إذا عملتا معاً، لا يكون الجوّ حارّاً جداً تحت البدلة.']},
+ {n:'הליכה',tm:'פי 4 ממנוחה',
+  p:'בהליכה הגוף צריך בערך ליטר חמצן בדקה, בערך כמו שהחומר מעביר. יש איזון.',
+  c:'ככל שיותר CO₂ מצטבר בפנים, הוא יוצא מהר יותר, ולכן החליפה מתאזנת לבד.',
+  b:'הנשימה קצת עמוקה יותר. אפשר ללכת לעבודה, לבית הספר ולשוק.',
+  A:['المشي','4 أضعاف الراحة','في المشي يحتاج الجسم نحو لتر أكسجين في الدقيقة، تقريباً ما تمرّره المادة. يوجد توازن.','كلما تراكم CO₂ أكثر في الداخل، خرج أسرع، ولذلك تتوازن البدلة وحدها.','التنفّس أعمق قليلاً. يمكن المشي إلى العمل والمدرسة والسوق.']},
+ {n:'ריצה',tm:'0–3 דקות',
+  p:'בריצה הגוף צריך פי 10 ממנוחה, כמעט 3 ליטר בדקה. החומר עדיין מעביר רק בערך ליטר. ה־170 ליטר שבפנים קונים דקה או שתיים.',
+  c:'ה־CO₂ בפנים עולה בערך 0.8% בכל דקה, והחמצן יורד.',
+  b:'קוצר נשימה, כאב ראש, והגוף מאט מעצמו. כלומר: ריצה קצרה כן, ריצה ארוכה לא.',
+  A:['الركض','0–3 دقائق','في الركض يحتاج الجسم 10 أضعاف الراحة، تقريباً 3 لترات في الدقيقة. المادة ما زالت تمرّر نحو لتر فقط. الـ170 لتراً في الداخل تشتري دقيقة أو دقيقتين.','الـCO₂ في الداخل يرتفع نحو 0.8% كل دقيقة، والأكسجين ينخفض.','ضيق تنفّس، صداع، والجسم يبطئ من تلقاء نفسه. أي: ركض قصير نعم، ركض طويل لا.']},
+ {n:'עשן וגז רעיל',tm:'כל עוד יש עשן',
+  p:'החומר לא בוחר: כל גז שקטן מספיק עובר בו, גם פחמן חד־חמצני מעשן. חלקיקי פיח גדולים מדי, ונשארים בחוץ.',
+  c:'פחמן חד־חמצני עובר בפולימר בערך כמו חמצן.',
+  b:'רעל לא נעצר. זה הגבול שהחלטתם עליו, ועכשיו הוא יוצא מהכימיה עצמה.',
+  A:['الدخان والغاز السام','ما دام هناك دخان','المادة لا تختار: كل غاز صغير بما يكفي يعبرها، حتى أول أكسيد الكربون من الدخان. جزيئات السخام أكبر من اللازم، فتبقى في الخارج.','أول أكسيد الكربون يعبر البوليمر تقريباً مثل الأكسجين.','السمّ لا يُوقَف. هذا هو الحدّ الذي قرّرتموه، والآن هو ينبع من الكيمياء نفسها.']},
+ {n:'מתחת למים',tm:'עד כרבע שעה',
+  p:'במים אין אוויר שאפשר לקחת ממנו, והחומר כמעט לא מעביר. נשאר רק המאגר שבתוך העמוד.',
+  c:'ה־CO₂ עולה לאט, בערך 0.15% בדקה במנוחה.',
+  b:'במנוחה זה מספיק לכרבע שעה, בפאניקה הרבה פחות. טביעה לא נמנעת, רק נדחית.',
+  A:['تحت الماء','حتى نحو ربع ساعة','في الماء لا يوجد هواء يمكن الأخذ منه، والمادة لا تكاد تمرّر شيئاً. يبقى فقط المخزون داخل العمود.','الـCO₂ يرتفع ببطء، نحو 0.15% في الدقيقة في الراحة.','في الراحة يكفي هذا لنحو ربع ساعة، وفي الهلع أقلّ بكثير. الغرق لا يُمنع، بل يُؤجَّل.']},
+ {n:'כלל בעולם: לא רצים',tm:'?',
+  p:'כולם יכולים ללכת, לעבוד ולשבת, אבל אף אחד לא רץ זמן רב.',
+  c:'—',
+  b:'שאלות לעולם: אם אף אחד לא צריך לברוח, מה קורה לפחד? מה קורה למשחקים של ילדים בשכונה ולכדורגל? ומי שרץ ברחוב, מה הוא מסמן לכולם?',
+  A:['قاعدة في العالم: لا أحد يركض','?','الجميع يستطيعون المشي والعمل والجلوس، لكن لا أحد يركض طويلاً.','—','أسئلة للعالم: إذا لم يعد أحد يحتاج إلى الهرب، ماذا يحدث للخوف؟ ماذا يحدث لألعاب الأولاد في الحارة ولكرة القدم؟ ومن يركض في الشارع، ماذا يعني ذلك للجميع؟']}
+];
+const LB=[
+ {id:'skin',t:'כל המשטח נושם',a:'كل السطح يتنفّس',s:[0,3]},
+ {id:'mouth',t:'נשיפה: CO₂',a:'الزفير: CO₂',s:[0,4]},
+ {id:'col',t:'כ־170 ליטר אוויר בעמוד',a:'نحو 170 لتراً من الهواء في العمود',s:[1,6]},
+ {id:'heat',t:'חום יוצא כקרינה',a:'الحرارة تخرج كإشعاع',s:[2]},
+ {id:'sweat',t:'אדי זיעה דרך החומר',a:'بخار العرق عبر المادة',s:[2]},
+ {id:'run',t:'צריך פי 10',a:'يحتاج 10 أضعاف',s:[4]},
+ {id:'smoke',t:'גם גז רעיל עובר',a:'الغاز السام يعبر أيضاً',s:[5]},
+ {id:'water',t:'אין אוויר בחוץ',a:'لا هواء في الخارج',s:[6]}
+];
+const UI=[['הכיוון הנוכחי: חומר אחד','الاتجاه الحالي: مادة واحدة'],
+['החלקים למעלה מציגים את הגרסה הראשונה, חמש שכבות. הכיוון הנוכחי הוא פולימר אחד: דק, גמיש ושקוף, שעוצר פגיעה ונושם. דוגמה של 15 על 22 ס"מ מונחת על קובייה, עם תפר ריתוך ונקודות פריט. גררו כדי לסובב.','الأقسام في الأعلى تعرض النسخة الأولى، خمس طبقات. الاتجاه الحالي هو بوليمر واحد: رقيق، مرن وشفاف، يوقف الإصابة ويتنفّس. عيّنة بحجم 15 على 22 سم موضوعة على مكعّب، مع خط لحام ونقاط فريت. اسحبوا للتدوير.'],
+['דוגמה תלת־ממדית של החומר','عيّنة ثلاثية الأبعاد من المادة'],['טוען מודל…','جارٍ تحميل النموذج…'],['גררו לסיבוב · גלגלת או צביטה לזום','اسحبوا للتدوير · العجلة أو القرص للتكبير'],
+['עובי: 4 מ"מ','السُمك: 4 ملم'],['הערכה עיצובית. דק מספיק כדי ליפול כמו בד, עבה מספיק כדי שיראו את הקצה.','تقدير تصميمي. رقيق بما يكفي لينسدل كالقماش، وسميك بما يكفي لتُرى حافته.'],
+['שקוף לאור','شفاف للضوء'],['כמו ניילון נצמד של מטבח (פוליאתילן).','مثل نايلون تغليف الطعام (البولي إيثيلين).'],
+['שקוף לקרינת חום','شفاف لإشعاع الحرارة'],['פוליאתילן מעביר את הקרינה התת־אדומה שהגוף פולט, כך שהחום יוצא החוצה.','البولي إيثيلين يمرّر الأشعة تحت الحمراء التي يطلقها الجسم، فتخرج الحرارة.'],
+['מעביר חמצן ו־CO₂','يمرّر الأكسجين والـCO₂'],['כמו קרום סיליקון, בלי חורים. הקפיצה: פי 5 יותר מסיליקון, עד כליטר חמצן בדקה דרך כל החליפה.','مثل غشاء السيليكون، بلا ثقوب. القفزة: 5 أضعاف السيليكون، حتى نحو لتر أكسجين في الدقيقة عبر كل البدلة.'],
+['מעביר אדי זיעה','يمرّر بخار العرق'],['מולקולה אחרי מולקולה, כמו במעילי גשם נושמים.','جزيئاً بعد جزيء، مثل معاطف المطر المتنفّسة.'],
+['עוצר קליע ודקירה','يوقف الرصاص والطعن'],['שרשראות ארוכות ומסודרות, מאותה משפחה כמו סיבי Dyneema שבשכפ"צים. זו הקפיצה הספקולטיבית.','سلاسل طويلة ومرتّبة، من نفس عائلة ألياف Dyneema في الدروع. هذه هي القفزة السبكيولاتيفية.'],
+['מתחבר בריתוך','يُوصَل باللحام'],['בחום או באולטרסאונד, בלי מחט ובלי חוט.','بالحرارة أو بالموجات فوق الصوتية، بلا إبرة ولا خيط.'],
+['סצנה: לנשום דרך החומר','مشهد: التنفّس عبر المادة'],
+['אין כיפה, אין מאווררים ואין שסתומים. כל המשטח של החליפה נושם: חמצן נכנס, ו־CO₂ וחום יוצאים. מודל של אדם בבגדים רגילים, והחליפה בקו עמוד, רכה בערך 60% על הגוף. גררו כדי לסובב, ובחרו רגע.','لا قبّة ولا مراوح ولا صمامات. كل سطح البدلة يتنفّس: الأكسجين يدخل، والـCO₂ والحرارة يخرجان. نموذج لإنسان بملابس عادية، والبدلة بخطّ عمود، ليّنة نحو 60% على الجسم. اسحبوا للتدوير، واختاروا لحظة.'],
+['חמצן נכנס','الأكسجين يدخل'],['CO₂ יוצא','الـCO₂ يخرج'],['חום (קרינה)','الحرارة (إشعاع)'],['אדי זיעה','بخار العرق'],['עשן וגז','دخان وغاز'],
+['מודל תלת־ממדי של אדם בתוך החליפה','نموذج ثلاثي الأبعاد لإنسان داخل البدلة'],['נגן סצנת נשימה','تشغيل مشهد التنفّس'],
+['CO₂ בפנים','CO₂ في الداخل'],['חמצן בפנים','الأكسجين في الداخل'],["הגוף צריך, ל'/דקה",'الجسم يحتاج، لتر/دقيقة'],["החומר מעביר, ל'/דקה",'المادة تمرّر، لتر/دقيقة'],
+['כמה חמצן הגוף צריך, מול מה שהחומר מעביר','كم أكسجيناً يحتاج الجسم، مقابل ما تمرّره المادة'],['מנוחה','راحة'],['הליכה','مشي'],['ריצה','ركض'],
+['הקו השחור: בערך ליטר בדקה, מה שכל החליפה מעבירה.','الخط الأسود: نحو لتر في الدقيقة، ما تمرّره البدلة كلها.'],
+['המספרים הם הערכות עיצוביות: משטח של כ־2.5 מ"ר, כ־170 ליטר אוויר בתוך העמוד, ואדם בגובה ממוצע. במאמץ, או כשמפחדים, הכול קורה מהר יותר. מודל האדם: Ready Player Me, מתוך דוגמאות three.js.','الأرقام تقديرات تصميمية: سطح نحو 2.5 م²، نحو 170 لتراً من الهواء داخل العمود، وإنسان بطول متوسط. عند الجهد، أو عند الخوف، يحدث كل شيء أسرع. نموذج الإنسان: Ready Player Me، من أمثلة three.js.'],
+['המודל התלת־ממדי לא נטען.','النموذج ثلاثي الأبعاد لم يُحمَّل.'],['לסצנת הנשימה המלאה, עם אדם שלם ↓','إلى مشهد التنفّس الكامل، مع إنسان كامل ↓'],
+['פיזיקה','فيزياء'],['כימיה','كيمياء'],['ביולוגיה','بيولوجيا'],['חדש','جديد'],['חצי','نصف'],['אמיתי','حقيقي']];
+const X=window.I18N_EXTRA=window.I18N_EXTRA||{};
+UI.forEach(([h,a])=>X[h]=a);LB.forEach(l=>X[l.t]=l.a);
+ST.forEach((s,i)=>{['n','tm','p','c','b'].forEach((k,j)=>{if(s[k]!=='—'&&s[k]!=='?')X[s[k]]=s.A[j]});X[`${i+1}. ${s.n}`]=`${i+1}. ${s.A[0]}`});
+
+const $=i=>document.getElementById(i);
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const seg=(x,a,b)=>ease((x-a)/(b-a));
+let s=0,playing=false,lastK=-1;
+
+// ---------- the air inside (design estimates)
+function state(s){
+ const k=Math.min(7,Math.floor(s+1e-4)),f=s-k;
+ let need=0.3,sup=0.3,co2=0.5,o2=20.5,act='rest',tm=0,smoke=0,water=0;
+ if(k===3){need=1;sup=1;co2=0.8;o2=20.1;act='walk'}
+ if(k===4){need=2.8;sup=1;act='run';tm=f*3;co2=0.8+0.8*tm;o2=20.1-0.9*tm}
+ if(k===5){smoke=seg(f,0,.25)}
+ if(k===6){water=seg(f,0,.3);sup=0.3*(1-water);tm=f*15;co2=0.5+0.15*tm*water;o2=20.5-0.17*tm*water}
+ return {k,f,need,sup,co2,o2,act,smoke,water,stale:Math.max(0,Math.min(1,(co2-0.6)/2.4))};
+}
+
+// ---------- panel + controls
+$('brdots').innerHTML=ST.map((x,i)=>`<button aria-label="${x.n}">${i+1}</button>`).join('');
+$('brdots').querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{stop();s=i+.5;$('brst').value=s*100;ui()}));
+function stop(){playing=false;$('brplay').textContent='▶ נגן'}
+$('brplay').addEventListener('click',()=>{if(playing){stop();return}if(s>=7.9)s=0;playing=true;$('brplay').textContent='❚❚ עצור';kick()});
+$('brst').addEventListener('input',e=>{stop();s=Math.min(7.99,e.target.value/100);ui()});
+let onStep=()=>{},kick=()=>{},S=state(0);
+function ui(){
+ S=state(s);
+ if(S.k!==lastK){lastK=S.k;const x=ST[S.k];$('brsx').innerHTML=`<h3>${S.k+1}. ${x.n}</h3><div class="tm">${x.tm}</div><div class="cols"><div><b>פיזיקה</b>${x.p}</div><div><b>כימיה</b>${x.c}</div><div><b>ביולוגיה</b>${x.b}</div></div>`;$('brdots').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.k));onStep(S.k);kick()}
+ const g=(id,v,w)=>{const e=$(id);if(e.textContent!==v)e.textContent=v;e.classList.toggle('warn',!!w)};
+ g('g-co2',S.co2.toFixed(1)+'%',S.co2>=1);g('g-o2',S.o2.toFixed(1)+'%',S.o2<19);g('g-need',S.need.toFixed(1),S.need>S.sup+.05);g('g-sup',S.sup.toFixed(1),S.sup<S.need-.05);
+ document.querySelectorAll('#bneed .r').forEach(r=>r.classList.toggle('on',r.dataset.k===S.act));
+}
+
+// ---------- shared 3D setup
+const T=window.THREE;
+function makeViewer(cv,fig,opts){
+ const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=0.82;
+ R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+ const scene=new T.Scene();
+ const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(new T.RoomEnvironment(),0.04).texture;
+ const cam=new T.PerspectiveCamera(opts.fov||30,1,0.01,60);
+ const ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=opts.min;ctl.maxDistance=opts.max;
+ const dl=new T.DirectionalLight(0xffffff,0.9);dl.position.set(1.5,4,2.5);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+ Object.assign(dl.shadow.camera,{left:-1.5,right:1.5,top:2.5,bottom:-0.5,near:0.5,far:10});dl.shadow.bias=-0.0005;dl.shadow.radius=4;scene.add(dl);
+ const ground=new T.Mesh(new T.PlaneGeometry(20,20),new T.ShadowMaterial({opacity:.16}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ function size(){const w=fig.clientWidth,h=Math.round(Math.min(opts.maxH||700,Math.max(340,w*(opts.ratio||1.1))));R.setSize(w,h,false);cv.style.height=h+'px';cam.aspect=w/h;cam.updateProjectionMatrix()}
+ new ResizeObserver(size).observe(fig);size();
+ return {R,scene,cam,ctl,dl,ground};
+}
+function film(){ // the single polymer: clear, slightly blue, glossy
+ return new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.035,transmission:1,thickness:0.006,ior:1.42,
+  attenuationColor:new T.Color(0xd6ebfa),attenuationDistance:0.6,specularIntensity:1,
+  transparent:true,side:T.FrontSide,envMapIntensity:0.9,depthWrite:false});
+}
+function prep(root){
+ root.traverse(o=>{if(!o.isMesh)return;const n=(o.material&&o.material.name)||'';
+  if(n==='SuitFilm'){o.material=film();o.renderOrder=2;o.castShadow=false}
+  else if(n==='SuitSeam'){o.material=new T.MeshStandardMaterial({color:0x8fa6ba,roughness:.35});o.castShadow=false}
+  else if(n==='SuitFrit'){o.material=new T.MeshStandardMaterial({color:0xffffff,roughness:.6})}
+  else if(n==='Stand'){o.material=new T.MeshStandardMaterial({color:0x5d6166,roughness:.85,envMapIntensity:.6});o.castShadow=true;o.receiveShadow=true}
+  else{o.castShadow=true;o.receiveShadow=true;
+   if(n==='Wolf3D_Outfit_Bottom')o.material.color.set(0x2c4468);
+   if(n==='Wolf3D_Outfit_Top')o.material.color.set(0xd2d2ce);
+   if(o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.7;}
+ });
+}
+const loader=T.GLTFLoader?new T.GLTFLoader():null;
+// the page may not fetch data: URIs, so the model is stored as glTF JSON and rebuilt into a binary GLB here
+function loadModel(url,ok,bad){
+ fetch(url).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(js=>{
+  const b64=js.buffers[0].uri.split(',')[1];delete js.buffers[0].uri;
+  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const enc=new TextEncoder();let jb=enc.encode(JSON.stringify(js));
+  const pad=n=>(4-n%4)%4,jl=jb.length+pad(jb.length),bl=bin.length+pad(bin.length);
+  const out=new Uint8Array(12+8+jl+8+bl),dv=new DataView(out.buffer);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);out.set(jb,20);out.fill(0x20,20+jb.length,20+jl);
+  const o=20+jl;dv.setUint32(o,bl,true);dv.setUint32(o+4,0x004E4942,true);out.set(bin,o+8);
+  // textures through <img> (allowed for blob: images) rather than fetch()
+  const cib=window.createImageBitmap;try{window.createImageBitmap=undefined}catch(e){}
+  try{loader.parse(out.buffer,'',ok,bad)}finally{try{window.createImageBitmap=cib}catch(e){}}
+ }).catch(bad);
+}
+
+// ---------- fabric sample viewer
+try{
+ if(!T||!loader)throw 0;
+ const V=makeViewer($('fcv'),$('ffig'),{fov:30,min:.25,max:1.6,ratio:.8,maxH:560});
+ V.cam.position.set(.3,.2,.34);V.ctl.target.set(.03,.045,0);V.ctl.autoRotate=true;V.ctl.autoRotateSpeed=.8;V.ctl.update();
+ V.dl.shadow.camera.left=-.4;V.dl.shadow.camera.right=.4;V.dl.shadow.camera.top=.4;V.dl.shadow.camera.bottom=-.4;
+ let vis=false,run=false;
+ const loop=()=>{V.ctl.update();V.R.render(V.scene,V.cam);if(vis)requestAnimationFrame(loop);else run=false};
+ new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!run){run=true;requestAnimationFrame(loop)}}).observe($('ffig'));
+ loadModel('fabric.json',g=>{prep(g.scene);V.scene.add(g.scene);$('fload').remove();V.R.render(V.scene,V.cam)},()=>{$('fload').textContent='המודל התלת־ממדי לא נטען.'});
+}catch(e){$('fload')&&($('fload').textContent='המודל התלת־ממדי לא נטען.')}
+
+// ---------- person + suit
+try{
+ if(!T||!loader)throw 0;
+ const fig=$('bfig'),cv=$('bcv');
+ const V=makeViewer(cv,fig,{fov:30,min:.6,max:7,ratio:1.12});
+ const {scene,cam,ctl}=V;
+ cam.position.set(2.2,1.5,4.0);ctl.target.set(0,0.95,0);ctl.update();
+ const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+ function pts(n,size,op=1){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3).fill(-50),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3),3));
+  const m=new T.PointsMaterial({size,map:dot,vertexColors:true,transparent:true,opacity:op,depthWrite:false,sizeAttenuation:true});const p=new T.Points(g,m);p.frustumCulled=false;p.renderOrder=3;scene.add(p);return p}
+ const C={o2:new T.Color(0x3fa9e0),co2:new T.Color(0xff8a3d),heat:new T.Color(0xe5484d),sw:new T.Color(0x9aa3ad),sm:new T.Color(0x4b4f55)};
+ let surf=null,mouth=new T.Vector3(0,1.655,0.12),chest=new T.Vector3(0,1.3,0.2),colPt=new T.Vector3(0.2,0.5,0.2),side=new T.Vector3(0.25,1.15,0);
+ const water=new T.Mesh(new T.BoxGeometry(3,1,3),new T.MeshPhysicalMaterial({color:0x5aa7d6,transparent:true,opacity:.28,roughness:.1,depthWrite:false}));water.visible=false;scene.add(water);
+ // particle systems
+ const P={};
+ const mk=(name,n,size,op)=>{P[name]={pts:pts(n,size,op),a:Array.from({length:n},()=>({t:Math.random(),i:0,life:0,p:new T.Vector3(),v:new T.Vector3()}))}};
+ mk('o2',260,.028);mk('co2',260,.028);mk('exh',120,.03);mk('heat',160,.024,.9);mk('sw',90,.02,.9);mk('smoke',220,.09,.45);mk('mix',160,.026,.8);
+ function spawnSurf(a){const i=Math.floor(Math.random()*surf.n);a.i=i}
+ function sp(i,off,out){const b=i*3,ps=surf.p,ns=surf.nm;out.set(ps[b]+ns[b]*off,ps[b+1]+ns[b+1]*off,ps[b+2]+ns[b+2]*off);return out}
+ const tmp=new T.Vector3(),tc=new T.Color();
+ function write(sys,fn){const pa=sys.pts.geometry.attributes.position.array,ca=sys.pts.geometry.attributes.color.array;sys.a.forEach((a,i)=>{const r=fn(a);if(!r){pa[i*3+1]=-50;return}pa[i*3]=r.p.x;pa[i*3+1]=r.p.y;pa[i*3+2]=r.p.z;ca[i*3]=r.c.r;ca[i*3+1]=r.c.g;ca[i*3+2]=r.c.b});sys.pts.geometry.attributes.position.needsUpdate=true;sys.pts.geometry.attributes.color.needsUpdate=true}
+ // camera presets
+ const CP=[[[2.2,1.5,4.0],[0,0.95,0]],[[3.6,1.05,2.4],[0,0.85,0]],[[2.0,1.35,1.8],[0,1.15,0]],[[0.7,1.25,4.6],[0,0.95,0]],[[0.85,1.72,1.25],[0,1.55,0]],[[3.0,1.7,4.2],[0,1.0,0]],[[3.6,1.3,2.7],[0,0.95,0]],[[1.6,1.35,4.4],[0,0.95,0]]];
+ let tw=null;onStep=k=>{tw={t:0,p0:cam.position.clone(),t0:ctl.target.clone(),p1:new T.Vector3(...CP[k][0]),t1:new T.Vector3(...CP[k][1])}};
+ ctl.addEventListener('start',()=>{tw=null});
+ // labels
+ const lw=$('blabs');LB.forEach(l=>{const d=document.createElement('div');d.className='bl';d.innerHTML='<i></i><span></span>';d.lastChild.textContent=l.t;lw.appendChild(d);l.el=d});
+ const anchor={};
+ let vis=true,running=false,lt=0,bt=0;
+ new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis)kick()}).observe(fig);
+ kick=()=>{if(!running&&surf){running=true;lt=0;requestAnimationFrame(frame)}};
+ loadModel('person_suit.json',g=>{
+  prep(g.scene);scene.add(g.scene);g.scene.updateMatrixWorld(true);
+  // sample the suit surface for particles
+  let suitMesh=null,head=null;g.scene.traverse(o=>{if(o.isMesh&&o.name==='Suit')suitMesh=o;if(o.isMesh&&o.name==='Wolf3D_Head')head=o});
+  if(!suitMesh)g.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.transmission===1&&!suitMesh)suitMesh=o});
+  const geo=suitMesh.geometry,pos=geo.attributes.position,nor=geo.attributes.normal,n=pos.count,m=suitMesh.matrixWorld,nm=new T.Matrix3().getNormalMatrix(m);
+  const P_=new Float32Array(n*3),N_=new Float32Array(n*3);const v=new T.Vector3(),w=new T.Vector3();
+  for(let i=0;i<n;i++){v.fromBufferAttribute(pos,i).applyMatrix4(m);w.fromBufferAttribute(nor,i).applyMatrix3(nm).normalize();P_.set([v.x,v.y,v.z],i*3);N_.set([w.x,w.y,w.z],i*3)}
+  surf={p:P_,nm:N_,n};
+  if(head){const bb=new T.Box3().setFromObject(head);mouth.set(0,bb.min.y+(bb.max.y-bb.min.y)*0.39,bb.max.z-0.02)}
+  const find=(f)=>{let best=0,bv=-1e9;for(let i=0;i<n;i++){const sc=f(P_[i*3],P_[i*3+1],P_[i*3+2],N_[i*3],N_[i*3+1],N_[i*3+2]);if(sc>bv){bv=sc;best=i}}return new T.Vector3(P_[best*3],P_[best*3+1],P_[best*3+2])};
+  anchor.skin=find((x,y,z,nx,ny,nz)=>nz*2-Math.abs(y-1.3)*4-Math.abs(x+0.1)*3);
+  anchor.mouth=new T.Vector3(mouth.x,mouth.y-0.02,mouth.z+0.06);
+  anchor.col=find((x,y,z,nx,ny,nz)=>nx*1.5+nz-Math.abs(y-0.45)*4);
+  anchor.heat=find((x,y,z,nx,ny,nz)=>nx*2-Math.abs(y-1.15)*4);
+  anchor.sweat=find((x,y,z,nx,ny,nz)=>nz*1.5-nx-Math.abs(y-1.05)*4);
+  anchor.run=find((x,y,z,nx,ny,nz)=>nz*2-Math.abs(y-1.35)*4-Math.abs(x)*3);
+  anchor.smoke=new T.Vector3(-0.55,1.5,0.4);anchor.water=new T.Vector3(0.45,1.25,0.3);
+  $('bload').remove();kick();
+ },()=>{$('bload').textContent='המודל התלת־ממדי לא נטען.'});
+
+ function frame(ts){
+  const dt=Math.min(.05,(ts-(lt||ts))/1000);lt=ts;
+  if(playing){s=Math.min(7.99,s+dt/3.6);$('brst').value=s*100;if(s>=7.99)stop();ui()}
+  if(tw){tw.t=Math.min(1,tw.t+dt/1.4);const e=ease(tw.t);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(tw.t>=1)tw=null}
+  ctl.update();
+  const k=S.k;
+  // breathing rhythm: faster when running or when the air is stale
+  const per=k===4?1.6:k===3?3:4.2-1.5*S.stale;bt=(bt+dt/per)%1;const exhale=bt>.42;
+  const ex=Math.max(0,Math.min(1,S.sup/1)); // exchange intensity through the film
+  // O2 in: outside -> inside
+  const o2rate=k===6?0.05:(0.25+0.75*ex)*(k===4?1.3:1);
+  write(P.o2,a=>{a.t+=dt*0.7;if(a.t>1){a.t-=1;if(Math.random()<o2rate)spawnSurf(a);else{a.i=-1}}if(a.i<0)return null;sp(a.i,0.07-0.1*a.t,tmp);const f=Math.sin(a.t*Math.PI);tc.copy(C.o2).lerp(new T.Color(1,1,1),1-f);return {p:tmp,c:tc}});
+  // CO2 out: inside -> outside
+  const corate=k===6?0.03:(0.25+0.75*ex)+S.stale*0.3;
+  write(P.co2,a=>{a.t+=dt*0.7;if(a.t>1){a.t-=1;if(Math.random()<corate)spawnSurf(a);else{a.i=-1}}if(a.i<0)return null;sp(a.i,-0.03+0.1*a.t,tmp);const f=Math.sin(a.t*Math.PI);tc.copy(C.co2).lerp(new T.Color(1,1,1),1-f);return {p:tmp,c:tc}});
+  // exhaled puffs from the mouth, spreading down into the suit
+  const keep=k===4||k===6?4+S.stale*6:2.2;let em=exhale?dt*(k===4?90:45):0;
+  write(P.exh,a=>{if(a.life<=0&&em>=1*Math.random()){em-=1;a.life=keep*(.6+.4*Math.random());a.p.copy(mouth);a.v.set((Math.random()-.5)*.06,(Math.random()-.6)*.05,.05+Math.random()*.04)}
+   if(a.life<=0)return null;a.life-=dt;a.v.y-=dt*.015;a.v.multiplyScalar(.985);a.v.x+=(Math.random()-.5)*dt*.08;a.p.addScaledVector(a.v,dt);
+   if(a.p.z>mouth.z+0.06){a.v.z*=-.3;a.p.z=mouth.z+0.06}
+   const f=Math.min(1,a.life/.6);tc.copy(C.co2).lerp(new T.Color(1,1,1),1-f);return {p:a.p,c:tc}});
+  // mixing inside the column (step 2) or stale air
+  write(P.mix,a=>{if(!(k===1||k===4||k===6))return null;a.t+=dt*0.12;if(a.t>1||a.i===0){a.t=Math.random()*.2;spawnSurf(a)}
+   const b=a.i*3;const y=surf.p[b+1];if(y>1.0){a.i=0;return null}
+   sp(a.i,-0.05-0.04*Math.sin(a.t*6),tmp);tmp.y+=Math.sin(a.t*Math.PI*2+a.i)*0.12;tc.copy(k===1?C.o2:C.co2).lerp(C.co2,k===1?(Math.sin(a.i)*.5+.5):1);return {p:tmp,c:tc}});
+  // heat radiation (fast, outward) and sweat vapour (slow)
+  write(P.heat,a=>{if(k!==2&&k!==0)return null;a.t+=dt*(k===2?1.6:0.6);if(a.t>1){a.t-=1;spawnSurf(a)}if(a.i===0)spawnSurf(a);sp(a.i,-0.04+0.22*a.t,tmp);const f=1-a.t;tc.copy(C.heat).lerp(new T.Color(1,1,1),1-f);return {p:tmp,c:tc}});
+  write(P.sw,a=>{if(k!==2)return null;a.t+=dt*0.35;if(a.t>1||a.i===0){a.t=0;spawnSurf(a);const b=a.i*3;if(surf.p[b+1]<0.95||surf.p[b+1]>1.45)a.i=0}if(a.i===0)return null;sp(a.i,-0.035+0.09*a.t,tmp);tmp.y+=a.t*0.05;return {p:tmp,c:C.sw}});
+  // smoke outside, some gas crossing inward
+  write(P.smoke,a=>{if(k!==5)return null;if(a.life<=0){a.life=3+Math.random()*3;a.p.set(-1.2+Math.random()*.4,0.2+Math.random()*1.8,(Math.random()-.5)*1.4);a.v.set(.12+Math.random()*.08,.02,0)}
+   a.life-=dt;a.p.addScaledVector(a.v,dt);return S.smoke>0?{p:a.p,c:C.sm}:null});
+  if(k===5){write(P.o2,a=>{if(a.i<0)return null;sp(a.i,0.07-0.1*a.t,tmp);tc.copy(a.i%3?C.o2:C.sm);return {p:tmp,c:tc}})}
+  // water
+  water.visible=S.water>0;if(water.visible){const h=2.1*S.water;water.scale.set(1,h,1);water.position.set(0,h/2,0)}
+  // labels
+  const W=cv.clientWidth,H=cv.clientHeight;
+  LB.forEach(l=>{const on=l.s.includes(k)&&anchor[l.id];l.el.classList.toggle('on',!!on);if(!on)return;
+   const q=anchor[l.id].clone().project(cam);const x=(q.x*.5+.5)*W,y=(-q.y*.5+.5)*H;const right=x>W*.5;
+   l.el.style.flexDirection=right?'row':'row-reverse';l.el.style.transform=`translate(${right?x-l.el.offsetWidth+4.5:x-4.5}px,${y-11}px)`});
+  V.R.render(scene,cam);
+  if(vis||playing||tw)requestAnimationFrame(frame);else running=false;
+ }
+}catch(err){const b=$('bload');if(b)b.textContent='המודל התלת־ממדי לא נטען.';console.warn(err)}
+ui();
+}
+</script>
+
+<style>
+.lang{position:fixed;top:12px;left:12px;z-index:50;display:flex;gap:0;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--bg);box-shadow:0 2px 10px rgb(0 0 0/.08)}
+.lang button{font:inherit;font-weight:700;font-size:15px;min-height:40px;padding:0 16px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:root[lang=ar] body,:root[lang=ar] button,:root[lang=ar] svg text{font-family:"Noto Sans Arabic",Heebo,Arial,sans-serif}
+:root[lang=ar] .lang button:first-child{font-family:Heebo,Arial,sans-serif}
+</style>
+<div class="lang" role="group" aria-label="שפה · اللغة"><button id="lg-he" aria-pressed="true" lang="he">עברית</button><button id="lg-ar" aria-pressed="false" lang="ar" style="font-family:'Noto Sans Arabic',Arial,sans-serif">العربية</button></div>
+<script>
+(()=>{
+const M=new Map(Object.entries({", בלי קשר למהירות.": "، بغضّ النظر عن السرعة.", "0 מ\"ש": "0 ملّي ثانية", "0.1 מ\"מ": "0.1 ملم", "0.1–2 מ\"ש": "0.1–2 ملّي ثانية", "0.2 מ\"מ": "0.2 ملم", "0.3 מ\"מ": "0.3 ملم", "1. הירייה": "1. إطلاق النار", "1. הפיצוץ": "1. الانفجار", "1. עור חיצוני": "1. الجلد الخارجي", "10 מטר מהיורה": "10 أمتار من مُطلق النار", "10–100 מ\"ש": "10–100 ملّي ثانية", "12 מ\"מ": "12 ملم", "1–3 שניות": "1–3 ثوانٍ", "2. חזית הלחץ מגיעה": "2. وصول جبهة الضغط", "2. מגע": "2. التلامس", "2. שכבת עצירה": "2. طبقة الإيقاف", "20–100 מ\"ש": "20–100 ملّي ثانية", "25 מ\"ש לפני הפגיעה": "25 ملّي ثانية قبل الإصابة", "3 מ\"מ": "3 ملم", "3. הנוזל ננעל": "3. السائل ينقفل", "3. מחזיר הדף": "3. عاكس العصف", "3. רסיסים": "3. الشظايا", "4. בליטה לתוך האוויר": "4. بروز نحو الهواء", "4. בפנים: לחץ קטן": "4. في الداخل: ضغط صغير", "4. כרית אוויר": "4. وسادة الهواء", "5. דופן פנימית": "5. الجدار الداخلي", "5. הצליל מגיע": "5. وصول الصوت", "5. כדור אש": "5. كرة النار", "6. רוח ההדף: העפה": "6. ريح العصف: القذف", "6. תחושה ורפלקס": "6. الإحساس وردّ الفعل", "7. פחד": "7. الخوف", "7. תת־לחץ": "7. الضغط السالب", "8 גרם": "8 غرام", "8. אחרי": "8. بعد ذلك", "8. אחרי: עשן": "8. بعد ذلك: الدخان", ": כשהחלקיקים קרובים מאוד זה לזה, גם מעוות איטי מספיק כדי שהם יינעלו. הקפיצה הספקולטיבית: לכוונן את צפיפות החלקיקים כך שהנעילה תתחיל": ": عندما تكون الجزيئات قريبة جداً من بعضها، يكفي حتى تشوّه بطيء لكي تنقفل. القفزة السبكيولاتيفية: ضبط كثافة الجزيئات بحيث يبدأ القفل", "ETFE (אתילן־טטרה־פלואורו־אתילן)": "ETFE (إيثيلين رباعي فلورو الإيثيلين)", "ETFE: העברת אור, הדפסת פריט, ניפוח": "ETFE: نفاذ الضوء، طباعة الفريت، النفخ", "· אוניברסיטת דלאוור": "· جامعة ديلاوير", "· ויקיפדיה": "· ويكيبيديا", "· עשרות מ\"ש": "· عشرات الملّي ثانية", "· פטנט אמריקאי": "· براءة اختراع أمريكية", "· שניות": "· ثوانٍ", "· ≈0.01 מ\"ש": "· ≈0.01 ملّي ثانية", "· ≈0.05 מ\"ש": "· ≈0.05 ملّي ثانية", "· ≈0.3 מ\"ש": "· ≈0.3 ملّي ثانية", "· ≈1 מ\"ש": "· ≈1 ملّي ثانية", "אבק השריפה נשרף בבת אחת והופך לגזים חמים, והגזים דוחפים את הקליע. הקליע עצמו: עופרת בתוך מעטפת נחושת.": "يحترق البارود دفعة واحدة ويتحوّل إلى غازات ساخنة، والغازات تدفع الرصاصة. الرصاصة نفسها: رصاص داخل غلاف من النحاس.", "אדי מים עוברים דרך הדופן הפנימית אל כרית האוויר.": "بخار الماء يعبر الجدار الداخلي إلى وسادة الهواء.", "אדרנלין: הלב מאיץ, אולי צפצוף באוזניים, בלבול.": "أدرينالين: القلب يتسارع، ربما طنين في الأذنين، ارتباك.", "אוויר": "هواء", "אוויר נכנס מהמאווררים, יוצא בצוואר ובכיפה": "الهواء يدخل من المراوح، ويخرج عند الرقبة والقبّة", "אוורור": "التهوية", "אוורור יומיומי": "التهوية اليومية", "אורך הפס מראה איזו שכבה עושה את רוב העבודה בכל איום. זו הערכה עיצובית, לא מדידה.": "طول الشريط يُظهر أي طبقة تقوم بمعظم العمل أمام كل خطر. هذا تقدير تصميمي، وليس قياساً.", "אחרי החזית מגיעה רוח חזקה שדוחפת את כל הגוף. את הדחיפה החליפה לא מבטלת: הגוף עלול לעוף. בנחיתה, כרית האוויר עובדת כמו כרית אוויר ברכב.": "بعد الجبهة تأتي ريح قوية تدفع الجسم كله. البدلة لا تلغي هذه الدفعة: قد يطير الجسم. عند السقوط، تعمل وسادة الهواء مثل الوسادة الهوائية في السيارة.", "אחרי הלחץ בא תת־לחץ. החוטים מחזיקים את הצורה, והחליפה לא נמשכת החוצה.": "بعد الضغط يأتي ضغط سالب. الخيوط تحافظ على الشكل، فلا تنسحب البدلة إلى الخارج.", "אחרי הלחץ, הלחץ יורד אל מתחת לרגיל ו\"מושך\" החוצה. החוטים השקופים מחזיקים את הצורה, והחליפה לא תופחת.": "بعد الضغط، ينخفض الضغط إلى ما دون الطبيعي و\"يشدّ\" إلى الخارج. الخيوط الشفافة تحافظ على الشكل، فلا تنتفخ البدلة.", "אין בה חורים. אדי מים עוברים דרכה מולקולה אחרי מולקולה, דרך החלקים ההידרופיליים של הפולימר. מים נוזליים ורוח לא עוברים.": "لا ثقوب فيه. بخار الماء يعبره جزيئاً بعد جزيء، عبر الأجزاء المحبّة للماء في البوليمر. الماء السائل والريح لا يعبران.", "איפה זה קיים היום:": "أين يوجد هذا اليوم:", "אלפי חוטים שקופים (כמו חוט דיג) מחברים את שתי הדפנות. האוויר מחולק לתאים נפרדים.": "آلاف الخيوط الشفافة (مثل خيط الصيد) تربط الجدارين. الهواء مقسّم إلى خلايا منفصلة.", "אמיתי": "حقيقي", "אנרגיה, כמו להרים 64 ק\"ג למטר": "طاقة، مثل رفع 64 كغ لارتفاع متر", "אש וחום": "النار والحرارة", "בגדים": "الملابس", "בגדים · גוף": "الملابس · الجسم", "בגדים עם מאווררים (Kuchofuku)": "ملابس بمراوح (Kuchofuku)", "בד drop-stitch": "قماش drop-stitch", "בד כפול (drop-stitch) עם חוטי ניילון שקופים, דפנות TPU": "قماش مزدوج (drop-stitch) بخيوط نايلون شفافة، وجدران من TPU", "ביולוגיה": "بيولوجيا", "בכל נקודת פגיעה חלקיקי הסיליקה נתקעים ל\"אשכולות\", ובשאר השכבה הנוזל נשאר נוזל וגמיש.": "في كل نقطة إصابة تنحشر جزيئات السيليكا في \"عناقيد\"، وفي باقي الطبقة يبقى السائل سائلاً ومرناً.", "בלוטות האדרנל משחררות אדרנלין לדם.": "الغدد الكظرية تفرز الأدرينالين في الدم.", "בליטה לתוך האוויר": "بروز نحو الهواء", "במחקר על תרחיפים צפופים מאוד יש תופעה שנקראת": "في الأبحاث على المعلّقات الكثيفة جداً توجد ظاهرة اسمها", "בסף הכוח שפוגע בגוף": "عند حدّ القوة التي تؤذي الجسم", "בעשן יש פיח וגזים רעילים, כמו פחמן חד־חמצני. רעל לא נעצר על ידי החליפה, ולכן השסתומים חשובים.": "في الدخان سُخام وغازات سامة، مثل أول أكسيد الكربون. البدلة لا توقف السمّ، ولذلك الصمامات مهمة.", "בפגיעה החלקיקים ננעלים לגוש מוצק תוך אלפיות שנייה ומפזרים את הכוח על שטח רחב, ואז חוזרים לנוזל. התאים מונעים מהנוזל לזרום למטה. הקפיצה: עוצר גם רובה, וננעל גם בלחץ איטי (ראו \"החומר החדש\").": "عند الضربة تنقفل الجزيئات في كتلة صلبة خلال أجزاء من الألف من الثانية، وتوزّع القوة على مساحة واسعة، ثم تعود سائلاً. الخلايا تمنع السائل من النزول إلى الأسفل. القفزة: يوقف حتى رصاص البندقية، وينقفل حتى تحت ضغط بطيء (انظروا \"المادة الجديدة\").", "בפיצוץ, באש או במים השסתומים נסגרים. החליפה לא מגינה מטביעה: האוויר שבפנים לא מספיק לנשימה.": "في الانفجار أو النار أو الماء تُغلق الصمامات. البدلة لا تحمي من الغرق: الهواء في الداخل لا يكفي للتنفّس.", "בפנים: שינוי לחץ קטן ואיטי": "في الداخل: تغيّر ضغط صغير وبطيء", "בתוך שכבת העצירה, החלקיקים כבר חזרו לזרום. החליפה מוכנה לפגיעה הבאה.": "داخل طبقة الإيقاف، عادت الجزيئات للسيلان. البدلة جاهزة للضربة التالية.", "גזים חמים מאוד עוטפים את החליפה לרגע קצר. החום עובר בקרינה ובמגע. שכבות האוויר עוצרות אותו, כמו חלון כפול.": "غازات ساخنة جداً تلفّ البدلة للحظة قصيرة. الحرارة تنتقل بالإشعاع وباللمس. طبقات الهواء توقفها، مثل الشبّاك المزدوج.", "גל הדף שפוגע באיברים שיש בהם אוויר: אוזניים, ריאות": "موجة عصف تضرب الأعضاء التي فيها هواء: الأذنين، الرئتين", "גל ההדף מגיע": "وصول موجة العصف", "גלשני SUP וסירות מתנפחות. כריות ETFE בבניינים.": "ألواح SUP والقوارب المنفوخة. وسائد ETFE في المباني.", "דופן פנימית": "الجدار الداخلي", "דופק": "النبض", "דקות": "دقائق", "ה-ETFE נחדר. כאן נשאר סימן קטן.": "الـETFE يُخترق. هنا تبقى علامة صغيرة.", "האדם עוד לא יודע כלום.": "الإنسان لا يعرف شيئاً بعد.", "האוויר בכרית נדחס ומתחמם מעט.": "الهواء في الوسادة ينضغط ويسخن قليلاً.", "האוויר בכרית נדחס ומתחמם קצת. החוטים השקופים מתקצרים ונמתחים בחזרה.": "الهواء في الوسادة ينضغط ويسخن قليلاً. الخيوط الشفافة تقصر ثم تشتدّ من جديد.", "האוויר דחיס, ולכן הבליטה של שכבת העצירה נכנסת לתוכו ולא לגוף. החוטים שומרים מרחק קבוע, כך שהחליפה לא תופחת ולא נצמדת. שכבות אוויר מבודדות חום, כמו בכריות ETFE. כאן עוברים גם ערוצי האוורור.": "الهواء قابل للانضغاط، ولذلك بروز طبقة الإيقاف يدخل فيه وليس في الجسم. الخيوط تحافظ على مسافة ثابتة، فلا تنتفخ البدلة ولا تلتصق. طبقات الهواء تعزل الحرارة، مثل وسائد ETFE. هنا تمرّ أيضاً قنوات التهوية.", "האוויר זורם בערוצים של הכרית ויוצא בצוואר ובכיפה, ולוקח איתו חום ולחות.": "الهواء يجري في قنوات الوسادة ويخرج عند الرقبة والقبّة، آخذاً معه الحرارة والرطوبة.", "האוזן קולטת \"בום\", אחרי שהגוף כבר נדחף.": "الأذن تلتقط \"بوم\"، بعد أن يكون الجسم قد اندفع.", "האיברים הכי רגישים להדף הם אלה שיש בהם אוויר: עור התוף באוזן והריאות. בתוך החליפה הם מקבלים רק שינוי קטן.": "أكثر الأعضاء حساسية للعصف هي التي فيها هواء: طبلة الأذن والرئتان. داخل البدلة يصلها تغيّر صغير فقط.", "הגגות של Eden Project בקורנוול ושל ה-Watercube בבייג׳ינג.": "أسقف Eden Project في كورنوول والـWatercube في بكين.", "הגוף זז בערך 5 ס\"מ בשנייה, דחיפה קטנה. אין \"עף אחורה\" כמו בסרטים.": "يتحرك الجسم نحو 5 سم في الثانية، دفعة صغيرة. لا \"يطير إلى الخلف\" كما في الأفلام.", "הגוף מחמם את האוויר שסביבו.": "الجسم يسخّن الهواء من حوله.", "הגוף שלם. שום רקמה לא נפגעה.": "الجسم سليم. لم يُصب أي نسيج.", "הגזים החמים מתפשטים בבת אחת ודוחפים את האוויר שסביבם. נוצרת חזית לחץ שנעה מהר מהקול, ואיתה עפים רסיסים.": "الغازات الساخنة تتمدّد دفعة واحدة وتدفع الهواء من حولها. تتكوّن جبهة ضغط أسرع من الصوت، ومعها تطير الشظايا.", "הגל החלש שנכנס נבלע בכרית האוויר. השסתומים של האוורור נסגרים. השינוי בלחץ שמגיע לגוף קטן ואיטי.": "الموجة الضعيفة التي دخلت تبتلعها وسادة الهواء. صمامات التهوية تُغلق. التغيّر في الضغط الذي يصل إلى الجسم صغير وبطيء.", "הדופק חוזר לאט לרגיל. שאלה לעולם: בעולם שבו כולם מוגנים, האם הגוף מפסיק להיבהל? והקליע התקוע: הוא ראיה, החליפה הופכת לעדה.": "النبض يعود ببطء إلى طبيعته. سؤال للعالم: في عالم الكل فيه محميّ، هل يتوقف الجسم عن الفزع؟ والرصاصة العالقة: هي دليل، والبدلة تصبح شاهدة.", "הדף": "العصف", "החום נעצר": "الحرارة توقّفت", "החומר החדש: נוזל נעילת־סף": "المادة الجديدة: سائل قفل العتبة", "החומר עצמו קובע מה נחשב פגיעה. חיבוק, יד של אמא, לחיצת יד, כולם מתחת לסף ועוברים. השאלה מי קבע את הסף, ואיפה, נשארת פתוחה.": "المادة نفسها تقرّر ما يُعدّ إصابة. حضن، يد أم، مصافحة: كلها تحت العتبة وتعبر. السؤال من حدّد العتبة، وأين، يبقى مفتوحاً.", "החליפה מגינה על הגוף, לא על הפחד.": "البدلة تحمي الجسم، لا الخوف.", "החלקיקים בתאים סביב הפגיעה ננעלים לגוש מוצק, והכוח מתפזר על שטח רחב.": "الجزيئات في الخلايا حول الإصابة تنقفل في كتلة صلبة، والقوة تتوزّع على مساحة واسعة.", "הכוח עבר, החלקיקים זורמים שוב, והכרית חוזרת לעובי שלה. נשאר רק הסימן בעור החיצוני.": "مرّت القوة، الجزيئات تسيل من جديد، والوسادة تعود لسُمكها. لا يبقى إلا العلامة في الجلد الخارجي.", "הלב מאיץ, הנשימה מהירה, האישונים מתרחבים, הידיים רועדות.": "القلب يتسارع، التنفّس سريع، الحدقتان تتّسعان، اليدان ترتجفان.", "הלחץ קופץ בבת אחת: החזית דקה ממיקרון. מחזיר ההדף (קשקשי הזכוכית) שונה מאוד מהאוויר, ולכן רוב הגל ניתז חזרה החוצה. רק גל חלש נכנס לכרית.": "الضغط يقفز دفعة واحدة: الجبهة أرقّ من ميكرون. عاكس العصف (حراشف الزجاج) مختلف جداً عن الهواء، ولذلك يرتدّ معظم الموجة إلى الخارج. موجة ضعيفة فقط تدخل الوسادة.", "המספרים הם לקליע 9 מ\"מ רגיל וגוף של 70 ק\"ג. הזמנים מעוגלים. בלי החליפה, כל האנרגיה הזאת הייתה נכנסת לרקמה בנקודה אחת.": "الأرقام لرصاصة 9 ملم عادية وجسم وزنه 70 كغ. الأزمنة مقرّبة. بدون البدلة، كانت كل هذه الطاقة ستدخل النسيج في نقطة واحدة.", "הנוזל חזר להיות נוזל. ה-ETFE צריך תיקון או טלאי.": "السائل عاد سائلاً. الـETFE يحتاج إلى تصليح أو رقعة.", "הנוזל ננעל": "السائل ينقفل", "הנשימה נעצרת לרגע, רפלקס.": "التنفّس يتوقف للحظة، ردّ فعل لاإرادي.", "הסצנה מתארת עקרונות, בלי סוג מטען ובלי מספרים מדויקים. הזמנים מעוגלים.": "المشهد يصف مبادئ، بلا نوع عبوة ولا أرقام دقيقة. الأزمنة مقرّبة.", "העובי בפס הוא יחסי לשכבה העבה ביותר (כרית האוויר). \"אמיתי\" קיים היום כמו שהוא. \"חצי\" קיים, והחליפה מותחת אותו. \"חדש\" הוא חומר שעוד לא קיים, אבל נשען על פיזיקה אמיתית.": "السُمك في الشريط نسبيّ لأسمك طبقة (وسادة الهواء). \"حقيقي\" موجود اليوم كما هو. \"نصف\" موجود، والبدلة تمدّه أبعد. \"جديد\" مادة غير موجودة بعد، لكنها تستند إلى فيزياء حقيقية.", "העור החיצוני + האוויר + שסתומים": "الجلد الخارجي + الهواء + الصمامات", "העור החיצוני מתחמם. שכבות האוויר מבודדות, והצד הפנימי נשאר בטמפרטורת גוף.": "الجلد الخارجي يسخن. طبقات الهواء تعزل، والجهة الداخلية تبقى بحرارة الجسم.", "העור החיצוני נחרך ומשנה צבע. הוא \"שכבה מקריבה\": אחרי פיצוץ מחליפים אותו.": "الجلد الخارجي يتفحّم ويتغيّر لونه. هو \"طبقة تُضحّى بها\": بعد الانفجار يُستبدل.", "העור מקבל כמה נקודות של לחץ קל.": "الجلد يتلقّى بضع نقاط من ضغط خفيف.", "העור מקבל לחץ נמוך מסף החבלה: כלי הדם הקטנים לא נקרעים, ולכן אין סימן כחול.": "الجلد يتلقّى ضغطاً أقلّ من حدّ الكدمة: الأوعية الدموية الصغيرة لا تتمزّق، ولذلك لا تظهر علامة زرقاء.", "העור של האדם נשאר בטמפרטורת גוף. זו מטרה עיצובית בעולם הזה.": "جلد الإنسان يبقى بحرارة الجسم. هذا هدف تصميمي في هذا العالم.", "העפה": "القذف", "הקול נע ב-343 מטר בשנייה, לאט מהקליע. ממרחק 10 מטר הוא מגיע כמה אלפיות שנייה אחרי הפגיעה. מחזיר ההדף מנמיך את הפיצוץ החזק.": "الصوت يسير 343 متراً في الثانية، أبطأ من الرصاصة. من مسافة 10 أمتار يصل بعد الإصابة ببضع ملّي ثوانٍ. عاكس العصف يخفّض صوت الانفجار القوي.", "הקליע המעוך תקוע בשכבות החיצוניות. בעור החיצוני נשאר חור קטן.": "الرصاصة المهروسة عالقة في الطبقات الخارجية. في الجلد الخارجي يبقى ثقب صغير.", "הקליע יוצא מהקנה ב-400 מטר בשנייה, מהר מהקול. הוא יגיע לפני שהאדם ישמע את הירייה.": "تخرج الرصاصة من السبطانة بسرعة 400 متر في الثانية، أسرع من الصوت. ستصل قبل أن يسمع الإنسان الطلقة.", "הקליע מתקרב": "الرصاصة تقترب", "הקשרים בין פחמן לפלואור ב-ETFE חזקים, אבל היריעה דקה מדי. הקליע מתחיל להתמעך ולהתחמם בנקודת המגע.": "الروابط بين الكربون والفلور في الـETFE قوية، لكن الغشاء رقيق جداً. تبدأ الرصاصة بالانهراس والسخونة في نقطة التلامس.", "הרבה חלקים קטנים שעפים כמו קליעים": "قطع صغيرة كثيرة تطير مثل الرصاص", "השכבה הנעולה בולטת פנימה. האנרגיה הופכת לחום בנוזל ובאוויר הנדחס. התנע עובר לגוף לאט ועל שטח רחב, בערך 300 סמ\"ר, כמו דחיפה חזקה ביד.": "الطبقة المنقفلة تبرز إلى الداخل. الطاقة تتحوّل إلى حرارة في السائل والهواء المضغوط. الزخم ينتقل إلى الجسم ببطء وعلى مساحة واسعة، نحو 300 سم²، مثل دفعة قوية باليد.", "השסתומים נסגרים": "الصمامات تُغلق", "השתקפות": "الارتداد", "זיעה עוברת את הממברנה": "العرق يعبر الغشاء", "זכוכית בעובי עשרות מיקרונים, כמו במסכים של טלפונים מתקפלים. חופפת כמו קשקשי דג, כדי להתכופף בלי להישבר.": "زجاج بسُمك عشرات الميكرونات، مثل شاشات الهواتف القابلة للطيّ. متراكب مثل حراشف السمك، لكي ينحني دون أن ينكسر.", "זכוכית דקה בטלפונים מתקפלים. פטנטים על מיגון לביש עם שכבה שמחזירה הדף.": "زجاج رقيق في الهواتف القابلة للطيّ. براءات اختراع لحماية قابلة للارتداء بطبقة تعكس العصف.", "זמן": "الزمن", "זרימה ויציאה": "الجريان والخروج", "חבלה קהה": "الرضّ (ضربة غير حادّة)", "חבלה קהה מאחורי שריון (BABT)": "الرضّ خلف الدرع (BABT)", "חדירה לעור החיצוני": "اختراق الجلد الخارجي", "חדש": "جديد", "חום הגוף עולה": "حرارة الجسم ترتفع", "חום ועשן": "الحرارة والدخان", "חומר": "المادة", "חומר נפץ מכיל בתוכו גם \"דלק\" וגם חמצן. התגובה עוברת בכל החומר תוך מיליוניות שנייה, ומוצק קטן הופך לכמות ענקית של גז חם.": "المادة المتفجّرة تحتوي في داخلها على \"وقود\" وعلى أكسجين معاً. يسري التفاعل في كل المادة خلال أجزاء من المليون من الثانية، فتتحوّل مادة صلبة صغيرة إلى كمية هائلة من الغاز الساخن.", "חוץ": "الخارج", "חוץ: חם מאוד · פנים: טמפרטורת גוף": "الخارج: حارّ جداً · الداخل: حرارة الجسم", "חזית לחץ שנעה מהר מהקול, ומאחוריה חום.": "جبهة ضغط أسرع من الصوت، ووراءها حرارة.", "חזית של \"נעילה\" מתפשטת מהנקודה החוצה. הכוח מתפזר לחרוט רחב, והקליע נעצר תוך כמה מילימטרים.": "جبهة من \"القفل\" تنتشر من النقطة إلى الخارج. القوة تتوزّع على شكل مخروط واسع، والرصاصة تتوقف خلال بضعة مليمترات.", "חזרה לנוזל": "العودة إلى سائل", "חיישני לחץ בעור שולחים אות לאורך העצב אל המוח: \"דחיפה\". רפלקס הבהלה: מצמוץ, כתפיים עולות, שרירים מתכווצים.": "مستشعرات الضغط في الجلد ترسل إشارة عبر العصب إلى الدماغ: \"دفعة\". ردّ فعل الفزع: رمش، الكتفان ترتفعان، العضلات تنقبض.", "חירום: הכול נסגר": "طوارئ: كل شيء يُغلق", "חלקיקי הסיליקה נדחפים זה לזה מהר מדי, וה-PEG שביניהם לא מספיק לזרום הצידה. החלקיקים נתקעים ב\"אשכולות\", והנוזל מתנהג כמו מוצק.": "جزيئات السيليكا تندفع نحو بعضها بسرعة كبيرة، والـPEG بينها لا يلحق أن يسيل جانباً. الجزيئات تنحشر في \"عناقيد\"، والسائل يتصرّف كجسم صلب.", "חמש שכבות, בערך 16 מ\"מ, מעל הבגדים הרגילים. בחרו מצב, הזיזו את ציר הזמן, ולחצו על שכבה כדי לראות ממה היא עשויה ואיפה החומר קיים היום.": "خمس طبقات، نحو 16 ملم، فوق الملابس العادية. اختاروا وضعاً، حرّكوا محور الزمن، واضغطوا على طبقة لتروا ممّ هي مصنوعة وأين توجد المادة اليوم.", "חמש שכבות, מבחוץ פנימה": "خمس طبقات، من الخارج إلى الداخل", "חנק": "الخنق", "חצי": "نصف", "יניקה": "الشفط", "ירי": "إطلاق نار", "ירי ודקירה": "إطلاق نار وطعن", "כדור אש, ואחריו עשן ואבק": "كرة نار، وبعدها دخان وغبار", "כימיה": "كيمياء", "כימיה:": "كيمياء:", "כל הכוח מרוכז בקצה של בערך חצי סנטימטר מרובע, ולכן הלחץ בנקודה עצום. ה-ETFE הדק נקרע.": "كل القوة مركّزة في رأس مساحته نحو نصف سنتيمتر مربع، ولذلك الضغط في النقطة هائل. الـETFE الرقيق يتمزّق.", "כל הפתחים סגורים": "كل الفتحات مغلقة", "כמה הגוף זז מהדחיפה": "كم يتحرّك الجسم من الدفعة", "כמה רסיסים פוגעים במקומות שונים, כל אחד כמו קליע קטן. בכל נקודה הנוזל ננעל לבד, והכוח מתפזר.": "عدة شظايا تصيب أماكن مختلفة، كل واحدة مثل رصاصة صغيرة. في كل نقطة ينقفل السائل وحده، والقوة تتوزّع.", "כריות ETFE ב-Eden Project": "وسائد ETFE في Eden Project", "כרית אוויר": "وسادة الهواء", "כרית אוויר + עור": "وسادة الهواء + الجلد", "כרית האוויר בנחיתה": "وسادة الهواء عند السقوط", "לא נעצר": "لا يُوقَف", "לזכוכית עכבה אקוסטית שונה מאוד מזו של האוויר, ולכן היא מחזירה את רוב גל ההדף. דיבור רגיל חלש מספיק כדי לעבור, קצת עמום.": "للزجاج ممانعة صوتية مختلفة جداً عن ممانعة الهواء، ولذلك يعكس معظم موجة العصف. الكلام العادي ضعيف بما يكفي ليعبر، مكتوماً قليلاً.", "לחץ": "الضغط", "לחצו על שכבה אחרת בחתך, או הזיזו את המחוון כדי לפרק את השכבות.": "اضغطوا على طبقة أخرى في المقطع، أو حرّكوا المؤشر لتفكيك الطبقات.", "לסצנה המלאה, עם הגוף מתחת ↓": "إلى المشهد الكامل، مع الجسم تحت البدلة ↓", "לסצנת הפיצוץ המלאה, עם הגוף מתחת ↓": "إلى مشهد الانفجار الكامل، مع الجسم تحت البدلة ↓", "מ\"ש עד שנייה": "من ملّي ثوانٍ حتى ثانية", "מאווררים בגב התחתון": "مراوح أسفل الظهر", "מבנה": "البنية", "מה זה פותח לעולם:": "ما الذي يفتحه هذا للعالم:", "מה עוצר מה": "ما الذي يوقف ماذا", "מהר מהקול (343)": "أسرع من الصوت (343)", "מוציאה זיעה אל כרית האוויר, ולא נדבקת לגוף. מתחתיה הבגדים הרגילים.": "يُخرج العرق إلى وسادة الهواء، ولا يلتصق بالجسم. تحته الملابس العادية.", "מחזיר הדף": "عاكس العصف", "מחזיר ההדף + כרית האוויר": "عاكس العصف + وسادة الهواء", "מחזיר ההדף מחזיר את רוב הגל החוצה. רק גל חלש עובר פנימה.": "عاكس العصف يردّ معظم الموجة إلى الخارج. موجة ضعيفة فقط تعبر إلى الداخل.", "מיגון לביש מפני גל הדף: שכבה מחזירה": "حماية قابلة للارتداء من موجة العصف: طبقة عاكسة", "ממברנה נושמת רציפה (פוליאוריתן הידרופילי)": "غشاء متنفّس متّصل (بولي يوريثان محبّ للماء)", "מעביר עד 95% מהאור. דק, קל וגמיש. אפשר להדפיס עליו דוגמה (פריט), וכאן קורה העיצוב האישי.": "يمرّر حتى 95% من الضوء. رقيق وخفيف ومرن. يمكن الطباعة عليه بنقش (فريت)، وهنا يحدث التصميم الشخصي.", "מעטפת אוויר: חתך בחליפה": "غلاف هوائي: مقطع في البدلة", "מעילי גשם ובגדי ספורט נושמים.": "معاطف المطر وملابس الرياضة المتنفّسة.", "מקורות": "المصادر", "משקל הקליע": "وزن الرصاصة", "נוזל מתעבה (STF) עשוי ננו־חלקיקי סיליקה בתוך פוליאתילן גליקול. כשהוא נפגע מהר, החלקיקים נדחסים ל\"אשכולות\" וננעלים, ואחרי שהכוח עובר הם חוזרים לזרום. לחץ איטי, כמו יד שחונקת, עובר דרכו. זה הגבול של החומר האמיתי.": "السائل المتصلّب (STF) مصنوع من جزيئات نانوية من السيليكا داخل البولي إيثيلين غليكول. عندما يُضرب بسرعة، تنضغط الجزيئات في \"عناقيد\" وتنقفل، وبعد مرور القوة تعود للسيلان. الضغط البطيء، مثل يد تخنق، يعبر من خلاله. هذا هو حدّ المادة الحقيقية.", "נוזל מתעבה אמיתי ננעל לפי מהירות. החליפה צריכה חומר שננעל לפי כמה חזק לוחצים, גם כשלוחצים לאט.": "السائل المتصلّب الحقيقي ينقفل حسب السرعة. البدلة تحتاج مادة تنقفل حسب قوة الضغط، حتى عندما يكون الضغط بطيئاً.", "נוזל מתעבה שקוף אופטית": "سائل متصلّب شفاف بصرياً", "נוזל מתעבה שקוף בתאים משושים, בין שני סרטי TPU": "سائل متصلّب شفاف في خلايا سداسية، بين غشاءين من TPU", "נוזל נעילת־סף": "سائل قفل العتبة", "ננו־סיליקה (SiO₂) בתוך פוליאתילן גליקול (PEG). לחלקיקים ולנוזל אותו מקדם שבירה, ולכן העין לא רואה את הגבול ביניהם, והשכבה שקופה.": "نانو سيليكا (SiO₂) داخل البولي إيثيلين غليكول (PEG). للجزيئات وللسائل معامل الانكسار نفسه، ولذلك لا ترى العين الحدّ بينهما، والطبقة شفافة.", "נעילת גזירה": "الانحشار بالقصّ", "נעילת גזירה בתרחיפי סיליקה": "الانحشار بالقصّ في معلّقات السيليكا", "סצנה: פיצוץ, מקרוב": "مشهد: انفجار، عن قرب", "סצנה: קליע פוגע, מקרוב": "مشهد: رصاصة تصيب، عن قرب", "עדיין כלום.": "لا شيء بعد.", "עדיין כלום. אותות עצביים צריכים אלפיות שנייה, והכול קורה מהר יותר.": "لا شيء بعد. الإشارات العصبية تحتاج أجزاء من الألف من الثانية، وكل شيء يحدث أسرع.", "עדיין כלום. הכול מהיר יותר מהעצבים.": "لا شيء بعد. كل شيء أسرع من الأعصاب.", "עובי": "السُمك", "עולם החליפה · עיצוב ספקולטיבי. העוביים והזמנים הם הערכות עיצוביות שנשענות על המקורות, לא מפרט הנדסי.": "عالم البدلة · تصميم سبكيولاتيفي. السُمك والأزمنة تقديرات تصميمية تستند إلى المصادر، وليست مواصفات هندسية.", "עור": "الجلد", "עור חיצוני": "الجلد الخارجي", "עיוות בגוף: 0 מ\"מ. הבליטה נבלעת באוויר.": "تشوّه في الجسم: 0 ملم. البروز يبتلعه الهواء.", "על העור: לחץ של דחיפה ביד": "على الجلد: ضغط مثل دفعة باليد", "עשן ואבק בכל מקום. השסתומים נשארים סגורים עד שהאוויר נקי, והאוויר שבפנים מספיק לזמן קצר בלבד.": "دخان وغبار في كل مكان. الصمامات تبقى مغلقة حتى ينظف الهواء، والهواء في الداخل يكفي لوقت قصير فقط.", "עשרות מ\"ש": "عشرات الملّي ثانية", "פולימר פלואורי, קרוב לטפלון: שרשרת פחמן עם אטומי פלואור. לכלוך ומים לא נדבקים אליו, והוא עמיד לשמש.": "بوليمر فلوري، قريب من التفلون: سلسلة كربون مع ذرات فلور. الأوساخ والماء لا تلتصق به، وهو مقاوم للشمس.", "פיזיקה": "فيزياء", "פיזיקה:": "فيزياء:", "פיצוץ ואש": "انفجار ونار", "פיצוץ קרוב פוגע בגוף בארבע דרכים שונות, אחת אחרי השנייה. הסצנה מואטת מאוד. מתחת לחליפה: בגדים, עור, שומן, שריר, צלע וריאה.": "الانفجار القريب يؤذي الجسم بأربع طرق مختلفة، واحدة بعد الأخرى. المشهد مُبطّأ جداً. تحت البدلة: الملابس، الجلد، الدهون، العضلة، الضلع والرئة.", "פירוק": "تفكيك", "פתחי האוורור נסגרים, כמו מגני שמיעה שחוסמים רעש חזק פתאומי.": "فتحات التهوية تُغلق، مثل واقيات السمع التي تحجب ضجّة قوية مفاجئة.", "צלע": "الضلع", "קיים היום": "موجود اليوم", "קליע של אקדח טס בערך 400 מטר בשנייה.": "رصاصة مسدّس تطير بنحو 400 متر في الثانية.", "קליע של אקדח נורה ממרחק 10 מטר. הסצנה מואטת פי מאה אלף. מתחת לחליפה: בגדים, עור, שומן, שריר וצלע. בכל רגע: מה קורה בפיזיקה, בכימיה ובגוף.": "رصاصة مسدّس تُطلق من مسافة 10 أمتار. المشهد مُبطّأ مئة ألف مرة. تحت البدلة: الملابس، الجلد، الدهون، العضلة والضلع. في كل لحظة: ماذا يحدث في الفيزياء، في الكيمياء وفي الجسم.", "קשקשים חופפים של זכוכית דקה במיוחד": "حراشف متراكبة من زجاج رقيق جداً", "רגע": "لحظة", "רגע לפני": "لحظة قبل", "רוח ההדף": "ريح العصف", "רוח ההדף דוחפת את כל הגוף": "ريح العصف تدفع الجسم كله", "ריאה": "الرئة", "רמות הגנה של שריון גוף": "مستويات الحماية لدروع الجسم", "רסיסים": "الشظايا", "רעל, טביעה": "السمّ، الغرق", "רפלקס: השרירים מתכווצים, הידיים עולות להגן על הראש. בזכות הכרית, הנפילה לא שוברת.": "ردّ فعل: العضلات تنقبض، اليدان ترتفعان لحماية الرأس. بفضل الوسادة، السقوط لا يكسر.", "שאלה לעולם: כמה זמן אפשר להישאר סגורים? ומי מחליט מתי לפתוח?": "سؤال للعالم: كم من الوقت يمكن البقاء مغلقين؟ ومن يقرّر متى نفتح؟", "שומן": "الدهون", "שכבת העצירה": "طبقة الإيقاف", "שכבת העצירה בולטת פנימה. האוויר נדחס והחוטים מתקצרים. הגוף לא זז.": "طبقة الإيقاف تبرز إلى الداخل. الهواء ينضغط والخيوط تقصر. الجسم لا يتحرك.", "שכבת עצירה": "طبقة الإيقاف", "שני מאווררים קטנים מושכים אוויר מבחוץ דרך מסנן, כמו בבגדי Kuchofuku ביפן.": "مروحتان صغيرتان تسحبان الهواء من الخارج عبر فلتر، مثل ملابس Kuchofuku في اليابان.", "שניות עד דקות": "من ثوانٍ إلى دقائق", "שריון נוזלי (STF)": "الدرع السائل (STF)", "שריון נוזלי של אוניברסיטת דלאוור וצבא ארה״ב. פטנט לנוזל מתעבה שקוף (למסכים). D3O בציוד ספורט.": "الدرع السائل من جامعة ديلاوير والجيش الأمريكي. براءة اختراع لسائل متصلّب شفاف (للشاشات). D3O في معدّات الرياضة.", "שריר": "العضلة", "תאונה ונפילה": "حادث وسقوط", "תנע, כמו שקית של קילו שנזרקת חזק": "زخم، مثل كيس وزنه كيلو يُرمى بقوة", "הקליע נמעך ←": "الرصاصة تنهرس ←", "הקליע נעצר כאן ונשאר תקוע ←": "الرصاصة تتوقف هنا وتبقى عالقة ←", "≈0.02 מ\"ש": "≈0.02 ملّي ثانية", "≈0.1–1 מ\"ש": "≈0.1–1 ملّي ثانية", "≈1 מ\"ש": "≈1 ملّي ثانية", "≈3.2 ק\"ג·מ'/ש'": "≈3.2 كغ·م/ث", "≈4 מ\"ש": "≈4 ملّي ثانية", "≈400 מ'/ש'": "≈400 م/ث", "≈5 ס\"מ/ש'": "≈5 سم/ث", "≈630 ג'אול": "≈630 جول", "▶ נגן": "▶ تشغيل", "❚❚ עצור": "❚❚ إيقاف", "חתך בחליפה": "مقطع في البدلة", "מצב": "الوضع", "חתך בחומר החליפה": "مقطع في مادة البدلة", "נגן": "تشغيل", "קליע פוגע בחליפה ובגוף שמתחתיה": "رصاصة تصيب البدلة والجسم تحتها", "נגן סצנה": "تشغيل المشهد", "פיצוץ פוגע בחליפה ובגוף שמתחתיה": "انفجار يصيب البدلة والجسم تحتها", "נגן סצנת פיצוץ": "تشغيل مشهد الانفجار"}));
+const ORIG=new WeakMap();let lang='he',busy=false;
+const ATTR=['aria-label','title'];
+function tNode(n){const p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE')return;
+ const v=n.nodeValue,k=v.trim();if(!k)return;const a=M.get(k);
+ if(a!==undefined){ORIG.set(n,v);n.nodeValue=v.replace(k,a)}}
+function tEl(e){for(const at of ATTR){const v=e.getAttribute&&e.getAttribute(at);if(v&&M.has(v)){e.dataset['o'+at.replace('-','')]=v;e.setAttribute(at,M.get(v))}}}
+function walk(root,fn,fe){if(root.nodeType===3){fn(root);return}if(root.nodeType!==1)return;fe&&fe(root);
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){n.nodeType===3?fn(n):fe&&fe(n)}}
+function toAr(){busy=true;walk(document.body,tNode,tEl);document.title=M.get(document.title.trim())||document.title;busy=false}
+function toHe(){busy=true;walk(document.body,n=>{const o=ORIG.get(n);if(o!==undefined){n.nodeValue=o;ORIG.delete(n)}},e=>{for(const at of ATTR){const k='o'+at.replace('-','');if(e.dataset&&e.dataset[k]){e.setAttribute(at,e.dataset[k]);delete e.dataset[k]}}});document.title='חתך בחליפה';busy=false}
+const mo=new MutationObserver(ms=>{if(lang!=='ar'||busy)return;busy=true;
+ for(const m of ms){if(m.type==='characterData')tNode(m.target);else if(m.type==='childList')m.addedNodes.forEach(x=>walk(x,tNode,tEl));else if(m.type==='attributes')tEl(m.target)}
+ busy=false});
+let fontOn=false;
+function font(){if(fontOn)return;fontOn=true;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;700;800&display=swap';document.head.appendChild(l)}
+function set(L){if(L===lang)return;lang=L;const X=window.I18N_EXTRA||{};for(const k in X)M.set(k,X[k]);
+ document.getElementById('lg-he').setAttribute('aria-pressed',L==='he');document.getElementById('lg-ar').setAttribute('aria-pressed',L==='ar');
+ document.documentElement.lang=L;
+ if(L==='ar'){font();toAr();mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR})}
+ else{mo.disconnect();toHe()}
+ try{localStorage.setItem('suit-lang',L)}catch(e){}}
+document.getElementById('lg-he').addEventListener('click',()=>set('he'));
+document.getElementById('lg-ar').addEventListener('click',()=>set('ar'));
+window.I={set};
+let s=null;try{s=localStorage.getItem('suit-lang')}catch(e){}
+if(s==='ar')set('ar');
+})();
+</script>
+</body>
+</html>
