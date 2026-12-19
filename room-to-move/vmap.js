@@ -175,6 +175,7 @@ function VMap(el, o){
   var self=this; o=o||{};
   this.el=el; this.kind=o.kind||'close'; this.strokes=[]; this.mode='pan'; this.onchange=o.onchange||function(){};
   this.house=null; this.exits=[]; this.tool='pan'; this.hist=[]; this.fut=[]; this.eraseWhat='stroke';
+  this.tags=[]; this.scaleTag=''; this.houseWhite=false; this.selWin=-1; this.log=o.onlog||function(){};
   this.sat=false; this.look=o.look||'auto'; this.houses=o.houses!==false; this.ready=false; this.dotList=o.dots||[];
   if(getComputedStyle(el).position==='static') el.style.position='relative';
   var mapDiv=document.createElement('div'); mapDiv.style.cssText='position:absolute;inset:0;filter:grayscale(1) contrast(1.05)'; el.appendChild(mapDiv);
@@ -212,7 +213,7 @@ function VMap(el, o){
     m.touchZoomRotate.disableRotation();
     if(self.kind==='pal') m.setMaxBounds([[33.2,28.8],[36.8,34.0]]);
     m.on('render', function(){ self.drawOverlay(); });
-    m.on('moveend', function(){ setTimeout(function(){ self.findEntrances(); self.drawOverlay(); }, 300); });
+    m.on('moveend', function(){ var c=m.getCenter(); self.log('view',[+c.lat.toFixed(5),+c.lng.toFixed(5),+m.getZoom().toFixed(1)]); setTimeout(function(){ self.findEntrances(); self.drawOverlay(); }, 300); });
     m.once('idle', function(){ self.findEntrances(); self.drawOverlay(); });
     m.on('load', function(){ self.ready=true; self.update(); self.setDots(self.dotList); if(o.fitPal) self.fitPal(); });
     self.bindDraw();
@@ -258,13 +259,13 @@ VMap.prototype.update=function(){
   this.drawOverlay();
 };
 /* history: every change can be undone and redone */
-VMap.prototype.state=function(){ return JSON.stringify({s:this.strokes, e:this.exits, h:this.house}); };
+VMap.prototype.state=function(){ return JSON.stringify({s:this.strokes, t:this.tags, e:this.exits, h:this.house}); };
 VMap.prototype.snap=function(){ this.hist.push(this.state()); if(this.hist.length>100) this.hist.shift(); this.fut=[]; };
-VMap.prototype.restore=function(j){ var o=JSON.parse(j); this.strokes=o.s; this.exits=o.e; this.house=o.h; this.update(); this.onchange(); };
-VMap.prototype.undo=function(){ if(!this.hist.length) return; this.fut.push(this.state()); this.restore(this.hist.pop()); };
-VMap.prototype.redo=function(){ if(!this.fut.length) return; this.hist.push(this.state()); this.restore(this.fut.pop()); };
+VMap.prototype.restore=function(j){ var o=JSON.parse(j); this.strokes=o.s; this.tags=o.t||[]; this.exits=o.e; this.house=o.h; this.selWin=-1; this.update(); this.onchange(); };
+VMap.prototype.undo=function(){ if(!this.hist.length) return; this.fut.push(this.state()); this.restore(this.hist.pop()); this.log('undo'); };
+VMap.prototype.redo=function(){ if(!this.fut.length) return; this.hist.push(this.state()); this.restore(this.fut.pop()); this.log('redo'); };
 VMap.prototype.resetHistory=function(){ this.hist=[]; this.fut=[]; this.onchange(); };
-VMap.prototype.clear=function(){ if(!this.strokes.length) return; this.snap(); this.strokes=[]; this.update(); this.onchange(); };
+VMap.prototype.clear=function(){ if(!this.strokes.length) return; this.snap(); this.strokes=[]; this.tags=[]; this.update(); this.onchange(); this.log('clear'); };
 /* show the house as big as the screen allows */
 VMap.prototype.fitHouse=function(){
   var H=this.house; if(!H||!this.map) return;
@@ -323,10 +324,10 @@ VMap.prototype.bindDraw=function(){
   function distSeg(p,a,b){ var dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy, t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0; return Math.hypot(p[0]-a[0]-t*dx, p[1]-a[1]-t*dy); }
   function eraseAt(p){
     var H=self.house, w=self.eraseWhat, i;
-    if(w==='stroke'){ for(i=self.strokes.length-1;i>=0;i--){ var S=self.strokes[i].map(scr); for(var j=1;j<S.length;j++){ if(distSeg(p,S[j-1],S[j])<16){ self.snap(); self.strokes.splice(i,1); self.update(); self.onchange(); return; } } } }
-    if(w==='win'&&H){ for(i=0;i<H.wins.length;i++){ var s=scr(H.wins[i]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<20){ self.snap(); H.wins.splice(i,1); self.drawOverlay(); self.onchange(); return; } } }
-    if(w==='exit'){ for(i=0;i<self.exits.length;i++){ var x=scr(self.exits[i]); if(Math.hypot(x[0]-p[0],x[1]-p[1])<20){ self.snap(); self.exits.splice(i,1); self.drawOverlay(); self.onchange(); return; } } }
-    if(w==='corner'&&H&&H.poly.length>3){ var P=H.poly.map(scr); for(i=0;i<P.length;i++){ if(Math.hypot(P[i][0]-p[0],P[i][1]-p[1])<20){ self.snap(); H.poly.splice(i,1); H.wins=[]; self.drawOverlay(); self.onchange(); return; } } }
+    if(w==='stroke'){ for(i=self.strokes.length-1;i>=0;i--){ var S=self.strokes[i].map(scr); for(var j=1;j<S.length;j++){ if(distSeg(p,S[j-1],S[j])<16){ self.snap(); self.strokes.splice(i,1); self.tags.splice(i,1); self.update(); self.onchange(); self.log('erase',['line',i]); return; } } } }
+    if(w==='win'&&H){ for(i=0;i<H.wins.length;i++){ var s=scr(H.wins[i]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<20){ self.snap(); H.wins.splice(i,1); self.selWin=-1; self.drawOverlay(); self.onchange(); self.log('erase',['win',i]); return; } } }
+    if(w==='exit'){ for(i=0;i<self.exits.length;i++){ var x=scr(self.exits[i]); if(Math.hypot(x[0]-p[0],x[1]-p[1])<20){ self.snap(); self.exits.splice(i,1); self.drawOverlay(); self.onchange(); self.log('erase',['exit',i]); return; } } }
+    if(w==='corner'&&H&&H.poly.length>3){ var P=H.poly.map(scr); for(i=0;i<P.length;i++){ if(Math.hypot(P[i][0]-p[0],P[i][1]-p[1])<20){ self.snap(); H.poly.splice(i,1); H.wins=[]; self.drawOverlay(); self.onchange(); self.log('erase',['corner',i]); return; } } }
   }
   function scr(ll){ var p=self.map.project([ll[1],ll[0]]); return [p.x,p.y]; }
   function toLL(p){ var ll=self.map.unproject(p); return [ll.lat, ll.lng]; }
@@ -347,24 +348,26 @@ VMap.prototype.bindDraw=function(){
     }
     if((t==='door'||t==='win')&&H){
       var P2=H.poly.map(scr);
-      if(t==='win'){ for(var k=0;k<H.wins.length;k++){ var w=scr(H.wins[k]); if(Math.hypot(w[0]-p[0],w[1]-p[1])<18){
+      if(t==='win'&&self.selWin>=0&&H.wins[self.selWin]){ var ends=self.winEnds(self.selWin); for(var e2=0;e2<2;e2++){ if(Math.hypot(ends[e2][0]-p[0],ends[e2][1]-p[1])<16){ self.snap(); drag={resize:self.selWin}; return; } } }
+      if(t==='win'){ for(var k=0;k<H.wins.length;k++){ var w=scr(H.wins[k]), half=Math.max(10,self.winPx(H.wins[k])/2); if(Math.hypot(w[0]-p[0],w[1]-p[1])<half+6){
         var now2=Date.now();
         if(now2-lastTap<350 && lastWin===k){ H.wins.splice(k,1); lastTap=0; lastWin=-1; self.drawOverlay(); self.onchange(); return; }
-        lastTap=now2; lastWin=k; self.snap(); drag={win:k}; return; } } }
+        lastTap=now2; lastWin=k; self.selWin=k; self.snap(); drag={win:k}; self.drawOverlay(); return; } } }
       var n=nearestOnPoly(P2,p); if(!n||n.d>40) return;
       var ll=toLL([n.x,n.y]); ll.push(n.i);
-      self.snap(); if(t==='door') H.door=ll; else { H.wins.push(ll); drag={win:H.wins.length-1}; lastWin=-1; }
+      self.snap(); if(t==='door') H.door=ll; else { ll.push(1.4); H.wins.push(ll); drag={win:H.wins.length-1}; self.selWin=H.wins.length-1; lastWin=-1; self.log('win+',ll.slice(0,2)); }
       self.drawOverlay(); self.onchange(); return;
     }
     if(t==='exit'){
       for(var q=0;q<self.exits.length;q++){ var s=scr(self.exits[q]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<18){ return; } }
-      self.snap(); self.exits.push(toLL(p)); self.drawOverlay(); self.onchange(); return;
+      self.snap(); self.exits.push(toLL(p)); self.drawOverlay(); self.onchange(); self.log('exit+',toLL(p)); return;
     }
   });
   ov.addEventListener('pointermove', function(e){
     var p=pos(e); if(ptrs[e.pointerId]) ptrs[e.pointerId]=p;
     if(pinch){ movePinch(); return; }
-    if(drag&&self.house&&drag.win!=null){ var P3=self.house.poly.map(scr), n3=nearestOnPoly(P3,p); if(n3&&n3.d<90){ var l3=toLL([n3.x,n3.y]); l3.push(n3.i); self.house.wins[drag.win]=l3; self.drawOverlay(); } return; }
+    if(drag&&self.house&&drag.resize!=null){ var W0=self.house.wins[drag.resize], c0=scr(W0), half=Math.hypot(p[0]-c0[0],p[1]-c0[1]); W0[3]=Math.max(.5,Math.min(5, 2*half*self.metersPerPixel())); drag.moved=1; self.drawOverlay(); return; }
+    if(drag&&self.house&&drag.win!=null){ var P3=self.house.poly.map(scr), n3=nearestOnPoly(P3,p); if(n3&&n3.d<90){ var l3=toLL([n3.x,n3.y]); l3.push(n3.i); l3.push(self.house.wins[drag.win][3]||1.4); self.house.wins[drag.win]=l3; drag.moved=1; self.drawOverlay(); } return; }
     if(drag&&self.house){ self.house.poly[drag.i]=toLL(p); self.drawOverlay(); return; }
     if(!cur) return; var l=cur[cur.length-1];
     if(Math.hypot(p[0]-l[0],p[1]-l[1])>2){ cur.push(p); self.drawOverlay(); }
@@ -372,10 +375,11 @@ VMap.prototype.bindDraw=function(){
   function end(e){
     delete ptrs[e.pointerId];
     if(pinch){ if(Object.keys(ptrs).length<2) pinch=null; return; }
-    if(drag&&drag.win!=null){ drag=null; self.onchange(); self.drawOverlay(); return; }
-    if(drag){ drag=null; if(self.house){ self.house.wins=[]; self.house.door=self.house.door&&null; } self.onchange(); self.drawOverlay(); return; }
+    if(drag&&drag.resize!=null){ var Wr=self.house.wins[drag.resize]; self.log('win-size',[drag.resize,+(Wr[3]||1.4).toFixed(2)]); drag=null; self.onchange(); self.drawOverlay(); return; }
+    if(drag&&drag.win!=null){ if(drag.moved){ var Wm=self.house.wins[drag.win]; self.log('win-move',[drag.win,Wm[0],Wm[1]]); } drag=null; self.onchange(); self.drawOverlay(); return; }
+    if(drag){ drag=null; if(self.house){ self.house.wins=[]; self.house.door=self.house.door&&null; self.log('shape',self.house.poly.length); } self.onchange(); self.drawOverlay(); return; }
     if(!cur) return;
-    if(cur.length>1){ self.snap(); self.strokes.push(simplify(cur, 16).map(toLL)); self.onchange(); }
+    if(cur.length>1){ self.snap(); var sl=simplify(cur, 16).map(toLL); self.strokes.push(sl); self.tags.push(self.scaleTag); self.onchange(); self.log('line',[self.scaleTag,sl.length]); }
     cur=null; self.cur=null; self.drawOverlay();
   }
   ['pointerup','pointercancel'].forEach(function(n){ ov.addEventListener(n, end); });
@@ -419,10 +423,12 @@ VMap.prototype.drawOverlay=function(){
   if(H&&H.poly.length>2){
     var P=H.poly.map(scr);
     c.beginPath(); P.forEach(function(p,i){ i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }); c.closePath();
-    c.fillStyle='rgba(242,240,235,.14)'; c.fill(); c.lineWidth=5; c.strokeStyle='rgba(11,11,11,.8)'; c.stroke(); c.lineWidth=2.2; c.strokeStyle=C.line; c.stroke();
+    c.fillStyle=this.houseWhite?'rgba(242,240,235,.92)':'rgba(242,240,235,.14)'; c.fill(); c.lineWidth=5; c.strokeStyle='rgba(11,11,11,.8)'; c.stroke(); c.lineWidth=2.2; c.strokeStyle=C.line; c.stroke();
     function onWall(pt, len, draw){ var i=pt[2]||0, a=P[i], b=P[(i+1)%P.length], s=scr(pt), ang=Math.atan2(b[1]-a[1], b[0]-a[0]);
       c.save(); c.translate(s[0],s[1]); c.rotate(ang); draw(len); c.restore(); }
-    H.wins.forEach(function(w){ onWall(w, 18, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-4,L,8); c.strokeStyle=C.line; c.lineWidth=1.4; c.strokeRect(-L/2,-4,L,8); c.beginPath(); c.moveTo(-L/2,0); c.lineTo(L/2,0); c.stroke(); }); });
+    var self4=this;
+    H.wins.forEach(function(w,k){ var L=self4.winPx(w), th=Math.max(3,Math.min(9,L*.28)); onWall(w, L, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-th/2,L,th); c.strokeStyle=C.line; c.lineWidth=1.4; c.strokeRect(-L/2,-th/2,L,th); c.beginPath(); c.moveTo(-L/2,0); c.lineTo(L/2,0); c.stroke();
+      if(self4.tool==='win'&&k===self4.selWin){ [-L/2,L/2].forEach(function(x){ c.beginPath(); c.arc(x,0,6.5,0,7); c.fillStyle=C.red; c.fill(); c.strokeStyle=C.bg; c.lineWidth=2; c.stroke(); }); } }); });
     if(H.door) onWall(H.door, 16, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-5,L,10); c.strokeStyle=C.line; c.lineWidth=1.6; c.beginPath(); c.moveTo(-L/2,0); c.lineTo(-L/2,-L); c.stroke(); c.beginPath(); c.arc(-L/2,0,L,-Math.PI/2,0); c.stroke(); });
     if(this.tool==='shape'||(this.tool==='erase'&&this.eraseWhat==='corner')){
       P.forEach(function(p,i){ var q=P[(i+1)%P.length]; c.beginPath(); c.arc((p[0]+q[0])/2,(p[1]+q[1])/2,4.5,0,7); c.fillStyle=C.bg; c.fill(); c.strokeStyle=C.line; c.lineWidth=1.2; c.stroke(); });
@@ -445,6 +451,9 @@ VMap.prototype.drawOverlay=function(){
     this.cur.forEach(function(p,i){ i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }); c.stroke();
   }
 };
+VMap.prototype.winPx=function(w){ return Math.max(2,(w[3]||1.4)/this.metersPerPixel()); };
+VMap.prototype.winEnds=function(k){ var H=this.house, w=H.wins[k], m=this.map, P=H.poly.map(function(q){ var p=m.project([q[1],q[0]]); return [p.x,p.y]; }), i=w[2]||0, a=P[i], b=P[(i+1)%P.length], s=m.project([w[1],w[0]]), ang=Math.atan2(b[1]-a[1],b[0]-a[0]), h=this.winPx(w)/2;
+  return [[s.x-Math.cos(ang)*h, s.y-Math.sin(ang)*h],[s.x+Math.cos(ang)*h, s.y+Math.sin(ang)*h]]; };
 VMap.prototype.findEntrances=function(){
   var m=this.map, z=m.getZoom(); if(!this.ready||z<11.5){ this.entr=null; return; }
   var bnd=[], roads=[], places=[];

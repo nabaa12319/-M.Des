@@ -72,6 +72,7 @@ td.ar{direction:rtl;text-align:right;white-space:normal;min-width:160px}
   <span class="lab">View</span>
   <button data-v="pal" class="on">Palestine</button>
   <button data-v="center">Centered</button>
+  <button data-v="rep">Repeated</button>
   <button data-v="places">Places</button>
   <button data-v="data">Data</button>
   <span class="lab">Who</span>
@@ -94,6 +95,14 @@ td.ar{direction:rtl;text-align:right;white-space:normal;min-width:160px}
   </div>
 </section>
 
+<section class="view" id="v-rep">
+  <div class="mapwrap"><canvas id="cvRep"></canvas>
+    <div class="zoom" data-b="rep"><button data-z="in">+</button><button data-z="out">−</button></div>
+    <p class="note">Repeated areas: squares of about 200 × 200 m where red lines from two or more different people pass. Darker = more people. All lines count: near the house, neighbourhood, town and Palestine.</p>
+  </div>
+  <div class="tablewrap"><table id="repTable"></table></div>
+</section>
+
 <section class="view" id="v-places">
   <div class="bar" style="border-top:none">
     <button id="selmode">Select</button>
@@ -105,7 +114,7 @@ td.ar{direction:rtl;text-align:right;white-space:normal;min-width:160px}
 
 <section class="view" id="v-data">
   <div class="stats" id="stats"></div>
-  <div class="bar" style="border-top:none"><button class="main" id="csv">Download CSV (Excel)</button></div>
+  <div class="bar" style="border-top:none"><button class="main" id="csv">Download CSV (Excel)</button><button id="csvLog">Download every action (CSV)</button></div>
   <div class="tablewrap"><table id="table"></table></div>
 </section>
 </div>
@@ -116,7 +125,7 @@ td.ar{direction:rtl;text-align:right;white-space:normal;min-width:160px}
 (function(){
 var $=function(id){ return document.getElementById(id); };
 var KEY=sessionStorage.getItem('rtm.key')||new URLSearchParams(location.search).get('key')||'';
-var rows=[], gf='all', view='pal', bPal=null, bCen=null, selecting=false, selected={};
+var rows=[], gf='all', view='pal', bPal=null, bCen=null, bRep=null, selecting=false, selected={};
 
 function start(){
   if(RTM.local()){ $('gate').style.display='none'; $('app').style.display='block'; load(); return; }
@@ -150,7 +159,19 @@ function metrics(d){
     maxDist:dists.length?Math.max.apply(null,dists):0,
     palN:p.length, palLen:+(p.reduce(function(a,s){ return a+RTM.lineLen(s); },0)/1000).toFixed(1)
   };
+  /* lines by scale (v3), inside / outside the house (approximate, by length) */
+  var tags=d.closeTags||[], by={house:0, hood:0, town:0};
+  c.forEach(function(s,i){ var t=tags[i]; if(by[t]!=null) by[t]++; });
+  d.m.byScale=by;
+  var poly=d.house&&d.house.poly, inL=0, allL=0;
+  if(poly&&poly.length>2) c.forEach(function(s){ for(var i=1;i<s.length;i++){ var L=RTM.distM(s[i-1],s[i]), n=Math.max(1,Math.min(60,Math.round(L))); for(var k=0;k<n;k++){ var f=(k+.5)/n, pt=[s[i-1][0]+(s[i][0]-s[i-1][0])*f, s[i-1][1]+(s[i][1]-s[i-1][1])*f]; allL+=L/n; if(inPoly(pt,poly)) inL+=L/n; } } });
+  d.m.inPct=allL?Math.round(100*inL/allL):''; d.m.outPct=allL?100-d.m.inPct:'';
+  var lg=d.log||[], cnt=function(re){ return lg.filter(function(x){ return re.test(x[1]); }).length; };
+  d.m.actions=lg.length; d.m.undo=cnt(/undo$/); d.m.redo=cnt(/redo$/); d.m.erase=cnt(/erase$/);
+  d.m.wins=d.house?(d.house.wins||[]).length:0; d.m.exits=(d.exits||[]).length;
 }
+function inPoly(p, poly){ var x=p[1], y=p[0], c=false; for(var i=0,j=poly.length-1;i<poly.length;j=i++){ var xi=poly[i][1], yi=poly[i][0], xj=poly[j][1], yj=poly[j][0];
+  if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
 function filtered(){ return rows.filter(function(d){ return gf==='all'||d.g===gf; }); }
 
 /* controls */
@@ -163,7 +184,7 @@ document.querySelectorAll('[data-g]').forEach(function(b){ b.onclick=function(){
   gf=b.dataset.g; document.querySelectorAll('[data-g]').forEach(function(x){ x.classList.toggle('on', x===b); }); render();
 }; });
 document.querySelectorAll('.zoom').forEach(function(z){ z.onclick=function(e){
-  var bt=e.target.closest('button'); if(!bt) return; var b=z.dataset.b==='pal'?bPal:bCen; if(b) b.zoom(bt.dataset.z==='in'?1/1.4:1.4);
+  var bt=e.target.closest('button'); if(!bt) return; var b=z.dataset.b==='pal'?bPal:(z.dataset.b==='rep'?bRep:bCen); if(b) b.zoom(bt.dataset.z==='in'?1/1.4:1.4);
 }; });
 
 function render(){
@@ -172,6 +193,7 @@ function render(){
   if(view==='pal') drawPal(f);
   if(view==='center') drawCenter(f);
   if(view==='places') drawPlaces(f);
+  if(view==='rep') drawRep(f);
   if(view==='data') drawData(f);
 }
 
@@ -266,6 +288,11 @@ $('delbtn').onclick=function(){
 var COLS=[['Date',function(d){ return new Date(d.ts).toISOString().slice(0,16).replace('T',' '); }],['ID',function(d){ return d.id; }],
   ['Gender',function(d){ return d.g==='f'?'Female':'Male'; }],['Place (typed)',function(d){ return d.place.q; }],['Place (map)',function(d){ return d.place.short; }],
   ['Lat',function(d){ return d.place.lat; }],['Lon',function(d){ return d.place.lon; }],
+  ['Start (their time)',function(d){ return d.start||''; }],['Hour',function(d){ return d.hour!=null?d.hour:''; }],['Minutes',function(d){ return d.dur?+(d.dur/60).toFixed(1):''; }],
+  ['Town drawn',function(d){ return d.town?d.town.short:''; }],['Windows',function(d){ return d.m.wins; }],['Exits',function(d){ return d.m.exits; }],
+  ['Lines near house',function(d){ return d.m.byScale.house; }],['Lines in neighbourhood',function(d){ return d.m.byScale.hood; }],['Lines in town',function(d){ return d.m.byScale.town; }],
+  ['Inside house % (approx.)',function(d){ return d.m.inPct; }],['Outside house % (approx.)',function(d){ return d.m.outPct; }],
+  ['Actions',function(d){ return d.m.actions; }],['Undo',function(d){ return d.m.undo; }],['Redo',function(d){ return d.m.redo; }],['Erase',function(d){ return d.m.erase; }],
   ['No borders (close)',function(d){ return d.noneClose?'yes':''; }],['Close lines',function(d){ return d.m.closeN; }],['Close length (m)',function(d){ return d.m.closeLen; }],
   ['Nearest line (m)',function(d){ return d.m.nearest; }],['Mean distance (m)',function(d){ return d.m.meanDist; }],
   ['No borders (Palestine)',function(d){ return d.nonePal?'yes':''; }],['Palestine lines',function(d){ return d.m.palN; }],['Palestine length (km)',function(d){ return d.m.palLen; }]];
@@ -281,6 +308,30 @@ function drawData(f){
   var hr=document.createElement('tr'); COLS.forEach(function(c){ var th=document.createElement('th'); th.textContent=c[0]; hr.appendChild(th); }); t.appendChild(hr);
   f.forEach(function(d){ var tr=document.createElement('tr'); COLS.forEach(function(c,i){ var td=document.createElement('td'); if(i===3||i===4) td.className='ar'; td.textContent=c[1](d); tr.appendChild(td); }); t.appendChild(tr); });
 }
+var CELL=0.002;
+function cellsOf(d){ var set={}; (d.close||[]).concat(d.pal||[]).forEach(function(s){ for(var i=1;i<s.length;i++){ var a=s[i-1], b=s[i], n=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))/(CELL/3)));
+  for(var k=0;k<=n;k++){ var la=a[0]+(b[0]-a[0])*k/n, lo=a[1]+(b[1]-a[1])*k/n; set[Math.floor(la/CELL)+'_'+Math.floor(lo/CELL)]=1; } } }); return Object.keys(set); }
+function drawRep(f){
+  var cnt={}, who={};
+  f.forEach(function(d){ cellsOf(d).forEach(function(k){ cnt[k]=(cnt[k]||0)+1; (who[k]=who[k]||{})[d.place.short||'']=1; }); });
+  var rep=Object.keys(cnt).filter(function(k){ return cnt[k]>1; }).sort(function(a,b){ return cnt[b]-cnt[a]; });
+  if(!bRep){ bRep=new RTM.Board($('cvRep'), {lat:RTM.PAL_CENTER[0], lon:RTM.PAL_CENTER[1], editable:false, pannable:true, minMpp:.3, maxMpp:2000}); bRep.mode='pan'; bRep.resize(); bRep.fitBounds(29.45,34.2,33.35,35.7); }
+  var pb=RTM.paintPalestine({dots:f.map(function(d){ return [d.place.lat,d.place.lon]; })});
+  bRep.base=function(c,b){ pb(c,b); rep.forEach(function(k){ var p=k.split('_'), la=+p[0]*CELL, lo=+p[1]*CELL, a=b.toScreen(la+CELL,lo), z=b.toScreen(la,lo+CELL);
+    var w=Math.max(3,z[0]-a[0]), hh=Math.max(3,z[1]-a[1]); c.fillStyle='rgba(215,38,30,'+Math.min(.95,.25+.18*cnt[k])+')'; c.fillRect(a[0],a[1],w,hh); }); };
+  bRep.strokes=[]; bRep.render();
+  var t=$('repTable'); t.innerHTML='<tr><th>People</th><th>Lat</th><th>Lon</th><th>Their places</th></tr>';
+  rep.slice(0,30).forEach(function(k){ var p=k.split('_'), tr=document.createElement('tr');
+    [cnt[k], ((+p[0]+.5)*CELL).toFixed(4), ((+p[1]+.5)*CELL).toFixed(4), Object.keys(who[k]).join(' · ')].forEach(function(v,i){ var td=document.createElement('td'); if(i===3) td.className='ar'; td.textContent=v; tr.appendChild(td); }); t.appendChild(tr); });
+  if(!rep.length) t.innerHTML+='<tr><td colspan="4">No repeated areas yet: they appear when two or more people draw in the same place.</td></tr>';
+}
+$('csvLog').onclick=function(){
+  var q=function(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
+  var lines=['ID,Gender,Start,Seconds from start,Action,Data'];
+  filtered().forEach(function(d){ (d.log||[]).forEach(function(x){ lines.push([d.id, d.g==='f'?'Female':'Male', d.start||'', (x[0]/1000).toFixed(1), x[1], JSON.stringify(x[2])].map(q).join(',')); }); });
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='room-to-move-actions-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+};
 $('csv').onclick=function(){
   var f=filtered(), q=function(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
   var lines=[COLS.map(function(c){ return q(c[0]); }).join(',')].concat(f.map(function(d){ return COLS.map(function(c){ return q(c[1](d)); }).join(','); }));
