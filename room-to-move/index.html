@@ -169,6 +169,7 @@ input::placeholder{color:var(--dim)}
     <div id="cv1" class="mapbox"></div>
     <div class="cross"></div>
     <div class="bgsw" id="bgsw"><button data-bg="draw" class="on">رسم</button><button data-bg="sat">جوية</button></div>
+    <button class="housebtn hide" id="houses1">أضف البيوت</button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
   </div>
@@ -246,7 +247,7 @@ var SENT='rtm.sent.v1';
 /* Test mode: true lets the same phone send again and again. Set to false before sharing publicly. */
 var ALLOW_REPEAT=true;
 var $=function(id){ return document.getElementById(id); };
-var state={g:null, place:null, none1:false, none2:false, bg:'draw', bg2:'draw', houses2:false};
+var state={g:null, place:null, none1:false, none2:false, bg:'draw', bg2:'draw', houses1:false, houses2:false};
 var b1=null, b2=null;
 
 function show(n){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); }); $('s'+n).classList.add('on'); window.scrollTo(0,0); if(n===2&&b1) b1.resize(); if(n===3&&b2) b2.resize(); }
@@ -256,12 +257,12 @@ if(!ALLOW_REPEAT && localStorage.getItem(SENT)){ $('thanksTitle').textContent='�
 /* 0 */
 $('gender').addEventListener('click', function(e){
   var b=e.target.closest('button'); if(!b) return;
-  state.g=b.dataset.g; this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('sel', x===b); });
+  state.g=b.dataset.g; lg('gender',state.g); this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('sel', x===b); });
   $('start').disabled=false;
 });
 if(!ALLOW_REPEAT) $('againWrap').style.display='none';
 $('again').onclick=function(){ location.reload(); };
-$('start').onclick=function(){ show(1); setTimeout(function(){ $('q').focus(); }, 50); };
+$('start').onclick=function(){ T0=Date.now(); LOG=[]; lg('gender',state.g); show(1); setTimeout(function(){ $('q').focus(); }, 50); };
 
 /* 1 */
 function find(){
@@ -283,15 +284,20 @@ function find(){
 $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
 
-var PH=['locate','shape','win','exit','fear'], phase='locate';
-var STAGE={locate:1, shape:1, win:1, exit:2, fear:2};
-var STAGE_NAME={1:'المرحلة الأولى من ثلاث: البيت', 2:'المرحلة الثانية من ثلاث: الحارة'};
+var PH=['locate','shape','win','exit','fearHouse','fearHood','fearTown'], phase='locate';
+var STAGE={locate:1, shape:1, win:1, exit:2, fearHouse:2, fearHood:2, fearTown:2};
+var STAGE_NAME={1:'المرحلة الأولى من ثلاث: البيت', 2:'المرحلة الثانية من ثلاث: حول البيت'};
+/* everything people do is logged: [ms since start, action, data] */
+var T0=Date.now(), LOG=[];
+function lg(a,d){ if(LOG.length<900) LOG.push([Date.now()-T0, a, d===undefined?0:d]); }
 var PHASE={
   locate:{t:'أين بيتك؟', pts:['حرّك الخريطة بإصبع','إصبعان: كبّر وصغّر','ضع بيتك تحت العلامة الحمراء'], tool:'pan', next:'هنا بيتي'},
   shape:{t:'شكل البيت', pts:['اسحب نقطة: غيّر الشكل','نقطة صغيرة: زاوية جديدة','امحُ: احذف زاوية'], tool:'shape', erase:'corner', edit:'عدّل', next:'التالي'},
-  win:{t:'الشبابيك', pts:['اضغط على الحائط: شباك','اسحبه يمينًا ويسارًا','امحُ: احذف شباكًا'], tool:'win', erase:'win', edit:'ضع', next:'انتهيت من البيت'},
+  win:{t:'الشبابيك', pts:['اضغط على الحائط: شباك','اسحبه يمينًا ويسارًا','اسحب الطرفين الأحمرين: أكبر أو أصغر'], tool:'win', erase:'win', edit:'ضع', next:'انتهيت من البيت'},
   exit:{t:'مخارج الحارة', pts:['اضغط: مخرج من الحارة','أكثر من مخرج؟ اضغط مرة أخرى','امحُ: احذف مخرجًا'], tool:'exit', erase:'exit', edit:'ضع', next:'التالي'},
-  fear:{t:'أين تتوقّف؟', pts:['ارسم بالأحمر: أين تتوقّف','وأين لا تمشي','امحُ: احذف خطًا'], tool:'draw', erase:'stroke', edit:'ارسم', next:'انتهيت من الحارة'}
+  fearHouse:{t:'قرب البيت', pts:['ارسم بالأحمر: أين تتوقّف','وأين لا تمشي','لا يوجد؟ اضغط التالي'], tool:'draw', erase:'stroke', edit:'ارسم', next:'التالي', tag:'house'},
+  fearHood:{t:'في الحارة', pts:['ارسم بالأحمر: أين تتوقّف','وأين لا تمشي','لا يوجد؟ اضغط التالي'], tool:'draw', erase:'stroke', edit:'ارسم', next:'التالي', tag:'hood'},
+  fearTown:{t:'في البلد', pts:['ارسم بالأحمر: أين لا تذهب','بلد آخر؟ ابحث عنه','لا يوجد؟ اضغط التالي'], tool:'draw', erase:'stroke', edit:'ارسم', next:'انتهيت من البلد', tag:'town'}
 };
 var PAL_PTS=['ارسم بالأحمر: أين لا تذهب','إصبعان: كبّر وحرّك','امحُ: احذف خطًا'];
 /* small looping demos: how to use each step */
@@ -303,14 +309,14 @@ var DEMO={
   exit:'<svg viewBox="0 0 120 90"><path d="M0 50H120M70 0V90" stroke="#F2F0EB" stroke-width="6" opacity=".35"/><g transform="translate(98,50)"><circle r="9" fill="#0B0B0B" stroke="#F2F0EB" stroke-width="1.4"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.35;.9;1" dur="2.6s" repeatCount="indefinite"/></circle><path d="M-4 3L0-4L4 3M0-4V5" stroke="#F2F0EB" stroke-width="1.3" fill="none"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.35;.9;1" dur="2.6s" repeatCount="indefinite"/></path><g><animateTransform attributeName="transform" type="scale" values="1;1;.7;1;1" keyTimes="0;.25;.3;.4;1" dur="2.6s" repeatCount="indefinite"/>'+F+'</g></g></svg>',
   fear:'<svg viewBox="0 0 120 90"><rect x="46" y="34" width="22" height="18" fill="rgba(242,240,235,.14)" stroke="#F2F0EB" stroke-width="1.4"/><path id="fp" d="M16 72L50 66L84 70L104 30" fill="none" stroke="#D7261E" stroke-width="3" stroke-linecap="round" stroke-dasharray="130" stroke-dashoffset="130"><animate attributeName="stroke-dashoffset" values="130;0;0" keyTimes="0;.6;1" dur="3s" repeatCount="indefinite"/></path><g>'+F+'<animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.6;1" calcMode="linear" path="M16 72L50 66L84 70L104 30"/></g></svg>'
 };
-DEMO.pal=DEMO.fear;
+DEMO.pal=DEMO.fear; DEMO.fearHouse=DEMO.fear; DEMO.fearHood=DEMO.fear; DEMO.fearTown=DEMO.fear;
 function hint(ul, demo, pts, svg){ $(ul).innerHTML=''; pts.forEach(function(t){ var li=document.createElement('li'); li.textContent=t; $(ul).appendChild(li); }); $(demo).innerHTML=svg; }
 var INTRO={
-  2:{step:'المرحلة الثانية من ثلاث', t:'حارتك', p:'انتهيت من البيت. الآن نبتعد قليلًا إلى الحارة: من أين تخرج منها، وأين تتوقّف ولا تمشي.'},
-  3:{step:'المرحلة الثالثة من ثلاث', t:'فلسطين', p:'انتهيت من الحارة. الآن الخريطة كلها: ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.'}
+  2:{step:'المرحلة الثانية من ثلاث', t:'حول البيت', p:'انتهيت من البيت. الآن نبتعد خطوة خطوة: المخارج، ثم قرب البيت، ثم الحارة، ثم البلد.'},
+  3:{step:'المرحلة الثالثة من ثلاث', t:'فلسطين', p:'انتهيت من البلد. الآن البلاد كلها: ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.'}
 };
 var introNext=null, introPrev=null;
-function intro(n, go, back){ var I=INTRO[n]; $('introStep').textContent=I.step; $('introTitle').textContent=I.t; $('introText').textContent=I.p; introNext=go; introPrev=back; show(5); }
+function intro(n, go, back){ lg('intro',n); var I=INTRO[n]; $('introStep').textContent=I.step; $('introTitle').textContent=I.t; $('introText').textContent=I.p; introNext=go; introPrev=back; show(5); }
 $('introGo').onclick=function(){ if(introNext) introNext(); };
 $('introBack').onclick=function(){ if(introPrev) introPrev(); };
 /* house close-up: only this house and the street, no other houses */
@@ -321,7 +327,7 @@ function choose(r, typed, src){
   show(2);
   if(!b1){
     status('جارٍ تحميل الخريطة…');
-    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:18, onchange:upd1});
+    b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:18, onchange:upd1, onlog:function(a,d){ lg(a,d); }});
     b1.whenReady.then(function(m){
       m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setLook(state.bg); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
       m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
@@ -329,17 +335,31 @@ function choose(r, typed, src){
   } else { b1.strokes=[]; b1.house=null; b1.exits=[]; houses(true); b1.flyTo(r.lat, r.lon, 18); }
   setPhase('locate');
 }
+/* what the map shows in each step */
+function applyView(p){
+  if(!b1||!b1.map) return; var C=[state.place.lon,state.place.lat];
+  b1.houseWhite=STAGE[p]===2; b1.scaleTag=PHASE[p].tag||'';
+  $('houses1').classList.toggle('hide', p!=='fearTown');
+  if(p==='shape'||p==='win'){ houses(false); b1.fitHouse(); }
+  else if(p==='exit'||p==='fearHood'){ houses(true); b1.map.jumpTo({center:C, zoom:16.4}); }
+  else if(p==='fearHouse'){ houses(true); b1.map.jumpTo({center:C, zoom:18.6}); }
+  else if(p==='fearTown'){ houses(state.houses1); b1.map.jumpTo({center:C, zoom:13.8}); }
+  b1.drawOverlay();
+}
 function setPhase(p){
   phase=p; var P=PHASE[p], st=STAGE[p], list=PH.filter(function(x){ return STAGE[x]===st; }), i=list.indexOf(p);
+  lg('step',p);
   $('stepNo').textContent=STAGE_NAME[st]+' · '+(i+1)+' من '+list.length;
   $('phaseTitle').textContent=P.t; hint('hint2','demo1',P.pts,DEMO[p]); $('next1').textContent=P.next;
   $('stage1').classList.toggle('locating', p==='locate');
-  $('search2wrap').classList.toggle('hide', p!=='locate');
+  $('search2wrap').classList.toggle('hide', p!=='locate'&&p!=='fearTown');
+  $('q2').placeholder=p==='fearTown'?'اسم بلد آخر':'ابحث: عربي، עברית، English';
   $('bar1').classList.toggle('hide', p==='locate');
   if(P.edit) $('editBtn1').textContent=P.edit;
+  $('none1').classList.add('hide');
+  if(b1){ b1.eraseWhat=P.erase||'stroke'; b1.selWin=-1; b1.resetHistory(); }
   setBar('bar1', 'edit');
-  $('none1').classList.toggle('hide', p!=='fear');
-  if(b1){ b1.eraseWhat=P.erase||'stroke'; b1.setTool(P.tool); b1.resetHistory(); }
+  if(p!=='locate') applyView(p);
   upd1();
 }
 function status(t, retry){
@@ -350,7 +370,6 @@ function upd1(){ updBar('bar1');
   var ok=true, H=b1&&b1.house;
   if(phase==='win') ok=!!(H&&H.wins.length);
   if(phase==='exit') ok=!!(b1&&b1.exits.length);
-  if(phase==='fear') ok=!!(b1&&b1.strokes.length);
   $('next1').disabled=!ok;
 }
 function whenIdle(fn){ var m=b1.map, t=setTimeout(fn, 6000); m.once('idle', function(){ clearTimeout(t); setTimeout(fn, 150); }); }
@@ -364,17 +383,16 @@ $('next1').onclick=function(){
     return;
   }
   if(phase==='win'){
-    intro(2, function(){ show(2); houses(true); b1.map.jumpTo({center:[state.place.lon,state.place.lat], zoom:16.4}); setPhase('exit'); }, function(){ show(2); });
+    intro(2, function(){ show(2); setPhase('exit'); }, function(){ show(2); });
     return;
   }
-  if(phase==='fear'){ state.none1=false; intro(3, goPal, function(){ show(2); }); return; }
+  if(phase==='fearTown'){ state.none1=!b1.strokes.length; intro(3, goPal, function(){ show(2); }); return; }
   setPhase(PH[PH.indexOf(phase)+1]);
 };
 $('back1').onclick=function(){
   var i=PH.indexOf(phase); if(i<=0){ show(1); return; }
   var prev=PH[i-1];
-  if(prev==='win'||prev==='shape'){ houses(false); b1.fitHouse(); }
-  if(prev==='locate'){ houses(true); b1.house=null; b1.drawOverlay(); }
+  if(prev==='locate'){ houses(true); b1.houseWhite=false; b1.house=null; b1.drawOverlay(); b1.map.jumpTo({center:[state.place.lon,state.place.lat], zoom:18}); }
   setPhase(prev);
 };
 $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; intro(3, goPal, function(){ show(2); }); };
@@ -393,6 +411,7 @@ function updBar(id){ var bar=$(id), b=boardOf(id); if(!bar||!b) return;
 ['bar1','bar2'].forEach(function(id){
   $(id).addEventListener('click', function(e){
     var bt=e.target.closest('button'), b=boardOf(id); if(!bt||!b) return; var t=bt.dataset.t;
+    if(t==='edit'||t==='pan'||t==='erase') lg((id==='bar2'?'pal:':'')+'tool',t);
     if(t==='edit'||t==='pan') setBar(id, t);
     if(t==='erase') setBar(id, this.dataset.mode==='erase'?'edit':'erase');
     if(t==='undo') b.undo();
@@ -401,11 +420,13 @@ function updBar(id){ var bar=$(id), b=boardOf(id); if(!bar||!b) return;
   });
 });
 function closeFind(){
-  var q=$('q2').value.trim(); if(!q||!b1) return; var ul=$('results2'); ul.innerHTML='<li class="dim">جارٍ البحث…</li>';
+  var q=$('q2').value.trim(); if(!q||!b1) return; lg('search',q.slice(0,60)); var ul=$('results2'); ul.innerHTML='<li class="dim">جارٍ البحث…</li>';
   RTM.geocode(q).then(function(a){
     ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">لم نجد هذا المكان.</li>'; return; }
     a.slice(0,5).forEach(function(r){ var li=document.createElement('li'); li.textContent=r.short; var sp=document.createElement('span'); sp.textContent=r.name.split(/[،,]/).slice(1,3).join('، '); li.appendChild(sp);
-      li.onclick=function(){ ul.innerHTML=''; $('q2').blur(); state.place.short=r.short; state.place.name=r.name; b1.flyTo(r.lat, r.lon, 18.5); }; ul.appendChild(li); });
+      li.onclick=function(){ ul.innerHTML=''; $('q2').blur();
+        if(phase==='fearTown'){ state.town={short:r.short, lat:+r.lat.toFixed(5), lon:+r.lon.toFixed(5)}; lg('town',r.short); b1.flyTo(r.lat, r.lon, 13.8); return; }
+        state.place.short=r.short; state.place.name=r.name; b1.flyTo(r.lat, r.lon, 18.5); }; ul.appendChild(li); });
   }).catch(function(){ ul.innerHTML='<li class="dim">تعذّر البحث الآن.</li>'; });
 }
 $('find2').onclick=closeFind;
@@ -413,7 +434,7 @@ $('q2').addEventListener('keydown', function(e){ if(e.key==='Enter') closeFind()
 
 $('bgsw').addEventListener('click', function(e){
   var bt=e.target.closest('button'); if(!bt) return; state.bg=bt.dataset.bg;
-  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.setLook(state.bg);
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.setLook(state.bg); lg('look',state.bg);
 });
 $('gps').onclick=function(){
   if(!navigator.geolocation){ $('gpsmsg').textContent='هذا الهاتف لا يسمح بتحديد الموقع. اكتب اسم المكان.'; return; }
@@ -442,14 +463,15 @@ $('pq').addEventListener('keydown', function(e){ if(e.key==='Enter') palFind(); 
 
 $('bgsw2').addEventListener('click', function(e){
   var bt=e.target.closest('button'); if(!bt) return; state.bg2=bt.dataset.bg;
-  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b2) b2.setLook(state.bg2);
+  this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b2) b2.setLook(state.bg2); lg('pal:look',state.bg2);
 });
+$('houses1').onclick=function(){ state.houses1=!state.houses1; this.textContent=state.houses1?'أخفِ البيوت':'أضف البيوت'; this.classList.toggle('on', state.houses1); houses(state.houses1); lg('houses',state.houses1?1:0); };
 $('houses2').onclick=function(){ state.houses2=!state.houses2; this.textContent=state.houses2?'بيوت: ظاهرة':'بيوت: مخفية'; this.classList.toggle('on', state.houses2); if(b2) b2.setLook(null, state.houses2); };
 
 /* 3 */
 function goPal(){
   show(3); hint('hint3','demo3',PAL_PTS,DEMO.pal);
-  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, fitPal:true, look:state.bg2, houses:state.houses2, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); setBar('bar2','edit'); m.map.on('load', function(){ m.setLook(state.bg2, state.houses2); }); }); }
+  if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, onlog:function(a,d){ lg('pal:'+a,d); }, fitPal:true, look:state.bg2, houses:state.houses2, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); setBar('bar2','edit'); m.map.on('load', function(){ m.setLook(state.bg2, state.houses2); }); }); }
   else { b2.setDots([[state.place.lat, state.place.lon]]); b2.resize(); }
   upd2();
 }
@@ -471,12 +493,17 @@ function submit(){
   var btn=$('send'); btn.disabled=true; btn.textContent='جارٍ الإرسال…';
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-    v:2, lang:'ar', g:state.g, place:state.place, bg:state.bg,
-    close:state.none1?[]:round(b1?b1.strokes:[],6), house:b1&&b1.house?{poly:round(b1.house.poly,6), door:b1.house.door?round([b1.house.door],6)[0]:null, wins:round(b1.house.wins,6), auto:!!state.houseAuto}:null, exits:b1?round(b1.exits,6):[],
+    v:3, lang:'ar', g:state.g, place:state.place, bg:state.bg, town:state.town||null,
+    start:(function(d){ function z(n){ return (n<10?'0':'')+n; } return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes()); })(new Date(T0)),
+    hour:new Date(T0).getHours(), tz:-new Date(T0).getTimezoneOffset(), dur:Math.round((Date.now()-T0)/1000),
+    closeTags:b1?b1.tags.slice():[], log:LOG.slice(),
+    close:state.none1?[]:round(b1?b1.strokes:[],6), house:b1&&b1.house?{poly:round(b1.house.poly,6), door:null, wins:b1.house.wins.map(function(w){ return [+w[0].toFixed(7), +w[1].toFixed(7), w[2]||0, +(w[3]||1.4).toFixed(2)]; }), auto:!!state.houseAuto}:null, exits:b1?round(b1.exits,6):[],
     noneClose:state.none1, view:(b1&&b1.map)?+b1.metersPerPixel().toFixed(3):null,
     pal:state.none2?[]:round(b2?b2.strokes:[],4), nonePal:state.none2
   };
   var body=JSON.stringify(e);
+  if(body.length>45000){ e.log=LOG.filter(function(x){ return !/view$/.test(x[1]); }); body=JSON.stringify(e); }
+  if(body.length>45000){ e.log=[]; e.logCut=1; body=JSON.stringify(e); }
   if(body.length>45000){ e.close=round(b1.strokes,5); e.pal=round(b2.strokes,3); }
   RTM.send(e).then(function(r){
     if(r&&r.ok){ localStorage.setItem(SENT,'1'); show(4); }
