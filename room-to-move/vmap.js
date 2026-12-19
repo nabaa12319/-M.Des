@@ -174,7 +174,7 @@ function simplify(pts, tol){
 function VMap(el, o){
   var self=this; o=o||{};
   this.el=el; this.kind=o.kind||'close'; this.strokes=[]; this.mode='pan'; this.onchange=o.onchange||function(){};
-  this.house=null; this.exits=[]; this.tool='pan';
+  this.house=null; this.exits=[]; this.tool='pan'; this.hist=[]; this.fut=[]; this.eraseWhat='stroke';
   this.sat=false; this.look=o.look||'auto'; this.houses=o.houses!==false; this.ready=false; this.dotList=o.dots||[];
   if(getComputedStyle(el).position==='static') el.style.position='relative';
   var mapDiv=document.createElement('div'); mapDiv.style.cssText='position:absolute;inset:0;filter:grayscale(1) contrast(1.05)'; el.appendChild(mapDiv);
@@ -208,7 +208,7 @@ function VMap(el, o){
     if(bs.ovb){ style.sources.ovb={type:'vector', url:'pmtiles://'+bs.ovb.url, attribution:/source\.coop/.test(bs.ovb.url)?'Buildings © Google, Microsoft (VIDA)':'Buildings © Overture Maps Foundation'}; }
     self.hasOvb=!!bs.ovb;
     var m=self.map=new maplibregl.Map({container:mapDiv, style:style, center:[o.lon||35, o.lat||31.5], zoom:o.zoom||8,
-      maxZoom:19, minZoom:self.kind==='pal'?6:12, dragRotate:false, pitchWithRotate:false, touchPitch:false, attributionControl:{compact:true}});
+      maxZoom:self.kind==='pal'?19:20.5, minZoom:self.kind==='pal'?6:12, dragRotate:false, pitchWithRotate:false, touchPitch:false, attributionControl:{compact:true}});
     m.touchZoomRotate.disableRotation();
     if(self.kind==='pal') m.setMaxBounds([[33.2,28.8],[36.8,34.0]]);
     m.on('render', function(){ self.drawOverlay(); });
@@ -257,15 +257,22 @@ VMap.prototype.update=function(){
   if(this.ready) this.setLook();
   this.drawOverlay();
 };
-VMap.prototype.undo=function(){
-  if(this.tool==='win'&&this.house&&this.house.wins.length) this.house.wins.pop();
-  else if(this.tool==='exit'&&this.exits.length) this.exits.pop();
-  else if(this.tool==='door'&&this.house) this.house.door=null;
-  else this.strokes.pop();
-  this.update(); this.onchange();
+/* history: every change can be undone and redone */
+VMap.prototype.state=function(){ return JSON.stringify({s:this.strokes, e:this.exits, h:this.house}); };
+VMap.prototype.snap=function(){ this.hist.push(this.state()); if(this.hist.length>100) this.hist.shift(); this.fut=[]; };
+VMap.prototype.restore=function(j){ var o=JSON.parse(j); this.strokes=o.s; this.exits=o.e; this.house=o.h; this.update(); this.onchange(); };
+VMap.prototype.undo=function(){ if(!this.hist.length) return; this.fut.push(this.state()); this.restore(this.hist.pop()); };
+VMap.prototype.redo=function(){ if(!this.fut.length) return; this.hist.push(this.state()); this.restore(this.fut.pop()); };
+VMap.prototype.resetHistory=function(){ this.hist=[]; this.fut=[]; this.onchange(); };
+VMap.prototype.clear=function(){ if(!this.strokes.length) return; this.snap(); this.strokes=[]; this.update(); this.onchange(); };
+/* show the house as big as the screen allows */
+VMap.prototype.fitHouse=function(){
+  var H=this.house; if(!H||!this.map) return;
+  var la=H.poly.map(function(p){ return p[0]; }), lo=H.poly.map(function(p){ return p[1]; });
+  var pad=Math.max(48, Math.min(this.el.clientWidth, this.el.clientHeight)*0.16);
+  this.map.fitBounds([[Math.min.apply(0,lo),Math.min.apply(0,la)],[Math.max.apply(0,lo),Math.max.apply(0,la)]], {padding:pad, maxZoom:20.5, duration:0});
 };
-VMap.prototype.clear=function(){ this.strokes=[]; this.update(); this.onchange(); };
-/* tool: 'pan' | 'draw' (fear lines) | 'shape' | 'door' | 'win' | 'exit' */
+/* tool: 'pan' | 'draw' (fear lines) | 'shape' | 'win' | 'exit' | 'erase' (removes this.eraseWhat: stroke | corner | win | exit) */
 VMap.prototype.setTool=function(t){
   this.tool=t; var on=t!=='pan'; this.ov.style.pointerEvents=on?'auto':'none'; this.ov.style.touchAction=on?'none':'auto'; this.drawOverlay();
 };
@@ -303,22 +310,39 @@ VMap.prototype.sizeOv=function(){
   this.W=r.width; this.H=r.height; this.d=d;
 };
 VMap.prototype.bindDraw=function(){
-  var self=this, ov=this.ov, cur=null, ptrs={}, drag=null, lastTap=0, lastWin=-1;
+  var self=this, ov=this.ov, cur=null, ptrs={}, drag=null, lastTap=0, lastWin=-1, pinch=null;
   function pos(e){ var r=ov.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
+  function two(){ var k=Object.keys(ptrs); return k.length>1?[ptrs[k[0]],ptrs[k[1]]]:null; }
+  /* two fingers zoom and move the map, whatever tool is on */
+  function startPinch(){ var t=two(); if(!t) return; var mid=[(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2];
+    pinch={d0:Math.max(1,Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1])), z0:self.map.getZoom(), ll:self.map.unproject(mid)}; }
+  function movePinch(){ var t=two(); if(!t||!pinch) return; var m=self.map, mid=[(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2], d=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]);
+    m.setZoom(Math.max(m.getMinZoom(),Math.min(m.getMaxZoom(), pinch.z0+Math.log2(d/pinch.d0)))); var p=m.project(pinch.ll); m.panBy([p.x-mid[0], p.y-mid[1]], {duration:0}); }
+  ov.addEventListener('wheel', function(e){ if(self.tool==='pan') return; e.preventDefault(); var m=self.map, p=pos(e), ll=m.unproject(p);
+    m.setZoom(Math.max(m.getMinZoom(),Math.min(m.getMaxZoom(), m.getZoom()-e.deltaY/300))); var q=m.project(ll); m.panBy([q.x-p[0], q.y-p[1]], {duration:0}); }, {passive:false});
+  function distSeg(p,a,b){ var dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy, t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0; return Math.hypot(p[0]-a[0]-t*dx, p[1]-a[1]-t*dy); }
+  function eraseAt(p){
+    var H=self.house, w=self.eraseWhat, i;
+    if(w==='stroke'){ for(i=self.strokes.length-1;i>=0;i--){ var S=self.strokes[i].map(scr); for(var j=1;j<S.length;j++){ if(distSeg(p,S[j-1],S[j])<16){ self.snap(); self.strokes.splice(i,1); self.update(); self.onchange(); return; } } } }
+    if(w==='win'&&H){ for(i=0;i<H.wins.length;i++){ var s=scr(H.wins[i]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<20){ self.snap(); H.wins.splice(i,1); self.drawOverlay(); self.onchange(); return; } } }
+    if(w==='exit'){ for(i=0;i<self.exits.length;i++){ var x=scr(self.exits[i]); if(Math.hypot(x[0]-p[0],x[1]-p[1])<20){ self.snap(); self.exits.splice(i,1); self.drawOverlay(); self.onchange(); return; } } }
+    if(w==='corner'&&H&&H.poly.length>3){ var P=H.poly.map(scr); for(i=0;i<P.length;i++){ if(Math.hypot(P[i][0]-p[0],P[i][1]-p[1])<20){ self.snap(); H.poly.splice(i,1); H.wins=[]; self.drawOverlay(); self.onchange(); return; } } }
+  }
   function scr(ll){ var p=self.map.project([ll[1],ll[0]]); return [p.x,p.y]; }
   function toLL(p){ var ll=self.map.unproject(p); return [ll.lat, ll.lng]; }
   ov.addEventListener('pointerdown', function(e){
-    ptrs[e.pointerId]=1; ov.setPointerCapture&&ov.setPointerCapture(e.pointerId);
-    if(Object.keys(ptrs).length>1){ cur=null; self.cur=null; drag=null; self.drawOverlay(); return; }
+    ptrs[e.pointerId]=pos(e); ov.setPointerCapture&&ov.setPointerCapture(e.pointerId);
+    if(Object.keys(ptrs).length>1){ cur=null; self.cur=null; drag=null; startPinch(); self.drawOverlay(); return; }
     var p=pos(e), t=self.tool, H=self.house;
+    if(t==='erase'){ eraseAt(p); return; }
     if(t==='draw'){ cur=[p]; self.cur=cur; return; }
     if(t==='shape'&&H){
       var P=H.poly.map(scr), now=Date.now();
       for(var i=0;i<P.length;i++){ if(Math.hypot(P[i][0]-p[0],P[i][1]-p[1])<16){
         if(now-lastTap<350 && H.poly.length>3){ H.poly.splice(i,1); H.wins=[]; H.door=null; self.drawOverlay(); self.onchange(); lastTap=0; return; }
-        lastTap=now; drag={i:i}; return; } }
+        lastTap=now; self.snap(); drag={i:i}; return; } }
       for(var j=0;j<P.length;j++){ var a=P[j], b=P[(j+1)%P.length], mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
-        if(Math.hypot(mx-p[0],my-p[1])<16){ H.poly.splice(j+1,0,toLL([mx,my])); drag={i:j+1}; self.drawOverlay(); return; } }
+        if(Math.hypot(mx-p[0],my-p[1])<16){ self.snap(); H.poly.splice(j+1,0,toLL([mx,my])); drag={i:j+1}; self.drawOverlay(); return; } }
       return;
     }
     if((t==='door'||t==='win')&&H){
@@ -326,19 +350,20 @@ VMap.prototype.bindDraw=function(){
       if(t==='win'){ for(var k=0;k<H.wins.length;k++){ var w=scr(H.wins[k]); if(Math.hypot(w[0]-p[0],w[1]-p[1])<18){
         var now2=Date.now();
         if(now2-lastTap<350 && lastWin===k){ H.wins.splice(k,1); lastTap=0; lastWin=-1; self.drawOverlay(); self.onchange(); return; }
-        lastTap=now2; lastWin=k; drag={win:k}; return; } } }
+        lastTap=now2; lastWin=k; self.snap(); drag={win:k}; return; } } }
       var n=nearestOnPoly(P2,p); if(!n||n.d>40) return;
       var ll=toLL([n.x,n.y]); ll.push(n.i);
-      if(t==='door') H.door=ll; else { H.wins.push(ll); drag={win:H.wins.length-1}; lastWin=-1; }
+      self.snap(); if(t==='door') H.door=ll; else { H.wins.push(ll); drag={win:H.wins.length-1}; lastWin=-1; }
       self.drawOverlay(); self.onchange(); return;
     }
     if(t==='exit'){
-      for(var q=0;q<self.exits.length;q++){ var s=scr(self.exits[q]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<18){ self.exits.splice(q,1); self.drawOverlay(); self.onchange(); return; } }
-      self.exits.push(toLL(p)); self.drawOverlay(); self.onchange(); return;
+      for(var q=0;q<self.exits.length;q++){ var s=scr(self.exits[q]); if(Math.hypot(s[0]-p[0],s[1]-p[1])<18){ return; } }
+      self.snap(); self.exits.push(toLL(p)); self.drawOverlay(); self.onchange(); return;
     }
   });
   ov.addEventListener('pointermove', function(e){
-    var p=pos(e);
+    var p=pos(e); if(ptrs[e.pointerId]) ptrs[e.pointerId]=p;
+    if(pinch){ movePinch(); return; }
     if(drag&&self.house&&drag.win!=null){ var P3=self.house.poly.map(scr), n3=nearestOnPoly(P3,p); if(n3&&n3.d<90){ var l3=toLL([n3.x,n3.y]); l3.push(n3.i); self.house.wins[drag.win]=l3; self.drawOverlay(); } return; }
     if(drag&&self.house){ self.house.poly[drag.i]=toLL(p); self.drawOverlay(); return; }
     if(!cur) return; var l=cur[cur.length-1];
@@ -346,10 +371,11 @@ VMap.prototype.bindDraw=function(){
   });
   function end(e){
     delete ptrs[e.pointerId];
+    if(pinch){ if(Object.keys(ptrs).length<2) pinch=null; return; }
     if(drag&&drag.win!=null){ drag=null; self.onchange(); self.drawOverlay(); return; }
     if(drag){ drag=null; if(self.house){ self.house.wins=[]; self.house.door=self.house.door&&null; } self.onchange(); self.drawOverlay(); return; }
     if(!cur) return;
-    if(cur.length>1){ self.strokes.push(simplify(cur, 16).map(toLL)); self.onchange(); }
+    if(cur.length>1){ self.snap(); self.strokes.push(simplify(cur, 16).map(toLL)); self.onchange(); }
     cur=null; self.cur=null; self.drawOverlay();
   }
   ['pointerup','pointercancel'].forEach(function(n){ ov.addEventListener(n, end); });
@@ -398,7 +424,7 @@ VMap.prototype.drawOverlay=function(){
       c.save(); c.translate(s[0],s[1]); c.rotate(ang); draw(len); c.restore(); }
     H.wins.forEach(function(w){ onWall(w, 18, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-4,L,8); c.strokeStyle=C.line; c.lineWidth=1.4; c.strokeRect(-L/2,-4,L,8); c.beginPath(); c.moveTo(-L/2,0); c.lineTo(L/2,0); c.stroke(); }); });
     if(H.door) onWall(H.door, 16, function(L){ c.fillStyle=C.bg; c.fillRect(-L/2,-5,L,10); c.strokeStyle=C.line; c.lineWidth=1.6; c.beginPath(); c.moveTo(-L/2,0); c.lineTo(-L/2,-L); c.stroke(); c.beginPath(); c.arc(-L/2,0,L,-Math.PI/2,0); c.stroke(); });
-    if(this.tool==='shape'){
+    if(this.tool==='shape'||(this.tool==='erase'&&this.eraseWhat==='corner')){
       P.forEach(function(p,i){ var q=P[(i+1)%P.length]; c.beginPath(); c.arc((p[0]+q[0])/2,(p[1]+q[1])/2,4.5,0,7); c.fillStyle=C.bg; c.fill(); c.strokeStyle=C.line; c.lineWidth=1.2; c.stroke(); });
       P.forEach(function(p){ c.beginPath(); c.arc(p[0],p[1],7,0,7); c.fillStyle=C.line; c.fill(); c.strokeStyle=C.bg; c.lineWidth=2; c.stroke(); });
     }
