@@ -365,11 +365,12 @@ function satellite(c,b,alpha){
   c.fillText('Imagery © Esri · Map © OpenStreetMap', 6, b.H-4); c.restore();
 }
 function reverse(lat,lon){
-  var u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=ar&lat='+lat+'&lon='+lon;
+  var en=window.RTM_LANG==='en', me=en?'My location':'موقعي الحالي';
+  var u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language='+(en?'en':'ar')+'&lat='+lat+'&lon='+lon;
   return withTimeout(u,{headers:{'Accept':'application/json'}},10000).then(function(x){
     var a=x.address||{}, st=a.road||a.pedestrian||a.neighbourhood||x.name, town=a.city||a.town||a.village;
-    return {short:[st,town].filter(Boolean).join('، ')||'موقعي الحالي', name:x.display_name||''};
-  }).catch(function(){ return {short:'موقعي الحالي', name:''}; });
+    return {short:[st,town].filter(Boolean).join(en?', ':'، ')||me, name:x.display_name||''};
+  }).catch(function(){ return {short:me, name:''}; });
 }
 
 /* Liang–Barsky: part of segment a–z inside the rectangle, or null */

@@ -6,6 +6,10 @@ var C=RTM.C;
 var LIBERTY='https://tiles.openfreemap.org/styles/liberty';
 var FONT=['Noto Sans Regular'];
 var NAME=['coalesce',['get','name:ar'],['get','name']];
+function nameExpr(){ return window.RTM_LANG==='en'?['coalesce',['get','name:en'],['get','name:latin'],['get','name']]:NAME; }
+/* English words for the small map labels */
+var EN={'مدخل':'Entrance','محطة باص':'Bus stop','محطة قطار':'Train station','مسجد':'Mosque','كنيسة':'Church','كنيس':'Synagogue','مكان عبادة':'Place of worship','مدرسة':'School','روضة':'Kindergarten','كلية':'College','مكتبة':'Library','مستشفى':'Hospital','عيادة':'Clinic','صيدلية':'Pharmacy','شرطة':'Police','موقف سيارات':'Parking','مقبرة':'Cemetery','حديقة':'Park','ملعب أطفال':'Playground','ملعب':'Sports ground','بلدية':'Town hall','مركز جماهيري':'Community centre','بنك':'Bank','محطة وقود':'Petrol station','بريد':'Post office','سوبرماركت':'Supermarket','مخرج':'Exit','شمالي':'North','جنوبي':'South','شرقي':'East','غربي':'West'};
+function W(a){ return window.RTM_LANG==='en'&&EN[a]?EN[a]:a; }
 
 try{ maplibregl.setRTLTextPlugin(new URL('lib/mapbox-gl-rtl-text.js', location.href).href, true); }catch(e){}
 
@@ -115,19 +119,19 @@ function layers(kind, ovb){
   }
   /* names */
   L.push({id:'road-name', type:'symbol', source:'omt', 'source-layer':'transportation_name', minzoom:kind==='pal'?13:14,
-    layout:{'symbol-placement':'line','text-field':NAME,'text-font':FONT,'text-size':11,'text-max-angle':30},
+    layout:{'symbol-placement':'line','text-field':nameExpr(),'text-font':FONT,'text-size':11,'text-max-angle':30},
     paint:{'text-color':'rgba(242,240,235,.75)','text-halo-color':C.bg,'text-halo-width':1.6}});
   L.push({id:'place-hood', type:'symbol', source:'omt', 'source-layer':'place',
     filter:['in',['get','class'],['literal',['suburb','neighbourhood','quarter']]], minzoom:13.5,
-    layout:{'text-field':NAME,'text-font':FONT,'text-size':12,'text-letter-spacing':.05},
+    layout:{'text-field':nameExpr(),'text-font':FONT,'text-size':12,'text-letter-spacing':.05},
     paint:{'text-color':'rgba(242,240,235,.6)','text-halo-color':C.bg,'text-halo-width':1.6}});
   L.push({id:'place-small', type:'symbol', source:'omt', 'source-layer':'place',
     filter:['in',['get','class'],['literal',['village','hamlet']]], minzoom:9.5,
-    layout:{'text-field':NAME,'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],10,10,15,13]},
+    layout:{'text-field':nameExpr(),'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],10,10,15,13]},
     paint:{'text-color':'rgba(242,240,235,.7)','text-halo-color':C.bg,'text-halo-width':1.6}});
   L.push({id:'place-big', type:'symbol', source:'omt', 'source-layer':'place',
     filter:['in',['get','class'],['literal',['city','town']]],
-    layout:{'text-field':NAME,'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],6,11,12,15]},
+    layout:{'text-field':nameExpr(),'text-font':FONT,'text-size':['interpolate',['linear'],['zoom'],6,11,12,15]},
     paint:{'text-color':C.line,'text-halo-color':C.bg,'text-halo-width':1.8}});
   /* landmarks: invisible here, drawn as our own line icons on the overlay */
   L.push({id:'poi-q', type:'circle', source:'omt', 'source-layer':'poi', minzoom:kind==='pal'?12:14.5, paint:{'circle-radius':1,'circle-opacity':0}});
@@ -196,7 +200,7 @@ function VMap(el, o){
       bs.lib.layers.forEach(function(l){
         if(l.type!=='background' && l.source!==bs.lib.srcKey) return;
         var c=JSON.parse(JSON.stringify(l)); c.id='lib-'+l.id; if(c.source) c.source='omt';
-        if(c.type==='symbol' && c.layout && c.layout['text-field']) c.layout['text-field']=NAME;
+        if(c.type==='symbol' && c.layout && c.layout['text-field']) c.layout['text-field']=nameExpr();
         libL.push(c); self.libIds.push(c.id);
       });
       style.layers.splice(1,0,...libL);
@@ -398,7 +402,7 @@ VMap.prototype.drawOverlay=function(){
       var p=f.properties||{}, cat=poiOf(p); if(!cat) return;
       if(self.kind==='pal' && z<13 && ['train','health','edu','civic'].indexOf(cat[0])<0) return;
       var g=f.geometry.coordinates, key=cat[0]+(p.name||'')+g[0].toFixed(4)+g[1].toFixed(4); if(seen[key]) return; seen[key]=1;
-      var s=self.map.project(g); items.push({x:s.x, y:s.y, cat:cat[0], t:p['name:ar']||p.name||cat[1]});
+      var s=self.map.project(g); items.push({x:s.x, y:s.y, cat:cat[0], t:(window.RTM_LANG==='en'?(p['name:en']||p['name:latin']||p.name):(p['name:ar']||p.name))||W(cat[1])});
     });
     items.forEach(function(o){ RTM.icon(c, o.cat, o.x, o.y); boxes.push([o.x-6,o.y-6,12,12]); });
     if(showNames) items.forEach(function(o){
@@ -439,7 +443,7 @@ VMap.prototype.drawOverlay=function(){
   this.exits.forEach(function(x){ var s=scr(x); c.save(); c.translate(s[0],s[1]);
     c.beginPath(); c.arc(0,0,11,0,7); c.fillStyle=C.bg; c.fill(); c.strokeStyle=C.line; c.lineWidth=1.6; c.stroke();
     c.beginPath(); c.moveTo(-5,4); c.lineTo(0,-5); c.lineTo(5,4); c.moveTo(0,-5); c.lineTo(0,6); c.stroke(); c.restore();
-    c.font='11px Cairo, Arial, sans-serif'; c.textAlign='right'; c.textBaseline='middle'; c.lineWidth=3.5; c.strokeStyle=C.bg; c.strokeText('مخرج', s[0]-15, s[1]); c.fillStyle=C.line; c.fillText('مخرج', s[0]-15, s[1]); });
+    c.font='11px Cairo, Arial, sans-serif'; c.textAlign='right'; c.textBaseline='middle'; c.lineWidth=3.5; c.strokeStyle=C.bg; var xw=W('مخرج'), en=window.RTM_LANG==='en'; c.textAlign=en?'left':'right'; var xx=en?s[0]+15:s[0]-15; c.strokeText(xw, xx, s[1]); c.fillStyle=C.line; c.fillText(xw, xx, s[1]); });
   /* home dot (Palestine map) */
   (this.dotList||[]).forEach(function(dd){ var s=scr(dd); c.beginPath(); c.arc(s[0],s[1],5,0,7); c.lineWidth=4; c.strokeStyle='#111'; c.stroke(); c.lineWidth=1.8; c.strokeStyle=C.line; c.stroke(); });
   /* fear lines (red, above the grey map) */
@@ -476,7 +480,7 @@ VMap.prototype.findEntrances=function(){
     var best=null; P.forEach(function(q){ var d=Math.hypot(q[0]-p[0],q[1]-p[1]); if(!best||d<best.d) best={q:q,d:d}; });
     var ctr=m.project(m.getCenter()), o=(best&&best.d<600)?best.q:[ctr.x,ctr.y], dx=p[0]-o[0], dy=p[1]-o[1];
     var dir=Math.abs(dy)>=Math.abs(dx)?(dy<0?'شمالي':'جنوبي'):(dx>0?'شرقي':'غربي');
-    var ll=m.unproject(p); return {ll:[ll.lng,ll.lat], t:'مدخل '+dir};
+    var ll=m.unproject(p); return {ll:[ll.lng,ll.lat], t:window.RTM_LANG==='en'?W(dir)+' entrance':'مدخل '+dir};
   });
 };
 VMap.prototype.metersPerPixel=function(){ var z=this.map.getZoom(), lat=this.map.getCenter().lat; return 156543*Math.cos(lat*Math.PI/180)/Math.pow(2,z+1); };

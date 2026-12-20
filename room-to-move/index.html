@@ -112,6 +112,21 @@ input::placeholder{color:var(--dim)}
 .key{display:flex;gap:12px;overflow-x:auto;padding:0 20px 8px;font-size:11px;color:var(--dim);white-space:nowrap;scrollbar-width:none}
 .key span{display:inline-flex;align-items:center;gap:4px}
 .key canvas{width:16px;height:16px}
+.langsw{display:flex;justify-content:flex-start;margin-bottom:22px}
+.langsw button{font-size:13px;padding:6px 14px}
+.langsw button+button{border-right:none}
+.langsw button.on{background:var(--fg);color:var(--bg)}
+html[lang=en] body{font-family:Raleway,Arial,sans-serif}
+html[lang=en] h1{letter-spacing:.01em}
+html[dir=ltr] .langsw button+button{border-right:1px solid var(--fg);border-left:none}
+html[dir=ltr] .seg button+button{border-right:1px solid var(--fg);border-left:none}
+html[dir=ltr] .bgsw button+button{border-right:1px solid var(--fg);border-left:none}
+html[dir=ltr] .hint li{padding-right:0;padding-left:14px}
+html[dir=ltr] .hint li:before{right:auto;left:0}
+html[dir=ltr] .legend i{margin-left:0;margin-right:6px}
+html[dir=ltr] .status{text-align:left;justify-content:flex-start}
+html[dir=ltr] .presults li span{margin-right:0;margin-left:6px}
+html[dir=ltr] #subTitle{text-align:left!important}
 </style>
 </head>
 <body>
@@ -119,35 +134,36 @@ input::placeholder{color:var(--dim)}
 <!-- 0 · letter -->
 <section class="screen on" id="s0">
   <div class="pad center">
-    <p class="en small dim" dir="ltr" style="text-align:right">ROOM TO MOVE?</p>
-    <h1>مساحة<br>للحركة؟</h1>
+    <div class="langsw" id="langsw"><button data-lang="ar">عربي</button><button data-lang="en">English</button></div>
+    <p class="en small dim" dir="ltr" id="subTitle" style="text-align:right">ROOM TO MOVE?</p>
+    <h1 data-ih="title">مساحة<br>للحركة؟</h1>
     <div class="redrule"></div>
-    <p>عزيزي، عزيزتي،</p>
-    <p>كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نحترمها كلّ يوم.</p>
-    <p style="margin-top:10px">أطلب منك أن ترسم هذه الحدود: الأماكن التي لا تذهب إليها، أو لا تتجاوزها، بسبب الخوف أو الحذر. لا داعي لأن تشرح السبب.</p>
+    <p data-i="dear"></p>
+    <p data-i="letter1"></p>
+    <p style="margin-top:10px" data-i="letter2"></p>
     <div class="rule"></div>
-    <p class="dim small">أنا:</p>
+    <p class="dim small" data-i="iam"></p>
     <div class="choice" id="gender">
-      <button data-g="m">ذكر</button>
-      <button data-g="f">أنثى</button>
+      <button data-g="m" data-i="male"></button>
+      <button data-g="f" data-i="female"></button>
     </div>
-    <div style="margin-top:28px"><button class="main" id="start" disabled style="width:100%">ابدأ</button></div>
-    <p class="dim small" style="margin-top:18px">المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).</p>
+    <div style="margin-top:28px"><button class="main" id="start" disabled style="width:100%" data-i="start"></button></div>
+    <p class="dim small" style="margin-top:18px" data-i="anon"></p>
   </div>
 </section>
 
 <!-- 1 · find the place -->
 <section class="screen" id="s1">
   <div class="pad">
-    <p class="dim small">المرحلة الأولى من ثلاث: البيت</p>
-    <h2>مكان تعرفه عن قرب</h2>
-    <p class="dim" style="font-size:15px;margin-top:6px">اكتب اسم المكان: بلدة، حيّ، شارع، أو مكان عام.</p>
-    <button class="gps" id="gps"><i></i>أنا هناك الآن: استخدم موقع الهاتف</button>
+    <p class="dim small" data-i="stage1"></p>
+    <h2 data-i="knowTitle"></h2>
+    <p class="dim" style="font-size:15px;margin-top:6px" data-i="typePlace"></p>
+    <button class="gps" id="gps"><i></i><span data-i="gps"></span></button>
     <p class="dim small" id="gpsmsg" style="margin-top:8px"></p>
-    <div class="or">أو</div>
+    <div class="or" data-i="or"></div>
     <div class="row" style="margin-top:8px">
-      <input type="text" id="q" placeholder="مثلًا: باقة الغربية" autocomplete="off">
-      <button id="find">ابحث</button>
+      <input type="text" id="q" data-ip="eg" autocomplete="off">
+      <button id="find" data-i="search"></button>
     </div>
     <ul class="results" id="results"></ul>
     <p class="dim small" id="findmsg" style="margin-top:14px"></p>
@@ -157,32 +173,32 @@ input::placeholder{color:var(--dim)}
 <!-- 2 · house and neighbourhood -->
 <section class="screen" id="s2">
   <div class="top">
-    <p class="step"><span id="stepNo"></span> · <button class="link" id="change" style="font-size:12px">غيّر المكان</button></p>
-    <h2 id="phaseTitle">أين بيتك؟</h2>
+    <p class="step"><span id="stepNo"></span> · <button class="link" id="change" style="font-size:12px" data-i="change"></button></p>
+    <h2 id="phaseTitle"></h2>
     <div class="hint"><ul id="hint2"></ul><div class="demo" id="demo1"></div></div>
   </div>
   <div id="search2wrap">
-    <div class="palsearch"><input type="text" id="q2" placeholder="ابحث: عربي، עברית، English" autocomplete="off"><button id="find2">ابحث</button></div>
+    <div class="palsearch"><input type="text" id="q2" autocomplete="off"><button id="find2" data-i="search"></button></div>
     <ul class="presults" id="results2"></ul>
   </div>
   <div class="stage locating" id="stage1">
     <div id="cv1" class="mapbox"></div>
     <div class="cross"></div>
-    <div class="bgsw" id="bgsw"><button data-bg="draw" class="on">رسم</button><button data-bg="sat">جوية</button></div>
-    <button class="housebtn hide" id="houses1">أضف البيوت</button>
+    <div class="bgsw" id="bgsw"><button data-bg="draw" class="on" data-i="lookDraw"></button><button data-bg="sat" data-i="lookSat"></button></div>
+    <button class="housebtn hide" id="houses1" data-i="housesAdd"></button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
-    <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide">حاول مرة أخرى</button></div>
+    <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide" data-i="retry"></button></div>
   </div>
   <div class="bar" id="bar1">
-    <div class="seg"><button data-t="edit" class="on" id="editBtn1">ارسم</button><button data-t="pan">حرّك</button></div>
-    <button class="ic" data-t="erase" title="امحُ">امحُ</button>
-    <button class="ic" data-t="undo" title="خطوة للخلف">↶</button>
-    <button class="ic" data-t="redo" title="خطوة للأمام">↷</button>
+    <div class="seg"><button data-t="edit" class="on" id="editBtn1" data-i="draw"></button><button data-t="pan" data-i="move"></button></div>
+    <button class="ic" data-t="erase" data-i="erase"></button>
+    <button class="ic" data-t="undo" data-it="undo">↶</button>
+    <button class="ic" data-t="redo" data-it="redo">↷</button>
   </div>
-  <div class="extra"><button class="link hide" id="none1">لا حدود لي هنا</button></div>
+  <div class="extra"><button class="link hide" id="none1" data-i="noBorders"></button></div>
   <div class="nav">
-    <button class="back" id="back1">رجوع</button>
-    <button class="main" id="next1">هنا بيتي</button>
+    <button class="back" id="back1" data-i="back"></button>
+    <button class="main" id="next1"></button>
   </div>
 </section>
 
@@ -193,37 +209,37 @@ input::placeholder{color:var(--dim)}
     <h1 id="introTitle"></h1>
     <div class="redrule"></div>
     <p id="introText"></p>
-    <div style="margin-top:28px"><button class="main" id="introGo" style="width:100%">ابدأ</button></div>
-    <button class="link" id="introBack" style="margin-top:12px">رجوع</button>
+    <div style="margin-top:28px"><button class="main" id="introGo" style="width:100%" data-i="start"></button></div>
+    <button class="link" id="introBack" style="margin-top:12px" data-i="back"></button>
   </div>
 </section>
 
 <!-- 3 · draw on Palestine -->
 <section class="screen" id="s3">
   <div class="top">
-    <p class="step">المرحلة الثالثة من ثلاث: فلسطين</p>
-    <h2>أين لا تذهب؟</h2>
+    <p class="step" data-i="stage3"></p>
+    <h2 data-i="whereNot"></h2>
     <div class="hint"><ul id="hint3"></ul><div class="demo" id="demo3"></div></div>
   </div>
-  <div class="legend"><span><i class="w"></i>حدود فلسطين التاريخية</span><span><i class="d"></i>الخط الأخضر</span><span><i></i>خطوطك</span></div>
-  <div class="palsearch"><input type="text" id="pq" placeholder="ابحث عن مكان في الخريطة" autocomplete="off"><button id="pfind">ابحث</button></div>
+  <div class="legend"><span><i class="w"></i><b data-i="lgBorder" style="font-weight:inherit"></b></span><span><i class="d"></i><b data-i="lgGreen" style="font-weight:inherit"></b></span><span><i></i><b data-i="lgYours" style="font-weight:inherit"></b></span></div>
+  <div class="palsearch"><input type="text" id="pq" data-ip="palSearch" autocomplete="off"><button id="pfind" data-i="search"></button></div>
   <ul class="presults" id="presults"></ul>
   <div class="stage" id="stage2">
     <div id="cv2" class="mapbox"></div>
-    <div class="bgsw" id="bgsw2"><button data-bg="draw" class="on">رسم</button><button data-bg="sat">جوية</button></div>
-    <button class="housebtn" id="houses2">بيوت: مخفية</button>
+    <div class="bgsw" id="bgsw2"><button data-bg="draw" class="on" data-i="lookDraw"></button><button data-bg="sat" data-i="lookSat"></button></div>
+    <button class="housebtn" id="houses2" data-i="houses2off"></button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
   </div>
   <div class="bar" id="bar2">
-    <div class="seg"><button data-t="edit" class="on">ارسم</button><button data-t="pan">حرّك</button></div>
-    <button class="ic" data-t="erase" title="امحُ">امحُ</button>
-    <button class="ic" data-t="undo" title="خطوة للخلف">↶</button>
-    <button class="ic" data-t="redo" title="خطوة للأمام">↷</button>
+    <div class="seg"><button data-t="edit" class="on" data-i="draw"></button><button data-t="pan" data-i="move"></button></div>
+    <button class="ic" data-t="erase" data-i="erase"></button>
+    <button class="ic" data-t="undo" data-it="undo">↶</button>
+    <button class="ic" data-t="redo" data-it="redo">↷</button>
   </div>
-  <div class="extra"><button class="link" id="none2">لا حدود لي هنا</button></div>
+  <div class="extra"><button class="link" id="none2" data-i="noBorders"></button></div>
   <div class="nav">
-    <button class="back" id="back3">رجوع</button>
-    <button class="main" id="send" disabled>أرسل</button>
+    <button class="back" id="back3" data-i="back"></button>
+    <button class="main" id="send" disabled data-i="send"></button>
   </div>
 </section>
 
@@ -231,10 +247,10 @@ input::placeholder{color:var(--dim)}
 <section class="screen" id="s4">
   <div class="pad center">
     <div class="redrule"></div>
-    <h1 id="thanksTitle">شكرًا لك.</h1>
-    <p style="margin-top:14px" id="thanksText">خطوطك أصبحت جزءًا من الخريطة.</p>
+    <h1 id="thanksTitle" data-i="thanks"></h1>
+    <p style="margin-top:14px" id="thanksText" data-i="thanksText"></p>
     <p class="en small dim" dir="ltr" style="margin-top:30px;text-align:right">ROOM TO MOVE?</p>
-    <div id="againWrap" style="margin-top:30px"><button id="again">شارك مرة أخرى</button></div>
+    <div id="againWrap" style="margin-top:30px"><button id="again" data-i="again"></button></div>
   </div>
 </section>
 
@@ -250,9 +266,92 @@ var $=function(id){ return document.getElementById(id); };
 var state={g:null, place:null, none1:false, none2:false, bg:'draw', bg2:'draw', houses1:false, houses2:false};
 var b1=null, b2=null;
 
+/* ---------- words: Arabic (both genders, with ".") and English ---------- */
+var LANG=(function(){ var u=new URLSearchParams(location.search).get('lang'); if(u==='en'||u==='ar') return u; try{ return localStorage.getItem('rtm.lang')==='en'?'en':'ar'; }catch(e){ return 'ar'; } })();
+var TX={
+ar:{
+  title:'مساحة<br>للحركة؟', sub:'ROOM TO MOVE?', dear:'عزيزي.تي،',
+  letter1:'كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
+  letter2:'أطلب منك رسم هذه الحدود: ضع.ي خطًّا بجانب الأماكن التي لا تذهب.ين إليها، أو لا تتجاوز.ينها، بسبب الخوف أو الحذر. لا داعي لأن تشرح.ي السبب.',
+  iam:'أنا:', male:'ذكر', female:'أنثى', start:'ابدأ.ي', anon:'المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).',
+  stage1:'المرحلة الأولى من ثلاث: البيت', stage2:'المرحلة الثانية من ثلاث: حول البيت', stage3:'المرحلة الثالثة من ثلاث: الدولة', of:'من',
+  knowTitle:'مكان تعرف.ينه عن قرب', typePlace:'اكتب.ي اسم المكان: بلدة، حيّ، شارع، أو مكان عام.', gps:'أنا هناك الآن: استخدم.ي موقع الهاتف', or:'أو',
+  eg:'مثلًا: باقة الغربية', search:'ابحث.ي', change:'غيّر.ي المكان', q2:'ابحث.ي: عربي، עברית، English', q2town:'اسم بلد آخر',
+  lookDraw:'رسم', lookSat:'جوية', housesAdd:'أضف.ي البيوت', housesHide:'أخف.ي البيوت', houses2off:'بيوت: مخفية', houses2on:'بيوت: ظاهرة',
+  retry:'حاول.ي مرة أخرى', draw:'ارسم.ي', move:'حرّك.ي', erase:'امح.ي', undo:'خطوة للخلف', redo:'خطوة للأمام', noBorders:'لا حدود لي هنا', back:'رجوع',
+  whereNot:'أين لا تذهب.ين؟', lgBorder:'حدود الدولة', lgGreen:'الخط الأخضر', lgYours:'خطوطك', palSearch:'ابحث.ي عن مكان في الخريطة', send:'أرسل.ي',
+  thanks:'شكرًا لك.', thanksText:'خطوطك أصبحت جزءًا من الخريطة.', again:'شارك.ي مرة أخرى', already:'شاركت من قبل.', alreadyText:'شكرًا لك، خطوطك محفوظة.',
+  full:'اكتملت المشاركات.', fullText:'شكرًا لك على رغبتك في المشاركة.', sending:'جارٍ الإرسال…', sendFail:'تعذّر الإرسال. حاول.ي مرة أخرى.',
+  searching:'جارٍ البحث…', notFound:'لم نجد هذا المكان.', notFoundLong:'لم نجد هذا المكان. اكتب.ي اسم البلدة فقط، ثم حرّك.ي الخريطة إلى شارعك.',
+  pick:'اختر.ي الأقرب إلى مكانك. في الخطوة التالية يمكنك تحريك الخريطة إلى المكان بالضبط.', searchFail:'تعذّر البحث الآن. حاول.ي مرة أخرى بعد لحظة.', searchFailShort:'تعذّر البحث الآن.',
+  mapLoading:'جارٍ تحميل الخريطة…', mapFail:'تعذّر تحميل الخريطة. تحقّق.ي من الإنترنت وحاول.ي مرة أخرى.', ovbFail:'(تجربة) مصدر البيوت الإضافي لم يتحمّل',
+  gpsNo:'هذا الهاتف لا يسمح بتحديد الموقع. اكتب.ي اسم المكان.', gpsWait:'جارٍ تحديد موقعك…', gpsOut:'موقعك خارج حدود الخريطة. اكتب.ي اسم المكان.',
+  gpsFail:'لم نتمكّن من معرفة موقعك. اسمح.ي للمتصفح بالوصول إلى الموقع، أو اكتب.ي اسم المكان.',
+  ph:{
+    locate:['أين بيتك؟',['حرّك.ي الخريطة بإصبع','إصبعان: كبّر.ي وصغّر.ي','ضع.ي بيتك تحت العلامة الحمراء'],'','هنا بيتي'],
+    shape:['شكل البيت',['اسحب.ي نقطة: غيّر.ي الشكل','نقطة صغيرة: زاوية جديدة','امح.ي: احذف.ي زاوية'],'عدّل.ي','التالي'],
+    win:['الشبابيك',['اضغط.ي على الحائط: شباك','اسحب.يه يمينًا ويسارًا','اسحب.ي الطرفين الأحمرين: أكبر أو أصغر'],'ضع.ي','التالي'],
+    fearIn:['داخل البيت',['ارسم.ي بالأحمر: أين لا تقف.ين داخل البيت','قرب شباك؟ قرب الباب؟','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من البيت'],
+    exit:['مخارج الحارة',['اضغط.ي: مخرج من الحارة','أكثر من مخرج؟ اضغط.ي مرة أخرى','امح.ي: احذف.ي مخرجًا'],'ضع.ي','التالي'],
+    fearHouse:['في الحارة',['ارسم.ي بالأحمر: أين تتوقّف.ين','وأين لا تمش.ين','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','التالي'],
+    fearHood:['منطقة البيت',['ارسم.ي بالأحمر: أين تتوقّف.ين','وأين لا تمش.ين','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','التالي'],
+    fearTown:['في البلد',['ارسم.ي بالأحمر: أين لا تذهب.ين','بلد آخر؟ ابحث.ي عنه','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من البلد']
+  },
+  pal:['ارسم.ي بالأحمر: أين لا تذهب.ين','إصبعان: كبّر.ي وحرّك.ي','امح.ي: احذف.ي خطًا'],
+  intro2:['المرحلة الثانية من ثلاث','حول البيت','انتهيت من البيت. الآن نبتعد خطوة خطوة: المخارج، ثم الحارة، ثم منطقة البيت، ثم البلد.'],
+  intro3:['المرحلة الثالثة من ثلاث','الدولة','انتهيت من البلد. الآن الدولة كلها: ارسم.ي بالأحمر الأماكن التي لا تذهب.ين إليها، والحدود التي لا تتجاوز.ينها.']
+},
+en:{
+  title:'Room<br>to move?', sub:'مساحة للحركة؟', dear:'Dear you,',
+  letter1:'We all know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
+  letter2:'I am asking you to draw these borders: put a line beside the places you don’t go to, or don’t cross, out of fear or caution. There is no need to explain why.',
+  iam:'I am:', male:'Male', female:'Female', start:'Start', anon:'Taking part is anonymous. Part of research for a Master of Design (M.Des) project.',
+  stage1:'Stage 1 of 3: Home', stage2:'Stage 2 of 3: Around home', stage3:'Stage 3 of 3: The country', of:'of',
+  knowTitle:'A place you know closely', typePlace:'Type the name of the place: a town, a neighbourhood, a street or a public place.', gps:'I’m there now: use my phone’s location', or:'or',
+  eg:'For example: Baqa al-Gharbiyye', search:'Search', change:'Change place', q2:'Search: English, عربي, עברית', q2town:'Another town’s name',
+  lookDraw:'Drawing', lookSat:'Aerial', housesAdd:'Show houses', housesHide:'Hide houses', houses2off:'Houses: hidden', houses2on:'Houses: shown',
+  retry:'Try again', draw:'Draw', move:'Move', erase:'Erase', undo:'Step back', redo:'Step forward', noBorders:'I have no borders here', back:'Back',
+  whereNot:'Where don’t you go?', lgBorder:'Country border', lgGreen:'Green Line', lgYours:'Your lines', palSearch:'Search for a place on the map', send:'Send',
+  thanks:'Thank you.', thanksText:'Your lines are now part of the map.', again:'Take part again', already:'You have taken part already.', alreadyText:'Thank you, your lines are saved.',
+  full:'Participation is now closed.', fullText:'Thank you for wanting to take part.', sending:'Sending…', sendFail:'Could not send. Please try again.',
+  searching:'Searching…', notFound:'We could not find this place.', notFoundLong:'We could not find this place. Type only the town’s name, then move the map to your street.',
+  pick:'Choose the one closest to your place. In the next step you can move the map to the exact spot.', searchFail:'Search is not working right now. Try again in a moment.', searchFailShort:'Search is not working right now.',
+  mapLoading:'Loading the map…', mapFail:'The map could not load. Check your internet and try again.', ovbFail:'(test) the extra houses source did not load',
+  gpsNo:'This phone does not allow location. Type the name of the place.', gpsWait:'Finding your location…', gpsOut:'Your location is outside the map. Type the name of the place.',
+  gpsFail:'We could not find your location. Allow the browser to use your location, or type the name of the place.',
+  ph:{
+    locate:['Where is your home?',['Move the map with one finger','Two fingers: zoom in and out','Put your home under the red mark'],'','This is my home'],
+    shape:['The shape of the house',['Drag a point: change the shape','Small point: a new corner','Erase: remove a corner'],'Edit','Next'],
+    win:['Windows',['Tap a wall: a window','Drag it left and right','Drag the two red ends: bigger or smaller'],'Place','Next'],
+    fearIn:['Inside the house',['Draw in red: where you don’t stand inside the house','Near a window? Near the door?','None? Tap next'],'Draw','Done with the house'],
+    exit:['Ways out of the neighbourhood',['Tap: a way out of the neighbourhood','More than one? Tap again','Erase: remove a way out'],'Place','Next'],
+    fearHouse:['In the neighbourhood',['Draw in red: where you stop','and where you don’t walk','None? Tap next'],'Draw','Next'],
+    fearHood:['Around your home',['Draw in red: where you stop','and where you don’t walk','None? Tap next'],'Draw','Next'],
+    fearTown:['In the town',['Draw in red: where you don’t go','Another town? Search for it','None? Tap next'],'Draw','Done with the town']
+  },
+  pal:['Draw in red: where you don’t go','Two fingers: zoom and move','Erase: remove a line'],
+  intro2:['Stage 2 of 3','Around home','You are done with the house. Now we move away step by step: the ways out, then the neighbourhood, then the area around your home, then the town.'],
+  intro3:['Stage 3 of 3','The country','You are done with the town. Now the whole country: draw in red the places you don’t go to, and the borders you don’t cross.']
+}};
+function t(k){ return (TX[LANG]&&TX[LANG][k]!=null)?TX[LANG][k]:TX.ar[k]; }
+function applyLang(){
+  document.documentElement.lang=LANG; document.documentElement.dir=LANG==='en'?'ltr':'rtl'; window.RTM_LANG=LANG;
+  document.querySelectorAll('[data-i]').forEach(function(e){ e.textContent=t(e.dataset.i); });
+  document.querySelectorAll('[data-ih]').forEach(function(e){ e.innerHTML=t(e.dataset.ih); });
+  document.querySelectorAll('[data-ip]').forEach(function(e){ e.placeholder=t(e.dataset.ip); });
+  document.querySelectorAll('[data-it]').forEach(function(e){ e.title=t(e.dataset.it); });
+  $('subTitle').textContent=t('sub'); $('subTitle').dir=LANG==='en'?'rtl':'ltr'; $('subTitle').className=LANG==='en'?'small dim':'en small dim';
+  document.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===LANG); });
+  document.title=LANG==='en'?'Room to move?':'مساحة للحركة؟';
+  PAL_PTS=t('pal'); var P=t('ph'); Object.keys(P).forEach(function(k){ if(PHASE[k]){ PHASE[k].t=P[k][0]; PHASE[k].pts=P[k][1]; PHASE[k].edit=P[k][2]||undefined; PHASE[k].next=P[k][3]; } });
+  STAGE_NAME={1:t('stage1'), 2:t('stage2')};
+  INTRO={2:{step:t('intro2')[0], t:t('intro2')[1], p:t('intro2')[2]}, 3:{step:t('intro3')[0], t:t('intro3')[1], p:t('intro3')[2]}};
+}
+$('langsw').addEventListener('click', function(e){ var b=e.target.closest('button'); if(!b) return; LANG=b.dataset.lang; try{ localStorage.setItem('rtm.lang', LANG); }catch(x){} applyLang(); });
+
 function show(n){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('on'); }); $('s'+n).classList.add('on'); window.scrollTo(0,0); if(n===2&&b1) b1.resize(); if(n===3&&b2) b2.resize(); }
 
-if(!ALLOW_REPEAT && localStorage.getItem(SENT)){ $('thanksTitle').textContent='شاركتَ من قبل.'; $('thanksText').textContent='شكرًا لك، خطوطك محفوظة.'; show(4); }
+if(!ALLOW_REPEAT && localStorage.getItem(SENT)) setTimeout(function(){ $('thanksTitle').textContent=t('already'); $('thanksText').textContent=t('alreadyText'); show(4); }, 0);
 
 /* 0 */
 $('gender').addEventListener('click', function(e){
@@ -267,10 +366,10 @@ $('start').onclick=function(){ T0=Date.now(); LOG=[]; lg('gender',state.g); show
 /* 1 */
 function find(){
   var q=$('q').value.trim(); if(!q) return;
-  $('findmsg').textContent='جارٍ البحث…'; $('results').innerHTML='';
+  $('findmsg').textContent=t('searching'); $('results').innerHTML='';
   RTM.geocode(q).then(function(a){
-    if(!a.length){ $('findmsg').textContent='لم نجد هذا المكان. اكتب اسم البلدة فقط، ثم حرّك الخريطة إلى شارعك.'; return; }
-    $('findmsg').textContent='اختر الأقرب إلى مكانك. في الخطوة التالية يمكنك تحريك الخريطة إلى المكان بالضبط.';
+    if(!a.length){ $('findmsg').textContent=t('notFoundLong'); return; }
+    $('findmsg').textContent=t('pick');
     a.forEach(function(r){
       var li=document.createElement('li');
       var b=document.createElement('b'); b.textContent=r.short;
@@ -279,7 +378,7 @@ function find(){
       li.onclick=function(){ choose(r, q); };
       $('results').appendChild(li);
     });
-  }).catch(function(){ $('findmsg').textContent='تعذّر البحث الآن. حاول مرة أخرى بعد لحظة.'; });
+  }).catch(function(){ $('findmsg').textContent=t('searchFail'); });
 }
 $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
@@ -327,11 +426,11 @@ function choose(r, typed, src){
   state.none1=false;
   show(2);
   if(!b1){
-    status('جارٍ تحميل الخريطة…');
+    status(t('mapLoading'));
     b1=new VMap($('cv1'), {kind:'close', lat:r.lat, lon:r.lon, zoom:18, onchange:upd1, onlog:function(a,d){ lg(a,d); }});
     b1.whenReady.then(function(m){
-      m.map.on('load', function(){ status(m.hasOvb?'':'(تجربة) مصدر البيوت الإضافي لم يتحمّل'); m.setLook(state.bg); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
-      m.map.on('error', function(e){ if(!m.ready) status('تعذّر تحميل الخريطة. تحقّق من الإنترنت وحاول مرة أخرى.', true); });
+      m.map.on('load', function(){ status(m.hasOvb?'':t('ovbFail')); m.setLook(state.bg); if(!m.hasOvb) setTimeout(function(){ status(''); }, 7000); });
+      m.map.on('error', function(e){ if(!m.ready) status(t('mapFail'), true); });
     });
   } else { b1.strokes=[]; b1.house=null; b1.exits=[]; houses(true); b1.flyTo(r.lat, r.lon, 18); }
   setPhase('locate');
@@ -350,11 +449,11 @@ function applyView(p){
 function setPhase(p){
   phase=p; var P=PHASE[p], st=STAGE[p], list=PH.filter(function(x){ return STAGE[x]===st; }), i=list.indexOf(p);
   lg('step',p);
-  $('stepNo').textContent=STAGE_NAME[st]+' · '+(i+1)+' من '+list.length;
+  $('stepNo').textContent=STAGE_NAME[st]+' · '+(i+1)+' '+t('of')+' '+list.length;
   $('phaseTitle').textContent=P.t; hint('hint2','demo1',P.pts,DEMO[p]); $('next1').textContent=P.next;
   $('stage1').classList.toggle('locating', p==='locate');
   $('search2wrap').classList.toggle('hide', p!=='locate'&&p!=='fearTown');
-  $('q2').placeholder=p==='fearTown'?'اسم بلد آخر':'ابحث: عربي، עברית، English';
+  $('q2').placeholder=p==='fearTown'?t('q2town'):t('q2');
   $('bar1').classList.toggle('hide', p==='locate');
   if(P.edit) $('editBtn1').textContent=P.edit;
   $('none1').classList.add('hide');
@@ -421,14 +520,14 @@ function updBar(id){ var bar=$(id), b=boardOf(id); if(!bar||!b) return;
   });
 });
 function closeFind(){
-  var q=$('q2').value.trim(); if(!q||!b1) return; lg('search',q.slice(0,60)); var ul=$('results2'); ul.innerHTML='<li class="dim">جارٍ البحث…</li>';
+  var q=$('q2').value.trim(); if(!q||!b1) return; lg('search',q.slice(0,60)); var ul=$('results2'); ul.innerHTML='<li class="dim">'+t('searching')+'</li>';
   RTM.geocode(q).then(function(a){
-    ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">لم نجد هذا المكان.</li>'; return; }
+    ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">'+t('notFound')+'</li>'; return; }
     a.slice(0,5).forEach(function(r){ var li=document.createElement('li'); li.textContent=r.short; var sp=document.createElement('span'); sp.textContent=r.name.split(/[،,]/).slice(1,3).join('، '); li.appendChild(sp);
       li.onclick=function(){ ul.innerHTML=''; $('q2').blur();
         if(phase==='fearTown'){ state.town={short:r.short, lat:+r.lat.toFixed(5), lon:+r.lon.toFixed(5)}; lg('town',r.short); b1.flyTo(r.lat, r.lon, 13.8); return; }
         state.place.short=r.short; state.place.name=r.name; b1.flyTo(r.lat, r.lon, 18.5); }; ul.appendChild(li); });
-  }).catch(function(){ ul.innerHTML='<li class="dim">تعذّر البحث الآن.</li>'; });
+  }).catch(function(){ ul.innerHTML='<li class="dim">'+t('searchFailShort')+'</li>'; });
 }
 $('find2').onclick=closeFind;
 $('q2').addEventListener('keydown', function(e){ if(e.key==='Enter') closeFind(); });
@@ -438,26 +537,26 @@ $('bgsw').addEventListener('click', function(e){
   this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b1) b1.setLook(state.bg); lg('look',state.bg);
 });
 $('gps').onclick=function(){
-  if(!navigator.geolocation){ $('gpsmsg').textContent='هذا الهاتف لا يسمح بتحديد الموقع. اكتب اسم المكان.'; return; }
-  $('gpsmsg').textContent='جارٍ تحديد موقعك…';
+  if(!navigator.geolocation){ $('gpsmsg').textContent=t('gpsNo'); return; }
+  $('gpsmsg').textContent=t('gpsWait');
   navigator.geolocation.getCurrentPosition(function(p){
     var la=p.coords.latitude, lo=p.coords.longitude;
-    if(!(la>29.45&&la<33.35&&lo>34.2&&lo<35.9)){ $('gpsmsg').textContent='موقعك خارج حدود الخريطة. اكتب اسم المكان.'; return; }
+    if(!(la>29.45&&la<33.35&&lo>34.2&&lo<35.9)){ $('gpsmsg').textContent=t('gpsOut'); return; }
     RTM.reverse(la,lo).then(function(r){ $('gpsmsg').textContent=''; choose({short:r.short, name:r.name, lat:la, lon:lo}, '', 'gps'); });
-  }, function(){ $('gpsmsg').textContent='لم نتمكّن من معرفة موقعك. اسمح للمتصفح بالوصول إلى الموقع، أو اكتب اسم المكان.'; },
+  }, function(){ $('gpsmsg').textContent=t('gpsFail'); },
   {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
 };
 
 function palFind(){
-  var q=$('pq').value.trim(); if(!q||!b2) return; var ul=$('presults'); ul.innerHTML='<li class="dim">جارٍ البحث…</li>';
+  var q=$('pq').value.trim(); if(!q||!b2) return; var ul=$('presults'); ul.innerHTML='<li class="dim">'+t('searching')+'</li>';
   RTM.geocode(q).then(function(a){
-    ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">لم نجد هذا المكان.</li>'; return; }
+    ul.innerHTML=''; if(!a.length){ ul.innerHTML='<li class="dim">'+t('notFound')+'</li>'; return; }
     a.slice(0,5).forEach(function(r){
       var li=document.createElement('li'); li.textContent=r.short; var sp=document.createElement('span'); sp.textContent=r.name.split('،').slice(1,3).join('،'); li.appendChild(sp);
       li.onclick=function(){ ul.innerHTML=''; $('pq').blur(); b2.flyTo(r.lat, r.lon, 13.5); };
       ul.appendChild(li);
     });
-  }).catch(function(){ ul.innerHTML='<li class="dim">تعذّر البحث الآن.</li>'; });
+  }).catch(function(){ ul.innerHTML='<li class="dim">'+t('searchFailShort')+'</li>'; });
 }
 $('pfind').onclick=palFind;
 $('pq').addEventListener('keydown', function(e){ if(e.key==='Enter') palFind(); });
@@ -466,8 +565,8 @@ $('bgsw2').addEventListener('click', function(e){
   var bt=e.target.closest('button'); if(!bt) return; state.bg2=bt.dataset.bg;
   this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===bt); }); if(b2) b2.setLook(state.bg2); lg('pal:look',state.bg2);
 });
-$('houses1').onclick=function(){ state.houses1=!state.houses1; this.textContent=state.houses1?'أخفِ البيوت':'أضف البيوت'; this.classList.toggle('on', state.houses1); houses(state.houses1); lg('houses',state.houses1?1:0); };
-$('houses2').onclick=function(){ state.houses2=!state.houses2; this.textContent=state.houses2?'بيوت: ظاهرة':'بيوت: مخفية'; this.classList.toggle('on', state.houses2); if(b2) b2.setLook(null, state.houses2); };
+$('houses1').onclick=function(){ state.houses1=!state.houses1; this.textContent=state.houses1?t('housesHide'):t('housesAdd'); this.classList.toggle('on', state.houses1); houses(state.houses1); lg('houses',state.houses1?1:0); };
+$('houses2').onclick=function(){ state.houses2=!state.houses2; this.textContent=state.houses2?t('houses2on'):t('houses2off'); this.classList.toggle('on', state.houses2); if(b2) b2.setLook(null, state.houses2); };
 
 /* 3 */
 function goPal(){
@@ -493,10 +592,10 @@ document.querySelectorAll('.zoom').forEach(function(z){
 function pts6(list){ return (list||[]).map(function(p){ return [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)]; }); }
 function round(strokes, d){ var k=Math.pow(10,d); return strokes.map(function(s){ return s.map(function(p){ return [Math.round(p[0]*k)/k, Math.round(p[1]*k)/k]; }); }); }
 function submit(){
-  var btn=$('send'); btn.disabled=true; btn.textContent='جارٍ الإرسال…';
+  var btn=$('send'); btn.disabled=true; btn.textContent=t('sending');
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-    v:3, lang:'ar', g:state.g, place:state.place, bg:state.bg, town:state.town||null,
+    v:3, lang:LANG, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
     start:(function(d){ function z(n){ return (n<10?'0':'')+n; } return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes()); })(new Date(T0)),
     hour:new Date(T0).getHours(), tz:-new Date(T0).getTimezoneOffset(), dur:Math.round((Date.now()-T0)/1000),
     closeTags:b1?b1.tags.slice():[], log:LOG.slice(),
@@ -510,10 +609,11 @@ function submit(){
   if(body.length>45000){ e.close=round(b1.strokes,5); e.pal=round(b2.strokes,3); }
   RTM.send(e).then(function(r){
     if(r&&r.ok){ localStorage.setItem(SENT,'1'); show(4); }
-    else if(r&&r.full){ $('thanksTitle').textContent='اكتملت المشاركات.'; $('thanksText').textContent='شكرًا لك على رغبتك في المشاركة.'; show(4); }
+    else if(r&&r.full){ $('thanksTitle').textContent=t('full'); $('thanksText').textContent=t('fullText'); show(4); }
     else throw 0;
-  }).catch(function(){ btn.disabled=false; btn.textContent='أرسل'; alert('تعذّر الإرسال. حاول مرة أخرى.'); });
+  }).catch(function(){ btn.disabled=false; btn.textContent=t('send'); alert(t('sendFail')); });
 }
+applyLang();
 })();
 </script>
 </body>
