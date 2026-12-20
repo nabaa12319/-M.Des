@@ -180,7 +180,7 @@ td.num{font-family:Raleway,Arial,sans-serif}
     <span class="bsc"><span style="width:10px;display:inline-block"></span><button data-bs="50">٥٠ م</button><button data-bs="100">١٠٠ م</button><button data-bs="300">٣٠٠ م</button><button data-bs="1000">١ كم</button></span>
     <span class="blk">
     <span style="width:10px"></span>
-    <button data-bl="auto" class="on">تلقائي</button><button data-bl="map">خريطة</button><button data-bl="draw">رسم</button><button data-bl="sat">جوية</button>
+    <button data-bl="draw" class="on">أسود وأبيض</button><button data-bl="auto">تلقائي</button><button data-bl="map">خريطة</button><button data-bl="sat">جوية</button>
     <span style="width:10px"></span>
     <button id="bigRoom" class="on">المساحة المتبقية</button></span>
     <button id="bigClose">إغلاق ✕</button>
@@ -465,7 +465,7 @@ $('delbtn').onclick=function(){
 };
 
 /* ---------- one participant, big, on the real map ---------- */
-var big={sc:300, list:[], i:0, tab:'circle', look:'auto', roomOn:true, vm:null, rc:null};
+var big={sc:300, list:[], i:0, tab:'circle', look:'draw', roomOn:true, vm:null, rc:null};
 function openBig(list, i){ big.list=list; big.i=i; big.tab='circle'; big.sc=SC; $('big').classList.add('on'); document.body.style.overflow='hidden'; setBtns(); buildBig(); }
 function closeBig(){ $('big').classList.remove('on'); document.body.style.overflow=''; killMap(); }
 function killMap(){ if(big.vm&&big.vm.map){ try{ big.vm.map.remove(); }catch(e){} } big.vm=null; $('bigMap').innerHTML=''; }
