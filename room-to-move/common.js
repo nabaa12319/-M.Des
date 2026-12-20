@@ -4,7 +4,7 @@
 
 /* Paste the Google Apps Script Web app URL here after deploying Code.gs.
    While it is empty, the site saves to this browser only (test mode). */
-var ENDPOINT = '';
+var ENDPOINT = 'https://script.google.com/macros/s/AKfycbw5Wr0UtWyZEEj7zvyQt7DETcAoKIGOj4-eyiNqQvpc9NYOf2BEJZs2vvoZdJT8xkPU/exec';
 var LOCAL = 'rtm.local.v1';
 
 var C = { bg:'#0B0B0B', line:'#F2F0EB', dim:'rgba(242,240,235,.45)', red:'#D7261E', redSoft:'rgba(215,38,30,.35)' };
