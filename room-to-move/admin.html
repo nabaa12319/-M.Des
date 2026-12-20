@@ -176,11 +176,13 @@ td.num{font-family:Raleway,Arial,sans-serif}
     <span class="who" id="bigWho"></span>
     <button id="bigPrev" title="السابق">→</button><button id="bigNext" title="التالي">←</button>
     <span class="sp"></span>
-    <button data-bt="close" class="on">قرب البيت</button><button data-bt="pal">فلسطين</button>
+    <button data-bt="circle" class="on">الدائرة</button><button data-bt="close">على الخريطة</button><button data-bt="pal">فلسطين</button>
+    <span class="bsc"><span style="width:10px;display:inline-block"></span><button data-bs="50">٥٠ م</button><button data-bs="100">١٠٠ م</button><button data-bs="300">٣٠٠ م</button><button data-bs="1000">١ كم</button></span>
+    <span class="blk">
     <span style="width:10px"></span>
     <button data-bl="auto" class="on">تلقائي</button><button data-bl="map">خريطة</button><button data-bl="draw">رسم</button><button data-bl="sat">جوية</button>
     <span style="width:10px"></span>
-    <button id="bigRoom" class="on">المساحة المتبقية</button>
+    <button id="bigRoom" class="on">المساحة المتبقية</button></span>
     <button id="bigClose">إغلاق ✕</button>
   </div>
   <div class="body">
@@ -229,6 +231,8 @@ function local(d){
 }
 function segsOf(d, L){ var out=[]; (d.close||[]).forEach(function(s){ for(var i=1;i<s.length;i++) out.push([L(s[i-1]), L(s[i])]); if(s.length===1) out.push([L(s[0]),L(s[0])]); }); return out; }
 function ptSeg(p, a, b){ var dx=b[0]-a[0], dy=b[1]-a[1], l=dx*dx+dy*dy, t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0; var x=a[0]+t*dx-p[0], y=a[1]+t*dy-p[1]; return Math.sqrt(x*x+y*y); }
+function crossAB(p,q,a,b){ function o(u,v,w){ return (v[0]-u[0])*(w[1]-u[1])-(v[1]-u[1])*(w[0]-u[0]); } var d1=o(p,q,a), d2=o(p,q,b), d3=o(a,b,p), d4=o(a,b,q); return ((d1>0)!==(d2>0))&&((d3>0)!==(d4>0)); }
+function blocks(p, segs){ return segs.some(function(s){ return crossAB([0,0],p,s[0],s[1]); }); }
 function minDist(p, segs){ var m=Infinity; segs.forEach(function(s){ m=Math.min(m, ptSeg(p,s[0],s[1])); }); return m; }
 function rayHit(ang, segs){
   var dx=Math.cos(ang), dy=Math.sin(ang), best=Infinity;
@@ -257,7 +261,7 @@ function metrics(d){
   var poly=d.house&&d.house.poly, inL=0, allL=0;
   if(poly&&poly.length>2) c.forEach(function(s){ for(var i=1;i<s.length;i++){ var Lm=RTM.distM(s[i-1],s[i]), n=Math.max(1,Math.min(60,Math.round(Lm))); for(var k=0;k<n;k++){ var f=(k+.5)/n, pt=[s[i-1][0]+(s[i][0]-s[i-1][0])*f, s[i-1][1]+(s[i][1]-s[i-1][1])*f]; allL+=Lm/n; if(inPoly(pt,poly)) inL+=Lm/n; } } });
   var ex=d.exits||[], wins=(d.house&&d.house.wins)||[];
-  var exB=segs.length?ex.filter(function(x){ return minDist(L(x), segs)<NEAR; }).length:0;
+  var exCut=ex.map(function(x){ var q=L(x); return segs.length>0&&(blocks(q, segs)||minDist(q, segs)<NEAR); }), exB=exCut.filter(Boolean).length;
   var wB=segs.length?wins.filter(function(w){ return minDist(L(w), segs)<NEAR; }).length:0;
   var lg=d.log||[], cnt=function(re){ return lg.filter(function(x){ return re.test(x[1]); }).length; };
   d.m={
@@ -265,7 +269,7 @@ function metrics(d){
     nearest:near==null?'':Math.round(near), far:far,
     palN:p.length, palLen:+(p.reduce(function(a,s){ return a+RTM.lineLen(s); },0)/1000).toFixed(1),
     byScale:by, inPct:allL?Math.round(100*inL/allL):'', outPct:allL?100-Math.round(100*inL/allL):'',
-    wins:wins.length, winsB:wB, exits:ex.length, exitsB:exB,
+    wins:wins.length, winsB:wB, exits:ex.length, exitsB:exB, exCut:exCut,
     actions:lg.length, undo:cnt(/undo$/), redo:cnt(/redo$/), erase:cnt(/erase$|clear$/)
   };
 }
@@ -349,8 +353,8 @@ function drawOverview(f){
   tile(show(S.closed,'%'), 'اتجاهات مُغلقة', 'من كل الاتجاهات حول البيت، كم منها يقطعه خط خوف داخل الدائرة.', true);
   tile(show(S.nearest,' م'), 'أقرب خط خوف للبيت', 'الوسيط: نصف المشاركين رسموا أقرب من هذا.');
   tile(show(S.inside,'%'), 'رسموا خوفًا داخل البيت', 'من الذين رسموا خطوطًا.');
-  tile(show(S.exB,'%'), 'مخارج الحارة يقطعها خوف', 'مخرج على بعد أقل من '+NEAR+' م من خط أحمر. المعدّل: '+show(S.exits)+' مخرج لكل شخص.', true);
-  tile(show(S.allExB,'%'), 'كل مخارجهم مسدودة', 'من الذين وضعوا مخارج: كل مخرج عندهم قريب من خط خوف.');
+  tile(show(S.exB,'%'), 'مخارج الحارة يقطعها خوف', 'خط خوف يقف بين البيت والمخرج، أو المخرج على بعد أقل من '+NEAR+' م من خط أحمر. المعدّل: '+show(S.exits)+' مخرج لكل شخص.', true);
+  tile(show(S.allExB,'%'), 'كل مخارجهم مسدودة', 'من الذين وضعوا مخارج: كل مخرج عندهم يقطعه خط خوف. لا طريق للخروج من الحارة.');
   tile(show(S.winB,'%'), 'شبابيك قريبة من خط خوف', 'أقل من '+NEAR+' م. المعدّل: '+show(S.wins)+' شباك لكل شخص.');
   tile(show(S.pal,'%'), 'رسموا على خريطة فلسطين', null);
   tile(show(S.hes,'%'), 'تردّدوا', 'مسحوا أو تراجعوا مرة واحدة على الأقل أثناء الرسم.');
@@ -401,7 +405,7 @@ function drawOverview(f){
 }
 
 /* ---------- participants: same scale, home in the middle ---------- */
-function drawMini(cv, d, scale){
+function drawMini(cv, d, scale, big){
   var r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1, W=r.width, H=r.height;
   cv.width=W*dpr; cv.height=H*dpr; var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
   c.fillStyle='#0B0B0B'; c.fillRect(0,0,W,H);
@@ -416,11 +420,17 @@ function drawMini(cv, d, scale){
   if(H0&&H0.poly&&H0.poly.length>2){ c.beginPath(); H0.poly.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath(); c.fillStyle='rgba(242,240,235,.25)'; c.fill(); c.strokeStyle='#F2F0EB'; c.lineWidth=1.4; c.stroke();
     (H0.wins||[]).forEach(function(w){ var s=S(L(w)); c.fillStyle='#0B0B0B'; c.fillRect(s[0]-2.5,s[1]-2.5,5,5); c.strokeStyle='#F2F0EB'; c.lineWidth=1; c.strokeRect(s[0]-2.5,s[1]-2.5,5,5); }); }
   else { c.fillStyle='#F2F0EB'; c.beginPath(); c.arc(W/2,H/2,3,0,7); c.fill(); }
-  (d.exits||[]).forEach(function(x){ var s=S(L(x)); c.beginPath(); c.arc(s[0],s[1],5,0,7); c.fillStyle='#0B0B0B'; c.fill(); c.strokeStyle='#F2F0EB'; c.lineWidth=1.3; c.stroke();
-    c.beginPath(); c.moveTo(s[0]-2,s[1]+1.5); c.lineTo(s[0],s[1]-2); c.lineTo(s[0]+2,s[1]+1.5); c.stroke(); });
-  c.lineCap='round'; c.lineJoin='round'; c.strokeStyle='#D7261E'; c.lineWidth=2.2;
+  var Z=big?2:1;
+  (d.exits||[]).forEach(function(x,i){ var s=S(L(x)), cut=d.m.exCut&&d.m.exCut[i], col=cut?'#D7261E':'#F2F0EB';
+    if(cut){ c.setLineDash([2*Z,4*Z]); c.strokeStyle='rgba(215,38,30,.7)'; c.lineWidth=Z; c.beginPath(); c.moveTo(W/2,H/2); c.lineTo(s[0],s[1]); c.stroke(); c.setLineDash([]); }
+    c.beginPath(); c.arc(s[0],s[1],5*Z,0,7); c.fillStyle='#0B0B0B'; c.fill(); c.strokeStyle=col; c.lineWidth=1.3*Z; c.stroke();
+    c.beginPath(); c.moveTo(s[0]-2*Z,s[1]+1.5*Z); c.lineTo(s[0],s[1]-2*Z); c.lineTo(s[0]+2*Z,s[1]+1.5*Z); c.stroke();
+    if(big){ c.font='13px Cairo, Arial'; c.textAlign='right'; c.textBaseline='middle'; c.fillStyle=col; c.fillText(cut?'مخرج مقطوع':'مخرج', s[0]-14, s[1]); } });
+  c.lineCap='round'; c.lineJoin='round'; c.strokeStyle='#D7261E'; c.lineWidth=big?3.2:2.2;
   (d.close||[]).forEach(function(st){ c.beginPath(); st.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.stroke(); });
-  c.fillStyle='rgba(242,240,235,.45)'; c.font='10px Raleway, Arial'; c.textAlign='left'; c.fillText(scale<1000?scale+' m':'1 km', 6, H-6);
+  c.fillStyle='rgba(242,240,235,.45)'; c.font=(big?13:10)+'px Raleway, Arial'; c.textAlign='left'; c.textBaseline='alphabetic'; c.fillText(scale<1000?scale+' m':'1 km', 6, H-6);
+  if(big){ [1/3,2/3,1].forEach(function(f){ var m=Math.round(scale*f); c.textAlign='center'; c.fillText(m+' m', W/2, H/2-m*k-5); });
+    if(d.m.closeN){ var rm=room(d, scale); c.font='15px Cairo, Arial'; c.textAlign='left'; c.fillStyle='#F2F0EB'; c.fillText('مفتوح '+rm.area+'% · اتجاهات مُغلقة '+rm.closed+'%', 12, 24); } }
 }
 function drawPlaces(f){
   var g=$('grid'); g.innerHTML='';
@@ -455,14 +465,16 @@ $('delbtn').onclick=function(){
 };
 
 /* ---------- one participant, big, on the real map ---------- */
-var big={list:[], i:0, tab:'close', look:'auto', roomOn:true, vm:null, rc:null};
-function openBig(list, i){ big.list=list; big.i=i; big.tab='close'; $('big').classList.add('on'); document.body.style.overflow='hidden'; setBtns(); buildBig(); }
+var big={sc:300, list:[], i:0, tab:'circle', look:'auto', roomOn:true, vm:null, rc:null};
+function openBig(list, i){ big.list=list; big.i=i; big.tab='circle'; big.sc=SC; $('big').classList.add('on'); document.body.style.overflow='hidden'; setBtns(); buildBig(); }
 function closeBig(){ $('big').classList.remove('on'); document.body.style.overflow=''; killMap(); }
 function killMap(){ if(big.vm&&big.vm.map){ try{ big.vm.map.remove(); }catch(e){} } big.vm=null; $('bigMap').innerHTML=''; }
 function setBtns(){
   document.querySelectorAll('[data-bt]').forEach(function(x){ x.classList.toggle('on', x.dataset.bt===big.tab); });
   document.querySelectorAll('[data-bl]').forEach(function(x){ x.classList.toggle('on', x.dataset.bl===big.look); });
   $('bigRoom').classList.toggle('on', big.roomOn); $('bigRoom').style.display=big.tab==='close'?'':'none';
+  document.querySelectorAll('[data-bs]').forEach(function(x){ x.classList.toggle('on', +x.dataset.bs===big.sc); });
+  document.querySelector('#big .bsc').style.display=big.tab==='circle'?'':'none'; document.querySelector('#big .blk').style.display=big.tab==='circle'?'none':'';
 }
 function row(side, k, v){ var r=el('div','row'); r.appendChild(el('span',null,k)); r.appendChild(el('b',null,v)); side.appendChild(r); }
 function buildBig(){
@@ -477,7 +489,7 @@ function buildBig(){
   if(d.m.closeN){ [200,500,1000].forEach(function(r){ var x=room(d,r); row(s,'مفتوح في دائرة '+(r<1000?r+' م':'١ كم'), x.area+'%'); }); row(s,'اتجاهات مُغلقة ('+(R<1000?R+' م':'١ كم')+')', room(d,R).closed+'%'); }
   if(d.m.inPct!=='') row(s,'من الخطوط داخل البيت', d.m.inPct+'%');
   row(s,'شبابيك', d.m.wins+(d.m.winsB?' · '+d.m.winsB+' قرب خوف':''));
-  row(s,'مخارج الحارة', d.m.exits+(d.m.exits?' · '+d.m.exitsB+' يقطعها خوف':''));
+  row(s,'مخارج الحارة', d.m.exits+(d.m.exits?' · '+d.m.exitsB+' مقطوعة':''));
   var by=d.m.byScale; row(s,'حول البيت / الحارة / البلد', by.house+' / '+by.hood+' / '+by.town);
   if(d.house) row(s,'شكل البيت', d.house.auto?'من الخريطة':'رسمه/ا بنفسه/ا');
   s.appendChild(el('h3',null,'فلسطين'));
@@ -488,6 +500,12 @@ function buildBig(){
   row(s,'مسح / تراجع', d.m.erase+' / '+d.m.undo);
 
   var box=$('bigMap'), host=el('div','host'); box.appendChild(host);
+  if(big.tab==='circle'){
+    var cv=el('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%'; host.appendChild(cv);
+    var drawC=function(){ drawMini(cv, d, big.sc, true); }; big.paint=null; big.redraw=drawC; requestAnimationFrame(drawC);
+    var kk=el('div','key'); kk.innerHTML='<i></i>خط خوف<br><i class="w"></i>المساحة المتبقية'; box.appendChild(kk);
+    return;
+  }
   var key=el('div','key'); key.innerHTML=big.tab==='close'?'<i></i>خط خوف<br><i class="w"></i>المساحة المتبقية':'<i></i>خط خوف'; box.appendChild(key);
   if(big.tab==='close'){
     var vm=big.vm=new VMap(host, {kind:'close', lat:d.place.lat, lon:d.place.lon, zoom:17, look:big.look});
@@ -518,6 +536,8 @@ function buildBig(){
 }
 document.querySelectorAll('[data-bt]').forEach(function(b){ b.onclick=function(){ big.tab=b.dataset.bt; setBtns(); buildBig(); }; });
 document.querySelectorAll('[data-bl]').forEach(function(b){ b.onclick=function(){ big.look=b.dataset.bl; setBtns(); if(big.vm&&big.vm.ready) big.vm.setLook(big.look, big.tab==='pal'?false:undefined); }; });
+document.querySelectorAll('[data-bs]').forEach(function(b){ b.onclick=function(){ big.sc=+b.dataset.bs; setBtns(); if(big.redraw) big.redraw(); }; });
+window.addEventListener('resize', function(){ if(big.tab==='circle'&&big.redraw&&$('big').classList.contains('on')) big.redraw(); });
 $('bigRoom').onclick=function(){ big.roomOn=!big.roomOn; setBtns(); if(big.paint) big.paint(); };
 $('bigClose').onclick=closeBig;
 $('bigPrev').onclick=function(){ if(big.i>0){ big.i--; buildBig(); } };
