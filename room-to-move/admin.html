@@ -207,7 +207,7 @@ function start(){
   if(!KEY){ $('gate').style.display='block'; return; }
   load();
 }
-$('enter').onclick=function(){ KEY=$('key').value.trim(); load(); };
+$('enter').onclick=function(){ KEY=$('key').value.trim(); $('gatemsg').textContent='جارٍ الفحص…'; load(); };
 $('key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('enter').click(); });
 
 function load(){
@@ -220,7 +220,7 @@ function load(){
     rows.forEach(metrics);
     rows.sort(function(a,b){ return new Date(b.ts)-new Date(a.ts); });
     render();
-  }).catch(function(){ $('count').textContent='تعذّر التحميل. افحصي نشر Apps Script.'; });
+  }).catch(function(){ $('count').textContent='تعذّر التحميل.'; $('gatemsg').textContent='لا يوجد اتصال بالـGoogle Sheet. افحصي النشر: Who has access = Anyone.'; });
 }
 $('refresh').onclick=load;
 
