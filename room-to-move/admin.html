@@ -306,7 +306,7 @@ function metrics(d){
   d._hits=[]; for(var i=0;i<RAYS;i++) d._hits.push(segs.length?rayHit(2*Math.PI*i/RAYS, segs):Infinity);
   var near=segs.length?minDist(O, segs):null, far=0;
   segs.forEach(function(s){ far=Math.max(far, Math.hypot(s[0][0],s[0][1]), Math.hypot(s[1][0],s[1][1])); });
-  var tags=d.closeTags||[], by={house:0, hood:0, town:0, other:0};
+  var tags=d.closeTags||[], by={'in':0, house:0, hood:0, town:0, other:0};
   c.forEach(function(s,i){ var t=tags[i]; if(by[t]!=null) by[t]++; else by.other++; });
   var poly=d.house&&d.house.poly, inL=0, allL=0;
   if(poly&&poly.length>2) c.forEach(function(s){ for(var i=1;i<s.length;i++){ var Lm=RTM.distM(s[i-1],s[i]), n=Math.max(1,Math.min(60,Math.round(Lm))); for(var k=0;k<n;k++){ var f=(k+.5)/n, pt=[s[i-1][0]+(s[i][0]-s[i-1][0])*f, s[i-1][1]+(s[i][1]-s[i-1][1])*f]; allL+=Lm/n; if(inPoly(pt,poly)) inL+=Lm/n; } } });
@@ -431,9 +431,9 @@ function drawOverview(f){
   bars('كم بقي من المساحة؟', 'كل شخص حسب المساحة التي بقيت مفتوحة في دائرة '+(R<1000?R+' م':'١ كم')+' حول بيته. إذا كانت الفرضية صحيحة، يتجمّع الناس في الأعلى.',
     [['أقل من ٢٠%',rc[0]],['٢٠–٤٠%',rc[1]],['٤٠–٦٠%',rc[2]],['٦٠–٨٠%',rc[3]],['٨٠–١٠٠%',rc[4]]], drew.length, true);
 
-  var by={house:0,hood:0,town:0,other:0}; f.forEach(function(d){ for(var k in by) by[k]+=d.m.byScale[k]||0; });
-  var tot=by.house+by.hood+by.town+by.other;
-  var sc=[['حول البيت',by.house],['الحارة',by.hood],['البلد',by.town]]; if(by.other) sc.push(['بدون مقياس',by.other]);
+  var by={'in':0,house:0,hood:0,town:0,other:0}; f.forEach(function(d){ for(var k in by) by[k]+=d.m.byScale[k]||0; });
+  var tot=by['in']+by.house+by.hood+by.town+by.other;
+  var sc=[['داخل البيت',by['in']],['الحارة',by.house],['منطقة البيت',by.hood],['البلد',by.town]]; if(by.other) sc.push(['بدون مقياس',by.other]);
   bars('على أي مقياس رسموا؟', 'كل الخطوط الحمراء القريبة ('+tot+' خطًا)، حسب المقياس الذي رُسمت فيه.', sc, tot);
 
   /* women / men table */
@@ -467,8 +467,7 @@ function drawMini(cv, d, scale, big){
   if(d.m.closeN){ var rm=room(d, scale); c.beginPath(); rm.free.forEach(function(f,i){ var a=2*Math.PI*i/RAYS, s=S([Math.cos(a)*f, Math.sin(a)*f]); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath();
     c.fillStyle='rgba(242,240,235,.07)'; c.fill(); c.setLineDash([4,3]); c.strokeStyle='rgba(242,240,235,.6)'; c.stroke(); c.setLineDash([]); }
   var H0=d.house;
-  if(H0&&H0.poly&&H0.poly.length>2){ c.beginPath(); H0.poly.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath(); c.fillStyle='rgba(242,240,235,.25)'; c.fill(); c.strokeStyle='#F2F0EB'; c.lineWidth=1.4; c.stroke();
-    (H0.wins||[]).forEach(function(w){ var s=S(L(w)); c.fillStyle='#0B0B0B'; c.fillRect(s[0]-2.5,s[1]-2.5,5,5); c.strokeStyle='#F2F0EB'; c.lineWidth=1; c.strokeRect(s[0]-2.5,s[1]-2.5,5,5); }); }
+  if(H0&&H0.poly&&H0.poly.length>2){ c.beginPath(); H0.poly.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath(); c.fillStyle='#F2F0EB'; c.fill(); c.strokeStyle='#F2F0EB'; c.lineWidth=1; c.stroke(); }
   else { c.fillStyle='#F2F0EB'; c.beginPath(); c.arc(W/2,H/2,3,0,7); c.fill(); }
   var Z=big?2:1;
   (d.exits||[]).forEach(function(x,i){ var s=S(L(x)), cut=d.m.exCut&&d.m.exCut[i], col=cut?'#D7261E':'#F2F0EB';
@@ -575,7 +574,7 @@ function buildBig(){
   if(d.m.inPct!=='') row(s,'من الخطوط داخل البيت', d.m.inPct+'%');
   row(s,'شبابيك', d.m.wins+(d.m.winsB?' · '+d.m.winsB+' قرب خوف':''));
   row(s,'مخارج الحارة', d.m.exits+(d.m.exits?' · '+d.m.exitsB+' مقطوعة':''));
-  var by=d.m.byScale; row(s,'حول البيت / الحارة / البلد', by.house+' / '+by.hood+' / '+by.town);
+  var by=d.m.byScale; row(s,'داخل البيت / الحارة / المنطقة / البلد', (by['in']||0)+' / '+by.house+' / '+by.hood+' / '+by.town);
   if(d.house) row(s,'شكل البيت', d.house.auto?'من الخريطة':'رسمه/ا بنفسه/ا');
   if(d.fix&&(d.fix.house||d.fix.exits)){ var nt=el('p',null,'هذه المشاركة حُفظت قبل إصلاح خلل في الحفظ: '+(d.fix.house?'شكل البيت أُعيد من الخريطة في نفس المكان'+(d.house&&!d.house.auto?' (كان مرسومًا باليد، فهو تقريبي)':'')+'. ':'')+(d.fix.exits?'المخارج أُعيدت من سجلّ الحركات.':''));
     nt.style.cssText='font-size:12px;color:var(--dim);line-height:1.7;margin-top:8px'; s.appendChild(nt); }
@@ -714,7 +713,7 @@ var COLS=[['Date','التاريخ',function(d){ return new Date(d.ts).toISOStrin
   ['Windows','شبابيك',function(d){ return d.m.wins; }],['Windows near fear','شبابيك قرب خوف',function(d){ return d.m.winsB; }],
   ['Exits','مخارج',function(d){ return d.m.exits; }],['Exits cut by fear','مخارج يقطعها خوف',function(d){ return d.m.exitsB; }],
   ['No borders (close)','لا حدود (قرب البيت)',function(d){ return d.noneClose?'yes':''; }],['Close lines','خطوط قرب البيت',function(d){ return d.m.closeN; }],['Close length (m)','طول الخطوط (م)',function(d){ return d.m.closeLen; }],
-  ['Lines near house','خطوط حول البيت',function(d){ return d.m.byScale.house; }],['Lines in neighbourhood','خطوط بالحارة',function(d){ return d.m.byScale.hood; }],['Lines in town','خطوط بالبلد',function(d){ return d.m.byScale.town; }],
+  ['Lines inside house','خطوط داخل البيت',function(d){ return d.m.byScale['in']; }],['Lines in neighbourhood (near house)','خطوط بالحارة',function(d){ return d.m.byScale.house; }],['Lines in home area','خطوط بمنطقة البيت',function(d){ return d.m.byScale.hood; }],['Lines in town','خطوط بالبلد',function(d){ return d.m.byScale.town; }],
   ['Inside house % (approx.)','داخل البيت %',function(d){ return d.m.inPct; }],
   ['Nearest line (m)','أقرب خط (م)',function(d){ return d.m.nearest; }],
   ['Open space 200 m %','مفتوح ٢٠٠ م %',function(d){ return d.m.closeN?room(d,200).area:''; }],['Open space 500 m %','مفتوح ٥٠٠ م %',function(d){ return d.m.closeN?room(d,500).area:''; }],['Open space 1 km %','مفتوح ١ كم %',function(d){ return d.m.closeN?room(d,1000).area:''; }],
