@@ -176,8 +176,8 @@ td.num{font-family:Raleway,Arial,sans-serif}
     <span class="who" id="bigWho"></span>
     <button id="bigPrev" title="السابق">→</button><button id="bigNext" title="التالي">←</button>
     <span class="sp"></span>
-    <button data-bt="circle" class="on">الدائرة</button><button data-bt="close">على الخريطة</button><button data-bt="pal">فلسطين</button>
-    <span class="bsc"><span style="width:10px;display:inline-block"></span><button data-bs="50">٥٠ م</button><button data-bs="100">١٠٠ م</button><button data-bs="300">٣٠٠ م</button><button data-bs="1000">١ كم</button></span>
+    <button data-bt="house">البيت</button><button data-bt="circle" class="on">الدائرة</button><button data-bt="close">على الخريطة</button><button data-bt="pal">فلسطين</button>
+    <span class="bsc"><span style="width:10px;display:inline-block"></span><button data-bs="25">٢٥ م</button><button data-bs="50">٥٠ م</button><button data-bs="100">١٠٠ م</button><button data-bs="300">٣٠٠ م</button><button data-bs="1000">١ كم</button></span>
     <span class="blk">
     <span style="width:10px"></span>
     <button data-bl="draw" class="on">أسود وأبيض</button><button data-bl="auto">تلقائي</button><button data-bl="map">خريطة</button><button data-bl="sat">جوية</button>
@@ -432,6 +432,41 @@ function drawMini(cv, d, scale, big){
   if(big){ [1/3,2/3,1].forEach(function(f){ var m=Math.round(scale*f); c.textAlign='center'; c.fillText(m+' m', W/2, H/2-m*k-5); });
     if(d.m.closeN){ var rm=room(d, scale); c.font='15px Cairo, Arial'; c.textAlign='left'; c.fillStyle='#F2F0EB'; c.fillText('مفتوح '+rm.area+'% · اتجاهات مُغلقة '+rm.closed+'%', 12, 24); } }
 }
+/* the house itself, as large as the screen allows: walls, windows at real size, exits and fear lines nearby */
+function drawHouse(cv, d){
+  var r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1, W=r.width, H=r.height;
+  cv.width=W*dpr; cv.height=H*dpr; var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle='#0B0B0B'; c.fillRect(0,0,W,H);
+  var L=d._L, Hs=d.house;
+  if(!Hs||!Hs.poly||Hs.poly.length<3){ c.fillStyle='rgba(242,240,235,.6)'; c.font='16px Cairo, Arial'; c.textAlign='center'; c.fillText('لا يوجد رسم للبيت في هذه المشاركة', W/2, H/2); return; }
+  var P=Hs.poly.map(L), xs=P.map(function(p){ return p[0]; }), ys=P.map(function(p){ return p[1]; });
+  var cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2, cy=(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2;
+  var span=Math.max(Math.max.apply(null,xs)-Math.min.apply(null,xs), Math.max.apply(null,ys)-Math.min.apply(null,ys), 6)*1.9;
+  var k=Math.min(W,H)/span; function S(p){ return [W/2+(p[0]-cx)*k, H/2-(p[1]-cy)*k]; }
+  /* metre grid */
+  var step=span>60?10:(span>25?5:1); c.strokeStyle='rgba(242,240,235,.06)'; c.lineWidth=1;
+  for(var gx=Math.floor((cx-W/2/k)/step)*step; gx<cx+W/2/k; gx+=step){ var a=S([gx,0])[0]; c.beginPath(); c.moveTo(a,0); c.lineTo(a,H); c.stroke(); }
+  for(var gy=Math.floor((cy-H/2/k)/step)*step; gy<cy+H/2/k; gy+=step){ var b=S([0,gy])[1]; c.beginPath(); c.moveTo(0,b); c.lineTo(W,b); c.stroke(); }
+  var SP=P.map(S);
+  c.beginPath(); SP.forEach(function(p,i){ i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }); c.closePath();
+  c.fillStyle='rgba(242,240,235,.1)'; c.fill(); c.lineWidth=4; c.strokeStyle='#F2F0EB'; c.lineJoin='miter'; c.stroke();
+  /* windows on their wall, real width */
+  (Hs.wins||[]).forEach(function(w, n){ var i=(w[2]||0)%SP.length, a=SP[i], b=SP[(i+1)%SP.length], s=S(L(w)), ang=Math.atan2(b[1]-a[1], b[0]-a[0]), len=Math.max(8,(w[3]||1.4)*k), th=Math.max(6,Math.min(14,len*.25));
+    var near=d.m.closeN&&minDist(L(w), d._segs)<NEAR;
+    c.save(); c.translate(s[0],s[1]); c.rotate(ang); c.fillStyle='#0B0B0B'; c.fillRect(-len/2,-th/2,len,th); c.strokeStyle=near?'#D7261E':'#F2F0EB'; c.lineWidth=1.6; c.strokeRect(-len/2,-th/2,len,th);
+    c.beginPath(); c.moveTo(-len/2,0); c.lineTo(len/2,0); c.stroke(); c.restore(); });
+  if(Hs.door){ var s0=S(L(Hs.door)); c.beginPath(); c.arc(s0[0],s0[1],7,0,7); c.fillStyle='#F2F0EB'; c.fill(); }
+  /* exits and fear lines (those far away run off the edge) */
+  var Z=2; (d.exits||[]).forEach(function(x,i){ var s=S(L(x)), cut=d.m.exCut&&d.m.exCut[i], col=cut?'#D7261E':'#F2F0EB'; if(s[0]<-20||s[1]<-20||s[0]>W+20||s[1]>H+20) return;
+    c.beginPath(); c.arc(s[0],s[1],10,0,7); c.fillStyle='#0B0B0B'; c.fill(); c.strokeStyle=col; c.lineWidth=2; c.stroke(); });
+  c.lineCap='round'; c.lineJoin='round'; c.strokeStyle='#D7261E'; c.lineWidth=4;
+  (d.close||[]).forEach(function(st){ c.beginPath(); st.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.stroke(); });
+  /* scale bar and legend */
+  var bar=step*k; c.strokeStyle='#F2F0EB'; c.lineWidth=2; c.beginPath(); c.moveTo(16,H-20); c.lineTo(16+bar,H-20); c.stroke();
+  c.fillStyle='rgba(242,240,235,.7)'; c.font='13px Raleway, Arial'; c.textAlign='left'; c.fillText(step+' m', 20+bar, H-15);
+  c.font='14px Cairo, Arial'; c.textAlign='right'; c.fillStyle='#F2F0EB';
+  c.fillText((Hs.wins||[]).length+' شبابيك'+(d.m.winsB?' · '+d.m.winsB+' قرب خط خوف (أحمر)':'')+' · شكل البيت '+(Hs.auto?'من الخريطة':'مرسوم باليد'), W-14, 24);
+}
 function drawPlaces(f){
   var g=$('grid'); g.innerHTML='';
   g.parentNode.classList.toggle('selecting', selecting);
@@ -474,7 +509,7 @@ function setBtns(){
   document.querySelectorAll('[data-bl]').forEach(function(x){ x.classList.toggle('on', x.dataset.bl===big.look); });
   $('bigRoom').classList.toggle('on', big.roomOn); $('bigRoom').style.display=big.tab==='close'?'':'none';
   document.querySelectorAll('[data-bs]').forEach(function(x){ x.classList.toggle('on', +x.dataset.bs===big.sc); });
-  document.querySelector('#big .bsc').style.display=big.tab==='circle'?'':'none'; document.querySelector('#big .blk').style.display=big.tab==='circle'?'none':'';
+  document.querySelector('#big .bsc').style.display=big.tab==='circle'?'':'none'; document.querySelector('#big .blk').style.display=(big.tab==='circle'||big.tab==='house')?'none':'';
 }
 function row(side, k, v){ var r=el('div','row'); r.appendChild(el('span',null,k)); r.appendChild(el('b',null,v)); side.appendChild(r); }
 function buildBig(){
@@ -500,6 +535,11 @@ function buildBig(){
   row(s,'مسح / تراجع', d.m.erase+' / '+d.m.undo);
 
   var box=$('bigMap'), host=el('div','host'); box.appendChild(host);
+  if(big.tab==='house'){
+    var hv=el('canvas'); hv.style.cssText='position:absolute;inset:0;width:100%;height:100%'; host.appendChild(hv);
+    var drawH=function(){ drawHouse(hv, d); }; big.paint=null; big.redraw=drawH; requestAnimationFrame(drawH);
+    return;
+  }
   if(big.tab==='circle'){
     var cv=el('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%'; host.appendChild(cv);
     var drawC=function(){ drawMini(cv, d, big.sc, true); }; big.paint=null; big.redraw=drawC; requestAnimationFrame(drawC);
@@ -515,7 +555,12 @@ function buildBig(){
       vm.setTool('pan');
       var pts=[[d.place.lat,d.place.lon]]; (d.close||[]).forEach(function(s){ pts=pts.concat(s); }); (d.exits||[]).forEach(function(x){ pts.push(x); }); if(vm.house) pts=pts.concat(vm.house.poly);
       var la=pts.map(function(p){ return p[0]; }), lo=pts.map(function(p){ return p[1]; });
-      var m=vm.map; m.fitBounds([[Math.min.apply(null,lo),Math.min.apply(null,la)],[Math.max.apply(null,lo),Math.max.apply(null,la)]], {padding:60, maxZoom:19, duration:0});
+      var m=vm.map, allB=[[Math.min.apply(null,lo),Math.min.apply(null,la)],[Math.max.apply(null,lo),Math.max.apply(null,la)]];
+      if(vm.house){ var hl=vm.house.poly.map(function(p){ return p[1]; }), ha=vm.house.poly.map(function(p){ return p[0]; });
+        m.fitBounds([[Math.min.apply(null,hl),Math.min.apply(null,ha)],[Math.max.apply(null,hl),Math.max.apply(null,ha)]], {padding:{top:140,bottom:140,left:140,right:140}, maxZoom:20, duration:0}); }
+      else m.jumpTo({center:[d.place.lon,d.place.lat], zoom:18});
+      var fb=el('button',null,'كل الرسمة'); fb.style.cssText='position:absolute;left:12px;top:12px;z-index:4;background:rgba(11,11,11,.85)'; box.appendChild(fb);
+      var near=true; fb.onclick=function(){ if(near) m.fitBounds(allB, {padding:60, maxZoom:19}); else if(vm.house) m.fitBounds([[Math.min.apply(null,hl),Math.min.apply(null,ha)],[Math.max.apply(null,hl),Math.max.apply(null,ha)]], {padding:140, maxZoom:20}); near=!near; fb.textContent=near?'كل الرسمة':'البيت عن قرب'; };
       /* the open space, dashed, above everything */
       var rc=el('canvas'); rc.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; host.appendChild(rc);
       function paint(){ var W=host.clientWidth, H=host.clientHeight, dpr=window.devicePixelRatio||1; if(rc.width!==W*dpr||rc.height!==H*dpr){ rc.width=W*dpr; rc.height=H*dpr; }
