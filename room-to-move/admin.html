@@ -1,131 +1,204 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Room to move? · Admin</title>
+<title>مساحة للحركة؟ · الإدارة</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pmtiles.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600&family=Raleway:wght@300;400;500&display=swap">
 <style>
-:root{--bg:#0B0B0B;--fg:#F2F0EB;--dim:rgba(242,240,235,.55);--line:rgba(242,240,235,.2);--red:#D7261E}
+:root{--bg:#0B0B0B;--fg:#F2F0EB;--dim:rgba(242,240,235,.55);--faint:rgba(242,240,235,.08);--line:rgba(242,240,235,.2);--red:#D7261E}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--fg);font-family:Raleway,Arial,sans-serif;min-height:100%}
-.ar{font-family:Cairo,Arial,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;padding:22px 28px 16px;border-bottom:1px solid var(--line)}
-header h1{font-weight:300;font-size:30px;letter-spacing:.02em}
+html,body{background:var(--bg);color:var(--fg);font-family:Cairo,Arial,sans-serif;min-height:100%}
+.en{font-family:Raleway,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;padding:20px 24px 14px;border-bottom:1px solid var(--line)}
+header h1{font-weight:300;font-size:28px}
+header h1 small{font-family:Raleway,Arial,sans-serif;font-size:14px;color:var(--dim);margin-right:10px}
 header .count{color:var(--dim);font-size:14px}
 header .sp{flex:1}
-button{font-family:inherit;cursor:pointer;border:1px solid var(--fg);background:transparent;color:var(--fg);font-size:13px;padding:8px 14px;letter-spacing:.04em}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--fg);background:transparent;color:var(--fg);font-size:14px;padding:7px 14px}
 button.on{border-color:var(--red);color:var(--red)}
 button.main{background:var(--fg);color:var(--bg)}
 button.danger{border-color:var(--red);color:var(--red)}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line)}
-.bar .lab{font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin:0 6px 0 14px}
-.bar .lab:first-child{margin-left:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)}
+.bar .lab{font-size:12px;color:var(--dim);margin:0 14px 0 4px}
+.bar .lab:first-child{margin-right:0}
 .view{display:none}
 .view.on{display:block}
 .mapwrap{position:relative;height:calc(100vh - 190px);min-height:480px}
 .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
-.zoom{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px}
+.zoom{position:absolute;left:16px;top:16px;display:flex;flex-direction:column;gap:6px;z-index:3}
 .zoom button{width:38px;height:38px;padding:0;font-size:18px;background:rgba(11,11,11,.7)}
-.note{position:absolute;left:18px;bottom:16px;font-size:12px;color:var(--dim);max-width:420px;line-height:1.6}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0}
-.card{background:var(--bg);padding:12px;position:relative;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.note{position:absolute;right:18px;bottom:16px;font-size:13px;color:var(--dim);max-width:460px;line-height:1.7;background:rgba(11,11,11,.7);padding:6px 10px}
+
+/* overview */
+.ov{padding:8px 24px 60px;max-width:1200px}
+.ov h2{font-weight:400;font-size:20px;margin:34px 0 6px}
+.ov .how{color:var(--dim);font-size:13px;line-height:1.8;max-width:760px;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));border-top:1px solid var(--line);border-right:1px solid var(--line)}
+.tile{padding:16px 18px 18px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tile b{display:block;font-family:Raleway,Arial,sans-serif;font-weight:300;font-size:40px;line-height:1.1}
+.tile b.red{color:var(--red)}
+.tile .t{font-size:15px;margin-top:4px}
+.tile .d{font-size:12px;color:var(--dim);line-height:1.7;margin-top:4px}
+.bars{max-width:760px}
+.brow{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;padding:6px 0;font-size:13px}
+.brow .track{height:18px;background:var(--faint);position:relative}
+.brow .fill{position:absolute;top:0;bottom:0;right:0;background:var(--red)}
+.brow .fill.w{background:var(--fg)}
+.brow .v{font-family:Raleway,Arial,sans-serif;color:var(--dim);text-align:left}
+.legend{font-size:12px;color:var(--dim);margin:4px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;margin:0 0 0 6px;vertical-align:middle}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:400;color:var(--dim);font-size:12px}
+td.num{font-family:Raleway,Arial,sans-serif}
+.tablewrap{overflow:auto;padding:0 16px 30px}
+.cmp td:first-child{white-space:normal;min-width:220px}
+.cmp td.num{font-size:15px}
+.cmp tr:hover td{background:var(--faint)}
+
+/* participants grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{padding:12px;position:relative;border-left:1px solid var(--line);border-bottom:1px solid var(--line);cursor:zoom-in}
+.card:hover{background:var(--faint)}
 .card .cv{position:relative;aspect-ratio:1/1;border:1px solid var(--line)}
 .card canvas{position:absolute;inset:0;width:100%;height:100%}
-.card .meta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:var(--dim)}
-.card .name{font-family:Cairo,Arial,sans-serif;font-size:15px;color:var(--fg);direction:rtl;text-align:right;margin-top:6px}
-.card input{position:absolute;top:20px;left:20px;width:18px;height:18px;accent-color:#D7261E;display:none}
+.card .meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--dim)}
+.card .name{font-size:15px;margin-top:6px}
+.card .room{position:absolute;top:18px;left:18px;font-family:Raleway,Arial,sans-serif;font-size:12px;color:var(--fg);background:rgba(11,11,11,.75);padding:2px 6px}
+.card input{position:absolute;top:20px;right:20px;width:20px;height:20px;accent-color:#D7261E;display:none}
+.selecting .card{cursor:pointer}
 .selecting .card input{display:block}
 .card.sel .cv{border-color:var(--red)}
-.card .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
-td.ar{direction:rtl;text-align:right;white-space:normal;min-width:160px}
-.tablewrap{overflow:auto;padding:0 16px 30px}
-.stats{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
-.stat{padding:18px 28px;border-left:1px solid var(--line)}
-.stat:first-child{border-left:none}
-.stat b{display:block;font-weight:300;font-size:34px}
-.stat span{font-size:11px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
 .gate{max-width:360px;margin:16vh auto;padding:0 24px}
 .gate input{width:100%;background:transparent;border:none;border-bottom:1px solid var(--fg);color:var(--fg);font-size:20px;padding:10px 0;outline:none;margin:24px 0 18px;font-family:inherit}
 .empty{padding:60px 28px;color:var(--dim)}
+
+/* one participant, big */
+#big{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}
+#big.on{display:flex}
+#big .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#big .top .who{font-size:17px;margin-left:10px}
+#big .top .who small{color:var(--dim);font-size:13px;margin-right:8px}
+#big .top .sp{flex:1}
+#big .body{flex:1;display:flex;min-height:0}
+#big .mapbox{flex:1;position:relative;min-width:0}
+#big .mapbox > .host{position:absolute;inset:0}
+#big .side{width:270px;border-right:1px solid var(--line);overflow:auto;padding:14px 16px;font-size:13px}
+#big .side .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+#big .side .row b{font-family:Raleway,Arial,sans-serif;font-weight:400}
+#big .side h3{font-weight:400;font-size:14px;color:var(--dim);margin:16px 0 4px}
+#big .key{position:absolute;right:12px;top:12px;background:rgba(11,11,11,.8);padding:8px 10px;font-size:12px;line-height:1.9;z-index:3;pointer-events:none}
+#big .key i{display:inline-block;width:18px;height:0;border-top:3px solid var(--red);vertical-align:middle;margin-left:6px}
+#big .key i.w{border-top:1px dashed var(--fg)}
+@media (max-width:760px){ #big .body{flex-direction:column} #big .side{width:auto;max-height:34vh;border-right:none;border-top:1px solid var(--line);order:2} }
 </style>
 </head>
 <body>
 
 <div class="gate" id="gate" style="display:none">
-  <p style="color:var(--dim);font-size:12px;letter-spacing:.14em">ROOM TO MOVE? · ADMIN</p>
-  <input id="key" type="password" placeholder="Key">
-  <button class="main" id="enter">Enter</button>
+  <p style="color:var(--dim);font-size:13px">مساحة للحركة؟ · الإدارة</p>
+  <input id="key" type="password" placeholder="المفتاح">
+  <button class="main" id="enter">دخول</button>
   <p id="gatemsg" style="color:var(--red);font-size:13px;margin-top:14px"></p>
 </div>
 
 <div id="app" style="display:none">
 <header>
-  <div><h1>Room to move?</h1><p class="count" id="count">—</p></div>
+  <div><h1>مساحة للحركة؟<small>Room to move?</small></h1><p class="count" id="count">—</p></div>
   <div class="sp"></div>
-  <button id="refresh">Refresh</button>
+  <button id="refresh">تحديث</button>
 </header>
 <div class="bar">
-  <span class="lab">View</span>
-  <button data-v="pal" class="on">Palestine</button>
-  <button data-v="center">Centered</button>
-  <button data-v="rep">Repeated</button>
-  <button data-v="places">Places</button>
-  <button data-v="data">Data</button>
-  <span class="lab">Who</span>
-  <button data-g="all" class="on">All</button>
-  <button data-g="f">Women</button>
-  <button data-g="m">Men</button>
+  <span class="lab">عرض</span>
+  <button data-v="ov" class="on">الخلاصة</button>
+  <button data-v="places">المشاركات</button>
+  <button data-v="pal">خريطة فلسطين</button>
+  <button data-v="center">كل البيوت في مركز واحد</button>
+  <button data-v="rep">أماكن متكرّرة</button>
+  <button data-v="data">الجدول الكامل</button>
+  <span class="lab">من</span>
+  <button data-g="all" class="on">الكل</button>
+  <button data-g="f">نساء</button>
+  <button data-g="m">رجال</button>
 </div>
 
-<section class="view on" id="v-pal">
+<section class="view on" id="v-ov"><div class="ov" id="ov"></div></section>
+
+<section class="view" id="v-places">
+  <div class="bar" style="border-top:none">
+    <span class="lab">المقياس</span>
+    <button data-sc="100">١٠٠ م</button><button data-sc="300" class="on">٣٠٠ م</button><button data-sc="1000">١ كم</button>
+    <span class="lab">·</span>
+    <button id="selmode">تحديد</button>
+    <button id="delbtn" class="danger" style="display:none">احذف المحدّد</button>
+    <span id="selinfo" style="font-size:12px;color:var(--dim)"></span>
+  </div>
+  <p style="padding:10px 24px 0;font-size:13px;color:var(--dim)">كل البيوت في المنتصف وبنفس المقياس. الخطّ المتقطّع = المساحة التي بقيت مفتوحة حول البيت. اضغطي على أي رسمة لتكبيرها على الخريطة الحقيقية.</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="view" id="v-pal">
   <div class="mapwrap"><canvas id="cvPal"></canvas>
     <div class="zoom" data-b="pal"><button data-z="in">+</button><button data-z="out">−</button></div>
-    <p class="note">Every red line drawn on the Palestine map, layered. Darker red = more people drew there. Circles = the places people chose.</p>
+    <p class="note">كل الخطوط الحمراء على خريطة فلسطين فوق بعضها. الأحمر الأغمق = أكثر من شخص رسم هناك. الدوائر = البيوت.</p>
   </div>
 </section>
 
 <section class="view" id="v-center">
   <div class="mapwrap"><canvas id="cvCenter"></canvas>
     <div class="zoom" data-b="center"><button data-z="in">+</button><button data-z="out">−</button></div>
-    <p class="note">All close-up places laid on one centre. Each place is moved so its searched point sits in the middle; rings show distance. Where the red gathers is where borders tend to sit.</p>
+    <p class="note">كل الرسومات القريبة من البيت فوق بعضها، وكل بيت منقول إلى المنتصف. الدوائر = المسافة من البيت. حيث يتجمّع الأحمر، هناك تقف الحدود عادةً.</p>
   </div>
 </section>
 
 <section class="view" id="v-rep">
   <div class="mapwrap"><canvas id="cvRep"></canvas>
     <div class="zoom" data-b="rep"><button data-z="in">+</button><button data-z="out">−</button></div>
-    <p class="note">Repeated areas: squares of about 200 × 200 m where red lines from two or more different people pass. Darker = more people. All lines count: near the house, neighbourhood, town and Palestine.</p>
+    <p class="note">مربّعات بحجم ٢٠٠ × ٢٠٠ م تقريبًا مرّت فيها خطوط من شخصين أو أكثر. الأغمق = أشخاص أكثر.</p>
   </div>
   <div class="tablewrap"><table id="repTable"></table></div>
 </section>
 
-<section class="view" id="v-places">
-  <div class="bar" style="border-top:none">
-    <button id="selmode">Select</button>
-    <button id="delbtn" class="danger" style="display:none">Delete selected</button>
-    <span id="selinfo" style="font-size:12px;color:var(--dim)"></span>
-  </div>
-  <div class="grid" id="grid"></div>
-</section>
-
 <section class="view" id="v-data">
-  <div class="stats" id="stats"></div>
-  <div class="bar" style="border-top:none"><button class="main" id="csv">Download CSV (Excel)</button><button id="csvLog">Download every action (CSV)</button></div>
+  <div class="bar" style="border-top:none"><button class="main" id="csv">تنزيل الجدول (Excel)</button><button id="csvLog">تنزيل كل الحركات (CSV)</button></div>
   <div class="tablewrap"><table id="table"></table></div>
 </section>
 </div>
 
+<div id="big">
+  <div class="top">
+    <span class="who" id="bigWho"></span>
+    <button id="bigPrev" title="السابق">→</button><button id="bigNext" title="التالي">←</button>
+    <span class="sp"></span>
+    <button data-bt="close" class="on">قرب البيت</button><button data-bt="pal">فلسطين</button>
+    <span style="width:10px"></span>
+    <button data-bl="auto" class="on">تلقائي</button><button data-bl="map">خريطة</button><button data-bl="draw">رسم</button><button data-bl="sat">جوية</button>
+    <span style="width:10px"></span>
+    <button id="bigRoom" class="on">المساحة المتبقية</button>
+    <button id="bigClose">إغلاق ✕</button>
+  </div>
+  <div class="body">
+    <div class="mapbox" id="bigMap"></div>
+    <div class="side" id="bigSide"></div>
+  </div>
+</div>
+
 <script src="palestine.js"></script>
 <script src="common.js"></script>
+<script src="vmap.js"></script>
 <script>
 (function(){
 var $=function(id){ return document.getElementById(id); };
 var KEY=sessionStorage.getItem('rtm.key')||new URLSearchParams(location.search).get('key')||'';
-var rows=[], gf='all', view='pal', bPal=null, bCen=null, bRep=null, selecting=false, selected={};
+var rows=[], gf='all', view='ov', bPal=null, bCen=null, bRep=null, selecting=false, selected={}, R=500, SC=300;
+var NEAR=30;      /* metres: an exit or window this close to a fear line counts as "blocked" */
+var RAYS=72;
 
 function start(){
   if(RTM.local()){ $('gate').style.display='none'; $('app').style.display='block'; load(); return; }
@@ -136,45 +209,69 @@ $('enter').onclick=function(){ KEY=$('key').value.trim(); load(); };
 $('key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('enter').click(); });
 
 function load(){
-  $('count').textContent='Loading…';
+  $('count').textContent='جارٍ التحميل…';
   RTM.all(KEY).then(function(r){
-    if(r.error){ $('app').style.display='none'; $('gate').style.display='block'; $('gatemsg').textContent='Wrong key.'; return; }
+    if(r.error){ $('app').style.display='none'; $('gate').style.display='block'; $('gatemsg').textContent='المفتاح غير صحيح.'; return; }
     sessionStorage.setItem('rtm.key', KEY);
     $('gate').style.display='none'; $('app').style.display='block';
-    rows=(r.rows||[]).map(function(x){ try{ var d=JSON.parse(x.data); d.ts=x.ts||d.ts; return d; }catch(e){ return null; } }).filter(Boolean);
+    rows=(r.rows||[]).map(function(x){ try{ var d=JSON.parse(x.data); d.ts=x.ts||d.ts; return d; }catch(e){ return null; } }).filter(function(d){ return d&&d.place; });
     rows.forEach(metrics);
     rows.sort(function(a,b){ return new Date(b.ts)-new Date(a.ts); });
     render();
-  }).catch(function(){ $('count').textContent='Could not load. Check the Apps Script deployment.'; });
+  }).catch(function(){ $('count').textContent='تعذّر التحميل. افحصي نشر Apps Script.'; });
 }
 $('refresh').onclick=load;
 
-function metrics(d){
-  var c=d.close||[], p=d.pal||[], ctr=[d.place.lat,d.place.lon], dists=[];
-  c.forEach(function(s){ s.forEach(function(pt){ dists.push(RTM.distM(ctr,pt)); }); });
-  d.m={
-    closeN:c.length, closeLen:Math.round(c.reduce(function(a,s){ return a+RTM.lineLen(s); },0)),
-    meanDist:dists.length?Math.round(dists.reduce(function(a,b){ return a+b; },0)/dists.length):'',
-    nearest:dists.length?Math.round(Math.min.apply(null,dists)):'',
-    maxDist:dists.length?Math.max.apply(null,dists):0,
-    palN:p.length, palLen:+(p.reduce(function(a,s){ return a+RTM.lineLen(s); },0)/1000).toFixed(1)
-  };
-  /* lines by scale (v3), inside / outside the house (approximate, by length) */
-  var tags=d.closeTags||[], by={house:0, hood:0, town:0};
-  c.forEach(function(s,i){ var t=tags[i]; if(by[t]!=null) by[t]++; });
-  d.m.byScale=by;
-  var poly=d.house&&d.house.poly, inL=0, allL=0;
-  if(poly&&poly.length>2) c.forEach(function(s){ for(var i=1;i<s.length;i++){ var L=RTM.distM(s[i-1],s[i]), n=Math.max(1,Math.min(60,Math.round(L))); for(var k=0;k<n;k++){ var f=(k+.5)/n, pt=[s[i-1][0]+(s[i][0]-s[i-1][0])*f, s[i-1][1]+(s[i][1]-s[i-1][1])*f]; allL+=L/n; if(inPoly(pt,poly)) inL+=L/n; } } });
-  d.m.inPct=allL?Math.round(100*inL/allL):''; d.m.outPct=allL?100-d.m.inPct:'';
-  var lg=d.log||[], cnt=function(re){ return lg.filter(function(x){ return re.test(x[1]); }).length; };
-  d.m.actions=lg.length; d.m.undo=cnt(/undo$/); d.m.redo=cnt(/redo$/); d.m.erase=cnt(/erase$/);
-  d.m.wins=d.house?(d.house.wins||[]).length:0; d.m.exits=(d.exits||[]).length;
+/* ---------- geometry in metres around the home ---------- */
+function local(d){
+  var la0=d.place.lat, lo0=d.place.lon, kx=111320*Math.cos(la0*Math.PI/180), ky=110540;
+  return function(p){ return [(p[1]-lo0)*kx, (p[0]-la0)*ky]; };
+}
+function segsOf(d, L){ var out=[]; (d.close||[]).forEach(function(s){ for(var i=1;i<s.length;i++) out.push([L(s[i-1]), L(s[i])]); if(s.length===1) out.push([L(s[0]),L(s[0])]); }); return out; }
+function ptSeg(p, a, b){ var dx=b[0]-a[0], dy=b[1]-a[1], l=dx*dx+dy*dy, t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0; var x=a[0]+t*dx-p[0], y=a[1]+t*dy-p[1]; return Math.sqrt(x*x+y*y); }
+function minDist(p, segs){ var m=Infinity; segs.forEach(function(s){ m=Math.min(m, ptSeg(p,s[0],s[1])); }); return m; }
+function rayHit(ang, segs){
+  var dx=Math.cos(ang), dy=Math.sin(ang), best=Infinity;
+  segs.forEach(function(s){ var a=s[0], b=s[1], ex=b[0]-a[0], ey=b[1]-a[1], den=dx*ey-dy*ex; if(Math.abs(den)<1e-9) return;
+    var t=(a[0]*ey-a[1]*ex)/den, u=(a[0]*dy-a[1]*dx)/den; if(t>0&&u>=0&&u<=1&&t<best) best=t; });
+  return best;
+}
+/* how much of a circle of radius r around the home is still open before the first fear line (approximate) */
+function room(d, r){
+  d.rc=d.rc||{}; if(d.rc[r]) return d.rc[r];
+  var free=[], hits=d._hits, open=0, area=0;
+  for(var i=0;i<RAYS;i++){ var h=Math.min(r, hits[i]); free.push(h); if(hits[i]>=r) open++; area+=h*h; }
+  return (d.rc[r]={area:Math.round(100*area/(RAYS*r*r)), open:Math.round(100*open/RAYS), closed:100-Math.round(100*open/RAYS), free:free});
 }
 function inPoly(p, poly){ var x=p[1], y=p[0], c=false; for(var i=0,j=poly.length-1;i<poly.length;j=i++){ var xi=poly[i][1], yi=poly[i][0], xj=poly[j][1], yj=poly[j][0];
   if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+
+function metrics(d){
+  var c=d.close||[], p=d.pal||[], L=local(d), segs=segsOf(d, L), O=[0,0];
+  d._L=L; d._segs=segs;
+  d._hits=[]; for(var i=0;i<RAYS;i++) d._hits.push(segs.length?rayHit(2*Math.PI*i/RAYS, segs):Infinity);
+  var near=segs.length?minDist(O, segs):null, far=0;
+  segs.forEach(function(s){ far=Math.max(far, Math.hypot(s[0][0],s[0][1]), Math.hypot(s[1][0],s[1][1])); });
+  var tags=d.closeTags||[], by={house:0, hood:0, town:0, other:0};
+  c.forEach(function(s,i){ var t=tags[i]; if(by[t]!=null) by[t]++; else by.other++; });
+  var poly=d.house&&d.house.poly, inL=0, allL=0;
+  if(poly&&poly.length>2) c.forEach(function(s){ for(var i=1;i<s.length;i++){ var Lm=RTM.distM(s[i-1],s[i]), n=Math.max(1,Math.min(60,Math.round(Lm))); for(var k=0;k<n;k++){ var f=(k+.5)/n, pt=[s[i-1][0]+(s[i][0]-s[i-1][0])*f, s[i-1][1]+(s[i][1]-s[i-1][1])*f]; allL+=Lm/n; if(inPoly(pt,poly)) inL+=Lm/n; } } });
+  var ex=d.exits||[], wins=(d.house&&d.house.wins)||[];
+  var exB=segs.length?ex.filter(function(x){ return minDist(L(x), segs)<NEAR; }).length:0;
+  var wB=segs.length?wins.filter(function(w){ return minDist(L(w), segs)<NEAR; }).length:0;
+  var lg=d.log||[], cnt=function(re){ return lg.filter(function(x){ return re.test(x[1]); }).length; };
+  d.m={
+    closeN:c.length, closeLen:Math.round(c.reduce(function(a,s){ return a+RTM.lineLen(s); },0)),
+    nearest:near==null?'':Math.round(near), far:far,
+    palN:p.length, palLen:+(p.reduce(function(a,s){ return a+RTM.lineLen(s); },0)/1000).toFixed(1),
+    byScale:by, inPct:allL?Math.round(100*inL/allL):'', outPct:allL?100-Math.round(100*inL/allL):'',
+    wins:wins.length, winsB:wB, exits:ex.length, exitsB:exB,
+    actions:lg.length, undo:cnt(/undo$/), redo:cnt(/redo$/), erase:cnt(/erase$|clear$/)
+  };
+}
 function filtered(){ return rows.filter(function(d){ return gf==='all'||d.g===gf; }); }
 
-/* controls */
+/* ---------- controls ---------- */
 document.querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){
   view=b.dataset.v; document.querySelectorAll('[data-v]').forEach(function(x){ x.classList.toggle('on', x===b); });
   document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('on', v.id==='v-'+view); });
@@ -183,13 +280,17 @@ document.querySelectorAll('[data-v]').forEach(function(b){ b.onclick=function(){
 document.querySelectorAll('[data-g]').forEach(function(b){ b.onclick=function(){
   gf=b.dataset.g; document.querySelectorAll('[data-g]').forEach(function(x){ x.classList.toggle('on', x===b); }); render();
 }; });
+document.querySelectorAll('[data-sc]').forEach(function(b){ b.onclick=function(){
+  SC=+b.dataset.sc; document.querySelectorAll('[data-sc]').forEach(function(x){ x.classList.toggle('on', x===b); }); render();
+}; });
 document.querySelectorAll('.zoom').forEach(function(z){ z.onclick=function(e){
   var bt=e.target.closest('button'); if(!bt) return; var b=z.dataset.b==='pal'?bPal:(z.dataset.b==='rep'?bRep:bCen); if(b) b.zoom(bt.dataset.z==='in'?1/1.4:1.4);
 }; });
 
 function render(){
   var f=filtered(), m=rows.filter(function(d){ return d.g==='m'; }).length, w=rows.filter(function(d){ return d.g==='f'; }).length;
-  $('count').textContent=rows.length+' participants · '+w+' women · '+m+' men'+(RTM.local()?' · TEST MODE (this browser only)':'');
+  $('count').textContent=rows.length+' مشاركة · '+w+' نساء · '+m+' رجال'+(RTM.local()?' · وضع تجربة (هذا المتصفح فقط)':'');
+  if(view==='ov') drawOverview(f);
   if(view==='pal') drawPal(f);
   if(view==='center') drawCenter(f);
   if(view==='places') drawPlaces(f);
@@ -197,6 +298,233 @@ function render(){
   if(view==='data') drawData(f);
 }
 
+/* ---------- overview: percentages ---------- */
+function pct(a,b){ return b?Math.round(100*a/b):null; }
+function median(a){ a=a.filter(function(x){ return x!==''&&x!=null; }).sort(function(x,y){ return x-y; }); return a.length?a[Math.floor(a.length/2)]:null; }
+function mean(a){ a=a.filter(function(x){ return x!==''&&x!=null; }); return a.length?Math.round(a.reduce(function(s,x){ return s+x; },0)/a.length):null; }
+function sum(f, k){ return f.reduce(function(s,d){ return s+(d.m[k]||0); },0); }
+function show(v, unit){ return v==null?'—':v+(unit||''); }
+function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+
+/* every number on the overview, for one group */
+function summary(f){
+  var drew=f.filter(function(d){ return d.m.closeN>0; });
+  var ex=sum(f,'exits'), exB=sum(f,'exitsB'), wn=sum(f,'wins'), wB=sum(f,'winsB');
+  var withEx=f.filter(function(d){ return d.m.exits>0; });
+  return {
+    n:f.length,
+    drew:pct(drew.length, f.length),
+    none:pct(f.filter(function(d){ return d.noneClose; }).length, f.length),
+    room:mean(drew.map(function(d){ return room(d,R).area; })),
+    closed:mean(drew.map(function(d){ return room(d,R).closed; })),
+    nearest:median(drew.map(function(d){ return d.m.nearest; })),
+    inside:pct(drew.filter(function(d){ return d.m.inPct>0; }).length, drew.length),
+    exB:pct(exB, ex), allExB:pct(withEx.filter(function(d){ return d.m.exitsB>=d.m.exits; }).length, withEx.length),
+    exits:withEx.length?(ex/f.length).toFixed(1):null,
+    winB:pct(wB, wn), wins:f.length?(wn/f.length).toFixed(1):null,
+    pal:pct(f.filter(function(d){ return d.m.palN>0; }).length, f.length),
+    hes:pct(f.filter(function(d){ return d.m.undo+d.m.erase>0; }).length, f.length),
+    lines:drew.length?(sum(f,'closeN')/drew.length).toFixed(1):null,
+    dur:median(f.map(function(d){ return d.dur?+(d.dur/60).toFixed(1):''; }))
+  };
+}
+
+function drawOverview(f){
+  var o=$('ov'); o.innerHTML='';
+  if(!f.length){ o.appendChild(el('p','empty','لا توجد مشاركات بعد.')); return; }
+  var S=summary(f);
+
+  var h=el('h2',null,'الخلاصة'); o.appendChild(h);
+  var rbar=el('div','bar'); rbar.style.cssText='padding:4px 0 12px;border:none';
+  rbar.appendChild(el('span','lab','حجم الدائرة حول البيت'));
+  [200,500,1000].forEach(function(r){ var b=el('button', r===R?'on':'', r<1000?r+' م':'١ كم'); b.onclick=function(){ R=r; render(); }; rbar.appendChild(b); });
+  o.appendChild(rbar);
+  o.appendChild(el('p','how','النسب محسوبة من الرسومات. «المساحة المتبقية»: نرسم دائرة حول كل بيت، ونخرج من البيت في '+RAYS+' اتجاهًا. في كل اتجاه نمشي حتى أول خط خوف أحمر. ما بقي قبل الخطوط هو المساحة المفتوحة. الأرقام تقريبية.'));
+
+  var T=el('div','tiles');
+  function tile(v, t, d, red){ var e=el('div','tile'); var b=el('b', red?'red':'', v); e.appendChild(b); e.appendChild(el('div','t',t)); if(d) e.appendChild(el('div','d',d)); T.appendChild(e); }
+  tile(S.n, 'مشاركة', pct(f.filter(function(d){ return d.g==='f'; }).length,f.length)+'% نساء · '+pct(f.filter(function(d){ return d.g==='m'; }).length,f.length)+'% رجال');
+  tile(show(S.drew,'%'), 'رسموا خوفًا قرب البيت', show(S.none,'%')+' اختاروا «لا حدود لي هنا»');
+  tile(show(S.room,'%'), 'المساحة المتبقية حول البيت', 'من دائرة '+(R<1000?R+' م':'١ كم')+' حول البيت، كم بقي مفتوحًا قبل أول خط خوف (المعدّل).', true);
+  tile(show(S.closed,'%'), 'اتجاهات مُغلقة', 'من كل الاتجاهات حول البيت، كم منها يقطعه خط خوف داخل الدائرة.', true);
+  tile(show(S.nearest,' م'), 'أقرب خط خوف للبيت', 'الوسيط: نصف المشاركين رسموا أقرب من هذا.');
+  tile(show(S.inside,'%'), 'رسموا خوفًا داخل البيت', 'من الذين رسموا خطوطًا.');
+  tile(show(S.exB,'%'), 'مخارج الحارة يقطعها خوف', 'مخرج على بعد أقل من '+NEAR+' م من خط أحمر. المعدّل: '+show(S.exits)+' مخرج لكل شخص.', true);
+  tile(show(S.allExB,'%'), 'كل مخارجهم مسدودة', 'من الذين وضعوا مخارج: كل مخرج عندهم قريب من خط خوف.');
+  tile(show(S.winB,'%'), 'شبابيك قريبة من خط خوف', 'أقل من '+NEAR+' م. المعدّل: '+show(S.wins)+' شباك لكل شخص.');
+  tile(show(S.pal,'%'), 'رسموا على خريطة فلسطين', null);
+  tile(show(S.hes,'%'), 'تردّدوا', 'مسحوا أو تراجعوا مرة واحدة على الأقل أثناء الرسم.');
+  tile(show(S.dur,' د'), 'مدة المشاركة', 'الوسيط بالدقائق.');
+  o.appendChild(T);
+
+  /* distributions */
+  var drew=f.filter(function(d){ return d.m.closeN>0; });
+  function bars(title, how, items, total, white){
+    o.appendChild(el('h2',null,title)); if(how) o.appendChild(el('p','how',how));
+    var box=el('div','bars');
+    items.forEach(function(it){ var r=el('div','brow'); r.appendChild(el('span',null,it[0]));
+      var tr=el('div','track'), fl=el('div','fill'+(white?' w':'')), p=total?100*it[1]/total:0; fl.style.width=p+'%'; tr.appendChild(fl); r.appendChild(tr);
+      r.appendChild(el('span','v', Math.round(p)+'% · '+it[1])); box.appendChild(r); });
+    o.appendChild(box);
+  }
+  var B=[['داخل البيت',function(d){ return d.m.inPct>0; }],['حتى ٢٥ م',function(d){ return d.m.nearest<=25; }],['٢٥–١٠٠ م',function(d){ return d.m.nearest<=100; }],
+    ['١٠٠–٣٠٠ م',function(d){ return d.m.nearest<=300; }],['٣٠٠ م – ١ كم',function(d){ return d.m.nearest<=1000; }],['أبعد من ١ كم',function(){ return true; }]];
+  var cntB=B.map(function(){ return 0; }); drew.forEach(function(d){ for(var i=0;i<B.length;i++){ if(B[i][1](d)){ cntB[i]++; break; } } });
+  bars('أين يبدأ الخوف؟', 'المسافة من البيت إلى أقرب خط خوف. كل شخص يُحسب مرة واحدة (من '+drew.length+' رسموا خطوطًا).', B.map(function(b,i){ return [b[0], cntB[i]]; }), drew.length);
+
+  var RB=[0,20,40,60,80,101], rc=[0,0,0,0,0];
+  drew.forEach(function(d){ var a=room(d,R).area; for(var i=0;i<5;i++) if(a>=RB[i]&&a<RB[i+1]){ rc[i]++; break; } });
+  bars('كم بقي من المساحة؟', 'كل شخص حسب المساحة التي بقيت مفتوحة في دائرة '+(R<1000?R+' م':'١ كم')+' حول بيته. إذا كانت الفرضية صحيحة، يتجمّع الناس في الأعلى.',
+    [['أقل من ٢٠%',rc[0]],['٢٠–٤٠%',rc[1]],['٤٠–٦٠%',rc[2]],['٦٠–٨٠%',rc[3]],['٨٠–١٠٠%',rc[4]]], drew.length, true);
+
+  var by={house:0,hood:0,town:0,other:0}; f.forEach(function(d){ for(var k in by) by[k]+=d.m.byScale[k]||0; });
+  var tot=by.house+by.hood+by.town+by.other;
+  var sc=[['حول البيت',by.house],['الحارة',by.hood],['البلد',by.town]]; if(by.other) sc.push(['بدون مقياس',by.other]);
+  bars('على أي مقياس رسموا؟', 'كل الخطوط الحمراء القريبة ('+tot+' خطًا)، حسب المقياس الذي رُسمت فيه.', sc, tot);
+
+  /* women / men table */
+  o.appendChild(el('h2',null,'نساء ورجال'));
+  o.appendChild(el('p','how','نفس الأرقام لكل مجموعة. هذه المقارنة لا تتأثّر بزر «من» في الأعلى.'));
+  var all=summary(rows), W=summary(rows.filter(function(d){ return d.g==='f'; })), M=summary(rows.filter(function(d){ return d.g==='m'; }));
+  var t=el('table','cmp'), hr=el('tr'); ['','الكل','نساء','رجال'].forEach(function(x){ hr.appendChild(el('th',null,x)); }); t.appendChild(hr);
+  [['مشاركة','n',''],['رسموا خوفًا قرب البيت','drew','%'],['المساحة المتبقية حول البيت (معدّل)','room','%'],['اتجاهات مُغلقة (معدّل)','closed','%'],['أقرب خط للبيت (وسيط)','nearest',' م'],
+   ['رسموا خوفًا داخل البيت','inside','%'],['مخارج يقطعها خوف','exB','%'],['كل المخارج مسدودة','allExB','%'],['شبابيك قريبة من خط خوف','winB','%'],
+   ['خطوط لكل شخص (من رسموا)','lines',''],['رسموا على خريطة فلسطين','pal','%'],['تردّدوا','hes','%'],['مدة المشاركة (وسيط)','dur',' د']].forEach(function(r){
+    var tr=el('tr'); tr.appendChild(el('td',null,r[0])); [all,W,M].forEach(function(S){ tr.appendChild(el('td','num',show(S[r[1]],r[2]))); }); t.appendChild(tr);
+  });
+  var tw=el('div','tablewrap'); tw.style.padding='0'; tw.appendChild(t); o.appendChild(tw);
+
+  /* top places */
+  var pl={}; f.forEach(function(d){ var k=(d.town&&d.town.short)||d.place.short||d.place.name||'—'; k=String(k).split('،')[0].split(',')[0].trim(); pl[k]=(pl[k]||0)+1; });
+  var items=Object.keys(pl).sort(function(a,b){ return pl[b]-pl[a]; }).slice(0,12).map(function(k){ return [k,pl[k]]; });
+  bars('من أين شاركوا؟', null, items, f.length, true);
+}
+
+/* ---------- participants: same scale, home in the middle ---------- */
+function drawMini(cv, d, scale){
+  var r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1, W=r.width, H=r.height;
+  cv.width=W*dpr; cv.height=H*dpr; var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle='#0B0B0B'; c.fillRect(0,0,W,H);
+  var k=Math.min(W,H)/2/scale, L=d._L; function S(p){ return [W/2+p[0]*k, H/2-p[1]*k]; }
+  c.setLineDash([2,4]); c.strokeStyle='rgba(242,240,235,.14)'; c.lineWidth=1;
+  [scale/3, scale*2/3, scale].forEach(function(m){ c.beginPath(); c.arc(W/2,H/2,m*k,0,7); c.stroke(); });
+  c.setLineDash([]);
+  /* open space */
+  if(d.m.closeN){ var rm=room(d, scale); c.beginPath(); rm.free.forEach(function(f,i){ var a=2*Math.PI*i/RAYS, s=S([Math.cos(a)*f, Math.sin(a)*f]); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath();
+    c.fillStyle='rgba(242,240,235,.07)'; c.fill(); c.setLineDash([4,3]); c.strokeStyle='rgba(242,240,235,.6)'; c.stroke(); c.setLineDash([]); }
+  var H0=d.house;
+  if(H0&&H0.poly&&H0.poly.length>2){ c.beginPath(); H0.poly.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath(); c.fillStyle='rgba(242,240,235,.25)'; c.fill(); c.strokeStyle='#F2F0EB'; c.lineWidth=1.4; c.stroke();
+    (H0.wins||[]).forEach(function(w){ var s=S(L(w)); c.fillStyle='#0B0B0B'; c.fillRect(s[0]-2.5,s[1]-2.5,5,5); c.strokeStyle='#F2F0EB'; c.lineWidth=1; c.strokeRect(s[0]-2.5,s[1]-2.5,5,5); }); }
+  else { c.fillStyle='#F2F0EB'; c.beginPath(); c.arc(W/2,H/2,3,0,7); c.fill(); }
+  (d.exits||[]).forEach(function(x){ var s=S(L(x)); c.beginPath(); c.arc(s[0],s[1],5,0,7); c.fillStyle='#0B0B0B'; c.fill(); c.strokeStyle='#F2F0EB'; c.lineWidth=1.3; c.stroke();
+    c.beginPath(); c.moveTo(s[0]-2,s[1]+1.5); c.lineTo(s[0],s[1]-2); c.lineTo(s[0]+2,s[1]+1.5); c.stroke(); });
+  c.lineCap='round'; c.lineJoin='round'; c.strokeStyle='#D7261E'; c.lineWidth=2.2;
+  (d.close||[]).forEach(function(st){ c.beginPath(); st.forEach(function(p,i){ var s=S(L(p)); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.stroke(); });
+  c.fillStyle='rgba(242,240,235,.45)'; c.font='10px Raleway, Arial'; c.textAlign='left'; c.fillText(scale<1000?scale+' m':'1 km', 6, H-6);
+}
+function drawPlaces(f){
+  var g=$('grid'); g.innerHTML='';
+  g.parentNode.classList.toggle('selecting', selecting);
+  if(!f.length){ g.innerHTML='<p class="empty">لا توجد مشاركات بعد.</p>'; return; }
+  f.forEach(function(d, idx){
+    var card=el('div','card'+(selected[d.id]?' sel':''));
+    var cvw=el('div','cv'), cv=el('canvas'); cvw.appendChild(cv);
+    var cb=el('input'); cb.type='checkbox'; cb.checked=!!selected[d.id];
+    cb.onclick=function(e){ e.stopPropagation(); };
+    cb.onchange=function(){ if(cb.checked) selected[d.id]=1; else delete selected[d.id]; card.classList.toggle('sel', cb.checked); selInfo(); };
+    var meta=el('div','meta');
+    meta.appendChild(el('span',null,(d.g==='f'?'امرأة':'رجل')+' · '+new Date(d.ts).toLocaleDateString('en-GB')));
+    meta.appendChild(el('span',null,d.noneClose?'لا حدود':(d.m.closeN+' خطوط · أقرب '+d.m.nearest+' م')));
+    card.appendChild(cvw); card.appendChild(cb);
+    if(d.m.closeN){ card.appendChild(el('span','room', 'مفتوح '+room(d,SC).area+'%')); }
+    card.appendChild(el('p','name', d.place.short||d.place.name||'')); card.appendChild(meta);
+    card.onclick=function(){ if(selecting){ cb.checked=!cb.checked; cb.onchange(); return; } openBig(f, idx); };
+    g.appendChild(card);
+    requestAnimationFrame(function(){ drawMini(cv, d, SC); });
+  });
+}
+function selInfo(){ var n=Object.keys(selected).length; $('selinfo').textContent=n?n+' محدّدة':''; $('delbtn').style.display=n?'inline-block':'none'; $('delbtn').textContent='احذف المحدّد'; }
+$('selmode').onclick=function(){ selecting=!selecting; this.classList.toggle('on', selecting); if(!selecting){ selected={}; selInfo(); } drawPlaces(filtered()); };
+$('delbtn').onclick=function(){
+  var b=this;
+  if(b.textContent!=='اضغطي مرة أخرى للحذف النهائي'){ b.textContent='اضغطي مرة أخرى للحذف النهائي'; return; }
+  b.textContent='جارٍ الحذف…';
+  RTM.remove(KEY, Object.keys(selected)).then(function(r){
+    if(!r||!r.ok) throw 0; selected={}; selInfo(); load();
+  }).catch(function(){ b.textContent='تعذّر الحذف.'; });
+};
+
+/* ---------- one participant, big, on the real map ---------- */
+var big={list:[], i:0, tab:'close', look:'auto', roomOn:true, vm:null, rc:null};
+function openBig(list, i){ big.list=list; big.i=i; big.tab='close'; $('big').classList.add('on'); document.body.style.overflow='hidden'; setBtns(); buildBig(); }
+function closeBig(){ $('big').classList.remove('on'); document.body.style.overflow=''; killMap(); }
+function killMap(){ if(big.vm&&big.vm.map){ try{ big.vm.map.remove(); }catch(e){} } big.vm=null; $('bigMap').innerHTML=''; }
+function setBtns(){
+  document.querySelectorAll('[data-bt]').forEach(function(x){ x.classList.toggle('on', x.dataset.bt===big.tab); });
+  document.querySelectorAll('[data-bl]').forEach(function(x){ x.classList.toggle('on', x.dataset.bl===big.look); });
+  $('bigRoom').classList.toggle('on', big.roomOn); $('bigRoom').style.display=big.tab==='close'?'':'none';
+}
+function row(side, k, v){ var r=el('div','row'); r.appendChild(el('span',null,k)); r.appendChild(el('b',null,v)); side.appendChild(r); }
+function buildBig(){
+  var d=big.list[big.i]; killMap();
+  $('bigWho').innerHTML=''; $('bigWho').appendChild(document.createTextNode(d.place.short||d.place.name||''));
+  $('bigWho').appendChild(el('small',null,(d.g==='f'?'امرأة':'رجل')+' · '+new Date(d.ts).toLocaleDateString('en-GB')+' · '+(big.i+1)+' من '+big.list.length));
+  $('bigPrev').disabled=big.i===0; $('bigNext').disabled=big.i===big.list.length-1;
+  var s=$('bigSide'); s.innerHTML='';
+  s.appendChild(el('h3',null,'قرب البيت'));
+  if(d.noneClose) row(s,'اختار/ت','لا حدود لي هنا');
+  row(s,'خطوط خوف', d.m.closeN); row(s,'أقرب خط للبيت', d.m.nearest===''?'—':d.m.nearest+' م');
+  if(d.m.closeN){ [200,500,1000].forEach(function(r){ var x=room(d,r); row(s,'مفتوح في دائرة '+(r<1000?r+' م':'١ كم'), x.area+'%'); }); row(s,'اتجاهات مُغلقة ('+(R<1000?R+' م':'١ كم')+')', room(d,R).closed+'%'); }
+  if(d.m.inPct!=='') row(s,'من الخطوط داخل البيت', d.m.inPct+'%');
+  row(s,'شبابيك', d.m.wins+(d.m.winsB?' · '+d.m.winsB+' قرب خوف':''));
+  row(s,'مخارج الحارة', d.m.exits+(d.m.exits?' · '+d.m.exitsB+' يقطعها خوف':''));
+  var by=d.m.byScale; row(s,'حول البيت / الحارة / البلد', by.house+' / '+by.hood+' / '+by.town);
+  if(d.house) row(s,'شكل البيت', d.house.auto?'من الخريطة':'رسمه/ا بنفسه/ا');
+  s.appendChild(el('h3',null,'فلسطين'));
+  row(s,'خطوط', d.nonePal?'لا حدود':d.m.palN); if(d.m.palN) row(s,'الطول', d.m.palLen+' كم');
+  s.appendChild(el('h3',null,'المشاركة'));
+  if(d.place.q) row(s,'كتب/ت', d.place.q);
+  row(s,'المدة', d.dur?(d.dur/60).toFixed(1)+' د':'—'); row(s,'وقت البدء', d.start||'—');
+  row(s,'مسح / تراجع', d.m.erase+' / '+d.m.undo);
+
+  var box=$('bigMap'), host=el('div','host'); box.appendChild(host);
+  var key=el('div','key'); key.innerHTML=big.tab==='close'?'<i></i>خط خوف<br><i class="w"></i>المساحة المتبقية':'<i></i>خط خوف'; box.appendChild(key);
+  if(big.tab==='close'){
+    var vm=big.vm=new VMap(host, {kind:'close', lat:d.place.lat, lon:d.place.lon, zoom:17, look:big.look});
+    vm.whenReady.then(function(){
+      vm.strokes=(d.close||[]).map(function(s){ return s.slice(); }); vm.tags=(d.closeTags||[]).slice(); vm.exits=(d.exits||[]).slice();
+      vm.house=d.house&&d.house.poly?{poly:d.house.poly, door:d.house.door||null, wins:d.house.wins||[], auto:d.house.auto}:null;
+      vm.setTool('pan');
+      var pts=[[d.place.lat,d.place.lon]]; (d.close||[]).forEach(function(s){ pts=pts.concat(s); }); (d.exits||[]).forEach(function(x){ pts.push(x); }); if(vm.house) pts=pts.concat(vm.house.poly);
+      var la=pts.map(function(p){ return p[0]; }), lo=pts.map(function(p){ return p[1]; });
+      var m=vm.map; m.fitBounds([[Math.min.apply(null,lo),Math.min.apply(null,la)],[Math.max.apply(null,lo),Math.max.apply(null,la)]], {padding:60, maxZoom:19, duration:0});
+      /* the open space, dashed, above everything */
+      var rc=el('canvas'); rc.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; host.appendChild(rc);
+      function paint(){ var W=host.clientWidth, H=host.clientHeight, dpr=window.devicePixelRatio||1; if(rc.width!==W*dpr||rc.height!==H*dpr){ rc.width=W*dpr; rc.height=H*dpr; }
+        var c=rc.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H); if(!big.roomOn||!d.m.closeN) return;
+        var kx=111320*Math.cos(d.place.lat*Math.PI/180), ky=110540, rm=room(d,R);
+        function P(x,y){ var q=m.project([d.place.lon+x/kx, d.place.lat+y/ky]); return [q.x,q.y]; }
+        c.setLineDash([3,6]); c.strokeStyle='rgba(242,240,235,.35)'; c.lineWidth=1; c.beginPath();
+        for(var i=0;i<=72;i++){ var a=2*Math.PI*i/72, s=P(Math.cos(a)*R, Math.sin(a)*R); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); } c.stroke();
+        c.beginPath(); rm.free.forEach(function(f,i){ var a=2*Math.PI*i/RAYS, s=P(Math.cos(a)*f, Math.sin(a)*f); i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]); }); c.closePath();
+        c.fillStyle='rgba(242,240,235,.08)'; c.fill(); c.setLineDash([6,4]); c.lineWidth=1.6; c.strokeStyle='rgba(11,11,11,.7)'; c.lineWidth=3.5; c.stroke(); c.lineWidth=1.6; c.strokeStyle='#F2F0EB'; c.stroke(); c.setLineDash([]);
+      }
+      big.paint=paint; m.on('render', paint); m.on('load', function(){ vm.setLook(big.look); paint(); }); vm.update(); paint();
+    });
+  } else {
+    var vp=big.vm=new VMap(host, {kind:'pal', zoom:7, lat:31.4, lon:35, fitPal:true, look:big.look, houses:false, dots:[[d.place.lat,d.place.lon]]});
+    vp.whenReady.then(function(){ vp.strokes=(d.pal||[]).map(function(s){ return s.slice(); }); vp.setTool('pan'); vp.map.on('load', function(){ vp.setLook(big.look, false); }); vp.update(); });
+  }
+}
+document.querySelectorAll('[data-bt]').forEach(function(b){ b.onclick=function(){ big.tab=b.dataset.bt; setBtns(); buildBig(); }; });
+document.querySelectorAll('[data-bl]').forEach(function(b){ b.onclick=function(){ big.look=b.dataset.bl; setBtns(); if(big.vm&&big.vm.ready) big.vm.setLook(big.look, big.tab==='pal'?false:undefined); }; });
+$('bigRoom').onclick=function(){ big.roomOn=!big.roomOn; setBtns(); if(big.paint) big.paint(); };
+$('bigClose').onclick=closeBig;
+$('bigPrev').onclick=function(){ if(big.i>0){ big.i--; buildBig(); } };
+$('bigNext').onclick=function(){ if(big.i<big.list.length-1){ big.i++; buildBig(); } };
+document.addEventListener('keydown', function(e){ if(!$('big').classList.contains('on')) return; if(e.key==='Escape') closeBig(); if(e.key==='ArrowLeft') $('bigNext').click(); if(e.key==='ArrowRight') $('bigPrev').click(); });
+
+/* ---------- the older map views ---------- */
 function redStrokes(list, alpha, width){
   var out=[];
   list.forEach(function(s){ out.push({pts:s, color:'rgba(215,38,30,'+alpha+')', width:width}); });
@@ -238,76 +566,8 @@ function drawCenter(f){
   bCen.strokes=strokes; bCen.render();
 }
 
-/* places grid, base lines loaded one at a time */
-var queue=[], busy=false;
-function pump(){
-  if(busy||!queue.length) return; busy=true;
-  var job=queue.shift();
-  RTM.baseLines(job.d.place.lat, job.d.place.lon, 650, 'roads').then(function(roads){ job.b.base=RTM.paintLines(roads); job.b.render(); job.w.remove();
-      return RTM.baseLines(job.d.place.lat, job.d.place.lon, 650, 'buildings').then(function(bl){ job.b.base=RTM.paintLines(roads.concat(bl)); job.b.render(); }).catch(function(){}); })
-    .catch(function(){ job.w.textContent='Map lines unavailable'; })
-    .then(function(){ busy=false; setTimeout(pump, 400); });
-}
-function drawPlaces(f){
-  var g=$('grid'); g.innerHTML=''; queue=[];
-  g.parentNode.classList.toggle('selecting', selecting);
-  if(!f.length){ g.innerHTML='<p class="empty">No entries yet.</p>'; return; }
-  f.forEach(function(d){
-    var card=document.createElement('div'); card.className='card'+(selected[d.id]?' sel':'');
-    var cvw=document.createElement('div'); cvw.className='cv';
-    var cv=document.createElement('canvas'); cvw.appendChild(cv);
-    var w=document.createElement('div'); w.className='wait'; w.textContent='Loading map…'; cvw.appendChild(w);
-    var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!selected[d.id];
-    cb.onchange=function(){ if(cb.checked) selected[d.id]=1; else delete selected[d.id]; card.classList.toggle('sel', cb.checked); selInfo(); };
-    var name=document.createElement('p'); name.className='name'; name.textContent=d.place.short||d.place.name;
-    var meta=document.createElement('div'); meta.className='meta';
-    var l=document.createElement('span'); l.textContent=(d.g==='f'?'Woman':'Man')+' · '+new Date(d.ts).toLocaleDateString('en-GB');
-    var r=document.createElement('span'); r.textContent=d.noneClose?'No borders here':(d.m.closeN+' lines · nearest '+d.m.nearest+' m');
-    meta.appendChild(l); meta.appendChild(r);
-    card.appendChild(cvw); card.appendChild(cb); card.appendChild(name); card.appendChild(meta); g.appendChild(card);
-    var b=new RTM.Board(cv, {lat:d.place.lat, lon:d.place.lon, editable:false, strokes:redStrokes(d.close||[], 1, 2)});
-    b.resize(); b.fitRadius(d.m.maxDist?Math.max(150, Math.min(900, d.m.maxDist*1.25)):300);
-    b.base=function(c,bb){ var o=bb.toScreen(d.place.lat,d.place.lon); c.fillStyle='#F2F0EB'; c.beginPath(); c.arc(o[0],o[1],2.5,0,7); c.fill(); };
-    b.render();
-    queue.push({d:d, b:b, w:w});
-  });
-  pump();
-}
-function selInfo(){ var n=Object.keys(selected).length; $('selinfo').textContent=n?n+' selected':''; $('delbtn').style.display=n?'inline-block':'none'; $('delbtn').textContent='Delete selected'; }
-$('selmode').onclick=function(){ selecting=!selecting; this.classList.toggle('on', selecting); if(!selecting){ selected={}; selInfo(); } drawPlaces(filtered()); };
-$('delbtn').onclick=function(){
-  var b=this;
-  if(b.textContent!=='Click again to delete for good'){ b.textContent='Click again to delete for good'; return; }
-  b.textContent='Deleting…';
-  RTM.remove(KEY, Object.keys(selected)).then(function(r){
-    if(!r||!r.ok) throw 0; selected={}; selInfo(); load();
-  }).catch(function(){ b.textContent='Could not delete. Redeploy Code.gs as a new version.'; });
-};
 
-/* data */
-var COLS=[['Date',function(d){ return new Date(d.ts).toISOString().slice(0,16).replace('T',' '); }],['ID',function(d){ return d.id; }],
-  ['Gender',function(d){ return d.g==='f'?'Female':'Male'; }],['Place (typed)',function(d){ return d.place.q; }],['Place (map)',function(d){ return d.place.short; }],
-  ['Lat',function(d){ return d.place.lat; }],['Lon',function(d){ return d.place.lon; }],
-  ['Start (their time)',function(d){ return d.start||''; }],['Hour',function(d){ return d.hour!=null?d.hour:''; }],['Minutes',function(d){ return d.dur?+(d.dur/60).toFixed(1):''; }],
-  ['Town drawn',function(d){ return d.town?d.town.short:''; }],['Windows',function(d){ return d.m.wins; }],['Exits',function(d){ return d.m.exits; }],
-  ['Lines near house',function(d){ return d.m.byScale.house; }],['Lines in neighbourhood',function(d){ return d.m.byScale.hood; }],['Lines in town',function(d){ return d.m.byScale.town; }],
-  ['Inside house % (approx.)',function(d){ return d.m.inPct; }],['Outside house % (approx.)',function(d){ return d.m.outPct; }],
-  ['Actions',function(d){ return d.m.actions; }],['Undo',function(d){ return d.m.undo; }],['Redo',function(d){ return d.m.redo; }],['Erase',function(d){ return d.m.erase; }],
-  ['No borders (close)',function(d){ return d.noneClose?'yes':''; }],['Close lines',function(d){ return d.m.closeN; }],['Close length (m)',function(d){ return d.m.closeLen; }],
-  ['Nearest line (m)',function(d){ return d.m.nearest; }],['Mean distance (m)',function(d){ return d.m.meanDist; }],
-  ['No borders (Palestine)',function(d){ return d.nonePal?'yes':''; }],['Palestine lines',function(d){ return d.m.palN; }],['Palestine length (km)',function(d){ return d.m.palLen; }]];
-function drawData(f){
-  var n=f.length, none=f.filter(function(d){ return d.noneClose; }).length;
-  var near=f.map(function(d){ return d.m.nearest; }).filter(function(x){ return x!==''; }).sort(function(a,b){ return a-b; });
-  var med=near.length?near[Math.floor(near.length/2)]:'—';
-  $('stats').innerHTML='';
-  [[n,'Participants'],[med+(near.length?' m':''),'Median distance to nearest border'],[none,'Said “no borders here”'],[f.filter(function(d){ return d.nonePal; }).length,'No borders in Palestine']].forEach(function(s){
-    var e=document.createElement('div'); e.className='stat'; var b=document.createElement('b'); b.textContent=s[0]; var sp=document.createElement('span'); sp.textContent=s[1]; e.appendChild(b); e.appendChild(sp); $('stats').appendChild(e);
-  });
-  var t=$('table'); t.innerHTML='';
-  var hr=document.createElement('tr'); COLS.forEach(function(c){ var th=document.createElement('th'); th.textContent=c[0]; hr.appendChild(th); }); t.appendChild(hr);
-  f.forEach(function(d){ var tr=document.createElement('tr'); COLS.forEach(function(c,i){ var td=document.createElement('td'); if(i===3||i===4) td.className='ar'; td.textContent=c[1](d); tr.appendChild(td); }); t.appendChild(tr); });
-}
+
 var CELL=0.002;
 function cellsOf(d){ var set={}; (d.close||[]).concat(d.pal||[]).forEach(function(s){ for(var i=1;i<s.length;i++){ var a=s[i-1], b=s[i], n=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))/(CELL/3)));
   for(var k=0;k<=n;k++){ var la=a[0]+(b[0]-a[0])*k/n, lo=a[1]+(b[1]-a[1])*k/n; set[Math.floor(la/CELL)+'_'+Math.floor(lo/CELL)]=1; } } }); return Object.keys(set); }
@@ -320,23 +580,43 @@ function drawRep(f){
   bRep.base=function(c,b){ pb(c,b); rep.forEach(function(k){ var p=k.split('_'), la=+p[0]*CELL, lo=+p[1]*CELL, a=b.toScreen(la+CELL,lo), z=b.toScreen(la,lo+CELL);
     var w=Math.max(3,z[0]-a[0]), hh=Math.max(3,z[1]-a[1]); c.fillStyle='rgba(215,38,30,'+Math.min(.95,.25+.18*cnt[k])+')'; c.fillRect(a[0],a[1],w,hh); }); };
   bRep.strokes=[]; bRep.render();
-  var t=$('repTable'); t.innerHTML='<tr><th>People</th><th>Lat</th><th>Lon</th><th>Their places</th></tr>';
+  var t=$('repTable'); t.innerHTML='<tr><th>عدد الأشخاص</th><th>خط العرض</th><th>خط الطول</th><th>أماكنهم</th></tr>';
   rep.slice(0,30).forEach(function(k){ var p=k.split('_'), tr=document.createElement('tr');
     [cnt[k], ((+p[0]+.5)*CELL).toFixed(4), ((+p[1]+.5)*CELL).toFixed(4), Object.keys(who[k]).join(' · ')].forEach(function(v,i){ var td=document.createElement('td'); if(i===3) td.className='ar'; td.textContent=v; tr.appendChild(td); }); t.appendChild(tr); });
-  if(!rep.length) t.innerHTML+='<tr><td colspan="4">No repeated areas yet: they appear when two or more people draw in the same place.</td></tr>';
+  if(!rep.length) t.innerHTML+='<tr><td colspan="4">لا توجد أماكن متكرّرة بعد: تظهر عندما يرسم شخصان أو أكثر في نفس المكان.</td></tr>';
 }
+
+
+/* ---------- full table ---------- */
+var COLS=[['Date','التاريخ',function(d){ return new Date(d.ts).toISOString().slice(0,16).replace('T',' '); }],['ID','رقم',function(d){ return d.id; }],
+  ['Gender','الجنس',function(d){ return d.g==='f'?'Female':'Male'; }],['Place (typed)','المكان (كما كُتب)',function(d){ return d.place.q; }],['Place (map)','المكان (من الخريطة)',function(d){ return d.place.short; }],
+  ['Lat','خط العرض',function(d){ return d.place.lat; }],['Lon','خط الطول',function(d){ return d.place.lon; }],
+  ['Start (their time)','وقت البدء',function(d){ return d.start||''; }],['Hour','الساعة',function(d){ return d.hour!=null?d.hour:''; }],['Minutes','الدقائق',function(d){ return d.dur?+(d.dur/60).toFixed(1):''; }],
+  ['Town drawn','البلد',function(d){ return d.town?d.town.short:''; }],
+  ['House from map','شكل البيت من الخريطة',function(d){ return d.house?(d.house.auto?'yes':'no'):''; }],
+  ['Windows','شبابيك',function(d){ return d.m.wins; }],['Windows near fear','شبابيك قرب خوف',function(d){ return d.m.winsB; }],
+  ['Exits','مخارج',function(d){ return d.m.exits; }],['Exits cut by fear','مخارج يقطعها خوف',function(d){ return d.m.exitsB; }],
+  ['No borders (close)','لا حدود (قرب البيت)',function(d){ return d.noneClose?'yes':''; }],['Close lines','خطوط قرب البيت',function(d){ return d.m.closeN; }],['Close length (m)','طول الخطوط (م)',function(d){ return d.m.closeLen; }],
+  ['Lines near house','خطوط حول البيت',function(d){ return d.m.byScale.house; }],['Lines in neighbourhood','خطوط بالحارة',function(d){ return d.m.byScale.hood; }],['Lines in town','خطوط بالبلد',function(d){ return d.m.byScale.town; }],
+  ['Inside house % (approx.)','داخل البيت %',function(d){ return d.m.inPct; }],
+  ['Nearest line (m)','أقرب خط (م)',function(d){ return d.m.nearest; }],
+  ['Open space 200 m %','مفتوح ٢٠٠ م %',function(d){ return d.m.closeN?room(d,200).area:''; }],['Open space 500 m %','مفتوح ٥٠٠ م %',function(d){ return d.m.closeN?room(d,500).area:''; }],['Open space 1 km %','مفتوح ١ كم %',function(d){ return d.m.closeN?room(d,1000).area:''; }],
+  ['Closed directions 500 m %','اتجاهات مُغلقة ٥٠٠ م %',function(d){ return d.m.closeN?room(d,500).closed:''; }],
+  ['No borders (Palestine)','لا حدود (فلسطين)',function(d){ return d.nonePal?'yes':''; }],['Palestine lines','خطوط فلسطين',function(d){ return d.m.palN; }],['Palestine length (km)','طول خطوط فلسطين (كم)',function(d){ return d.m.palLen; }],
+  ['Actions','حركات',function(d){ return d.m.actions; }],['Undo','تراجع',function(d){ return d.m.undo; }],['Redo','إعادة',function(d){ return d.m.redo; }],['Erase','مسح',function(d){ return d.m.erase; }]];
+function drawData(f){
+  var t=$('table'); t.innerHTML='';
+  var hr=el('tr'); COLS.forEach(function(c){ hr.appendChild(el('th',null,c[1])); }); t.appendChild(hr);
+  f.forEach(function(d, idx){ var tr=el('tr'); tr.style.cursor='zoom-in'; tr.title='اضغطي للتكبير'; tr.onclick=function(){ openBig(f, idx); };
+    COLS.forEach(function(c){ var v=c[2](d); tr.appendChild(el('td', typeof v==='number'?'num':null, v==null?'':v)); }); t.appendChild(tr); });
+}
+function q(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
+function dl(lines, name){ var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+'-'+new Date().toISOString().slice(0,10)+'.csv'; a.click(); }
+$('csv').onclick=function(){ var f=filtered(); dl([COLS.map(function(c){ return q(c[0]); }).join(',')].concat(f.map(function(d){ return COLS.map(function(c){ return q(c[2](d)); }).join(','); })), 'room-to-move'); };
 $('csvLog').onclick=function(){
-  var q=function(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
   var lines=['ID,Gender,Start,Seconds from start,Action,Data'];
   filtered().forEach(function(d){ (d.log||[]).forEach(function(x){ lines.push([d.id, d.g==='f'?'Female':'Male', d.start||'', (x[0]/1000).toFixed(1), x[1], JSON.stringify(x[2])].map(q).join(',')); }); });
-  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='room-to-move-actions-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
-};
-$('csv').onclick=function(){
-  var f=filtered(), q=function(v){ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
-  var lines=[COLS.map(function(c){ return q(c[0]); }).join(',')].concat(f.map(function(d){ return COLS.map(function(c){ return q(c[1](d)); }).join(','); }));
-  var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='room-to-move-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+  dl(lines, 'room-to-move-actions');
 };
 
 start();
