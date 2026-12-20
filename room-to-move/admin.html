@@ -217,9 +217,9 @@ function load(){
     sessionStorage.setItem('rtm.key', KEY);
     $('gate').style.display='none'; $('app').style.display='block';
     rows=(r.rows||[]).map(function(x){ try{ var d=JSON.parse(x.data); d.ts=x.ts||d.ts; return d; }catch(e){ return null; } }).filter(function(d){ return d&&d.place; });
-    rows.forEach(metrics);
+    rows.forEach(repair); rows.forEach(metrics);
     rows.sort(function(a,b){ return new Date(b.ts)-new Date(a.ts); });
-    render();
+    render(); fixQueue();
   }).catch(function(){ $('count').textContent='تعذّر التحميل.'; $('gatemsg').textContent='لا يوجد اتصال بالـGoogle Sheet. افحصي النشر: Who has access = Anyone.'; });
 }
 $('refresh').onclick=load;
@@ -250,6 +250,56 @@ function room(d, r){
 function inPoly(p, poly){ var x=p[1], y=p[0], c=false; for(var i=0,j=poly.length-1;i<poly.length;j=i++){ var xi=poly[i][1], yi=poly[i][0], xj=poly[j][1], yj=poly[j][0];
   if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
 
+/* ---------- repair: early answers lost the house outline and the exits when they were saved
+   (the numbers were rounded the wrong way). Nothing here changes the Sheet: the fix lives only on this page. ---------- */
+function okPt(p){ return Array.isArray(p)&&p.length>=2&&typeof p[0]==='number'&&typeof p[1]==='number'&&isFinite(p[0])&&isFinite(p[1]); }
+function okPts(a){ return Array.isArray(a)&&a.every(okPt); }
+function repair(d){
+  d.fix={};
+  if(!okPts(d.exits||[])){
+    /* rebuild the exits from the action log */
+    var ex=[], st=[], fut=[], MUT=/^(line|erase|win\+|exit\+|clear|shape|win-move|win-size)$/;
+    (d.log||[]).forEach(function(x){ var a=x[1], v=x[2];
+      if(a==='undo'){ var u=st.pop(); if(u){ if(u[0]==='exit+') ex.pop(); if(u[0]==='erase'&&u[2]) ex.splice(u[1],0,u[2]); fut.push(u); } return; }
+      if(a==='redo'){ var r=fut.pop(); if(r){ if(r[0]==='exit+') ex.push(r[2]); if(r[0]==='erase'&&r[2]) ex.splice(r[1],1); st.push(r); } return; }
+      if(!MUT.test(a)) return; fut=[];
+      if(a==='exit+'&&okPt(v)){ ex.push(v); st.push(['exit+',ex.length-1,v]); return; }
+      if(a==='erase'&&Array.isArray(v)&&v[0]==='exit'){ var gone=ex.splice(v[1],1)[0]; st.push(['erase',v[1],gone]); return; }
+      st.push([a]);
+    });
+    d.exits=ex; d.fix.exits=true;
+  }
+  if(d.house&&!okPts(d.house.poly||[])){
+    d.house.poly=null; d.fix.house='lost';
+    try{ var c=JSON.parse(localStorage.getItem('rtm.fix.'+d.id)||'null'); if(c&&okPts(c)) { setPoly(d, c); d.fix.house='map'; } }catch(e){}
+  }
+}
+/* put a found outline on the house; windows are re-attached to their nearest wall */
+function setPoly(d, poly){
+  d.house.poly=poly;
+  (d.house.wins||[]).forEach(function(w){ var best=0, bd=Infinity, L=local(d), p=L(w);
+    poly.forEach(function(a,i){ var b=poly[(i+1)%poly.length], dd=ptSeg(p, L(a), L(b)); if(dd<bd){ bd=dd; best=i; } }); w[2]=best; });
+}
+var fixVm=null, fixBusy=false;
+function fixQueue(){
+  if(fixBusy) return; var todo=rows.filter(function(d){ return d.fix&&d.fix.house==='lost'; }); if(!todo.length) return;
+  fixBusy=true;
+  if(!fixVm){ var box=document.createElement('div'); box.style.cssText='position:fixed;left:-3000px;top:0;width:520px;height:520px;'; document.body.appendChild(box);
+    fixVm=new VMap(box, {kind:'close', lat:todo[0].place.lat, lon:todo[0].place.lon, zoom:19, look:'draw'}); }
+  fixVm.whenReady.then(function(vm){
+    var i=0;
+    function next(){
+      if(i>=todo.length){ fixBusy=false; todo.forEach(metrics); render(); if($('big').classList.contains('on')) buildBig(); return; }
+      var d=todo[i++], m=vm.map, done=false;
+      function go(){ if(done) return; done=true; vm.setLook('draw', true); vm.detectHouse(); var poly=vm.house.poly; vm.house=null;
+        setPoly(d, poly); d.fix.house='map'; try{ localStorage.setItem('rtm.fix.'+d.id, JSON.stringify(poly)); }catch(e){} next(); }
+      var t=setTimeout(go, 9000);
+      function start(){ m.jumpTo({center:[d.place.lon,d.place.lat], zoom:19}); m.once('idle', function(){ clearTimeout(t); setTimeout(go, 300); }); }
+      if(m.loaded()) start(); else m.once('load', function(){ vm.setLook('draw', true); start(); });
+    }
+    next();
+  });
+}
 function metrics(d){
   var c=d.close||[], p=d.pal||[], L=local(d), segs=segsOf(d, L), O=[0,0];
   d._L=L; d._segs=segs;
@@ -438,7 +488,7 @@ function drawHouse(cv, d){
   cv.width=W*dpr; cv.height=H*dpr; var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
   c.fillStyle='#0B0B0B'; c.fillRect(0,0,W,H);
   var L=d._L, Hs=d.house;
-  if(!Hs||!Hs.poly||Hs.poly.length<3){ c.fillStyle='rgba(242,240,235,.6)'; c.font='16px Cairo, Arial'; c.textAlign='center'; c.fillText('لا يوجد رسم للبيت في هذه المشاركة', W/2, H/2); return; }
+  if(!Hs||!Hs.poly||Hs.poly.length<3){ c.fillStyle='rgba(242,240,235,.6)'; c.font='16px Cairo, Arial'; c.textAlign='center'; c.fillText(d.fix&&d.fix.house==='lost'?'جارٍ استعادة شكل البيت من الخريطة…':'لا يوجد رسم للبيت في هذه المشاركة', W/2, H/2); return; }
   var P=Hs.poly.map(L), xs=P.map(function(p){ return p[0]; }), ys=P.map(function(p){ return p[1]; });
   var cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2, cy=(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2;
   var span=Math.max(Math.max.apply(null,xs)-Math.min.apply(null,xs), Math.max.apply(null,ys)-Math.min.apply(null,ys), 6)*1.9;
@@ -527,6 +577,8 @@ function buildBig(){
   row(s,'مخارج الحارة', d.m.exits+(d.m.exits?' · '+d.m.exitsB+' مقطوعة':''));
   var by=d.m.byScale; row(s,'حول البيت / الحارة / البلد', by.house+' / '+by.hood+' / '+by.town);
   if(d.house) row(s,'شكل البيت', d.house.auto?'من الخريطة':'رسمه/ا بنفسه/ا');
+  if(d.fix&&(d.fix.house||d.fix.exits)){ var nt=el('p',null,'هذه المشاركة حُفظت قبل إصلاح خلل في الحفظ: '+(d.fix.house?'شكل البيت أُعيد من الخريطة في نفس المكان'+(d.house&&!d.house.auto?' (كان مرسومًا باليد، فهو تقريبي)':'')+'. ':'')+(d.fix.exits?'المخارج أُعيدت من سجلّ الحركات.':''));
+    nt.style.cssText='font-size:12px;color:var(--dim);line-height:1.7;margin-top:8px'; s.appendChild(nt); }
   s.appendChild(el('h3',null,'فلسطين'));
   row(s,'خطوط', d.nonePal?'لا حدود':d.m.palN); if(d.m.palN) row(s,'الطول', d.m.palLen+' كم');
   s.appendChild(el('h3',null,'المشاركة'));
@@ -551,7 +603,7 @@ function buildBig(){
     var vm=big.vm=new VMap(host, {kind:'close', lat:d.place.lat, lon:d.place.lon, zoom:17, look:big.look});
     vm.whenReady.then(function(){
       vm.strokes=(d.close||[]).map(function(s){ return s.slice(); }); vm.tags=(d.closeTags||[]).slice(); vm.exits=(d.exits||[]).slice();
-      vm.house=d.house&&d.house.poly?{poly:d.house.poly, door:d.house.door||null, wins:d.house.wins||[], auto:d.house.auto}:null;
+      vm.house=d.house&&d.house.poly&&d.house.poly.length>2?{poly:d.house.poly, door:d.house.door||null, wins:d.house.wins||[], auto:d.house.auto}:null;
       vm.setTool('pan');
       var pts=[[d.place.lat,d.place.lon]]; (d.close||[]).forEach(function(s){ pts=pts.concat(s); }); (d.exits||[]).forEach(function(x){ pts.push(x); }); if(vm.house) pts=pts.concat(vm.house.poly);
       var la=pts.map(function(p){ return p[0]; }), lo=pts.map(function(p){ return p[1]; });
