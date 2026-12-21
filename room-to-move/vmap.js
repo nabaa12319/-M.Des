@@ -284,19 +284,23 @@ VMap.prototype.setTool=function(t){
 VMap.prototype.setMode=function(m){ this.setTool(m); };
 /* the house under the map centre, from the map's own building outlines; else a 12×10 m box */
 VMap.prototype.detectHouse=function(){
-  var m=this.map, c=m.project(m.getCenter()), ids=['bld-fill','ob-fill'].filter(function(id){ return m.getLayer(id); }), ring=null;
+  /* the building under the red mark, exactly as the map draws it (OSM first, then the extra buildings) */
+  var m=this.map, c=m.project(m.getCenter()), ce=m.getCenter(), ids=['bld-fill','ob-fill'].filter(function(id){ return m.getLayer(id); }), ring=null;
+  function inside(r, x, y){ var k=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var xi=r[i][0], yi=r[i][1], xj=r[j][0], yj=r[j][1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) k=!k; } return k; }
   try{
-    var fs=m.queryRenderedFeatures([[c.x-3,c.y-3],[c.x+3,c.y+3]], {layers:ids});
-    fs.some(function(f){ var g=f.geometry; var r=g.type==='Polygon'?g.coordinates[0]:(g.type==='MultiPolygon'?g.coordinates[0][0]:null); if(r&&r.length>3){ ring=r; return true; } return false; });
+    var fs=m.queryRenderedFeatures([[c.x-4,c.y-4],[c.x+4,c.y+4]], {layers:ids}), cand=[];
+    fs.forEach(function(f){ var g=f.geometry, polys=g.type==='Polygon'?[g.coordinates]:(g.type==='MultiPolygon'?g.coordinates:[]);
+      polys.forEach(function(pg){ var r=pg[0]; if(r&&r.length>3) cand.push({r:r, hit:inside(r, ce.lng, ce.lat), osm:f.layer.id==='bld-fill'}); }); });
+    cand.sort(function(a,b){ return (b.hit-a.hit)||(b.osm-a.osm); });
+    if(cand.length) ring=cand[0].r;
   }catch(e){}
   var poly;
   if(ring){
     var pts=ring.slice(0,-1).map(function(q){ var p=m.project(q); return [p.x,p.y]; });
-    pts=simplify(pts.concat([pts[0]]), 1.5).slice(0,-1);
-    if(pts.length>16) pts=pts.filter(function(_,i){ return i%Math.ceil(pts.length/16)===0; });
+    pts=simplify(pts.concat([pts[0]]), 0.4).slice(0,-1);   /* only removes points on a straight wall */
     poly=pts.map(function(p){ var ll=m.unproject(p); return [ll.lat, ll.lng]; });
   } else {
-    var ce=m.getCenter(), dl=5/110540, dk=6/(111320*Math.cos(ce.lat*Math.PI/180));
+    var dl=5/110540, dk=6/(111320*Math.cos(ce.lat*Math.PI/180));
     poly=[[ce.lat+dl,ce.lng-dk],[ce.lat+dl,ce.lng+dk],[ce.lat-dl,ce.lng+dk],[ce.lat-dl,ce.lng-dk]];
   }
   this.house={poly:poly, door:null, wins:[], auto:!!ring};

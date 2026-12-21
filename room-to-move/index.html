@@ -127,6 +127,16 @@ html[dir=ltr] .legend i{margin-left:0;margin-right:6px}
 html[dir=ltr] .status{text-align:left;justify-content:flex-start}
 html[dir=ltr] .presults li span{margin-right:0;margin-left:6px}
 html[dir=ltr] #subTitle{text-align:left!important}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hinttog{flex:none;font-size:13px;padding:5px 10px}
+.hinttog.on{border-color:var(--red);color:var(--red)}
+.hint.pop{position:absolute;top:8px;left:8px;right:8px;z-index:8;margin:0;padding:12px 12px 12px 14px;background:rgba(11,11,11,.95);border:1px solid var(--line)}
+.hint.pop.hide{display:none}
+.popx{flex:none;align-self:flex-start;border:none;font-size:18px;line-height:1;padding:2px 4px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 20px 0}
+.kinds button{padding:12px 6px;font-size:15px}
+.kinds button.on{background:var(--fg);color:var(--bg)}
+.kinds.hide{display:none}
 </style>
 </head>
 <body>
@@ -174,8 +184,7 @@ html[dir=ltr] #subTitle{text-align:left!important}
 <section class="screen" id="s2">
   <div class="top">
     <p class="step"><span id="stepNo"></span> · <button class="link" id="change" style="font-size:12px" data-i="change"></button></p>
-    <h2 id="phaseTitle"></h2>
-    <div class="hint"><ul id="hint2"></ul><div class="demo" id="demo1"></div></div>
+    <div class="trow"><h2 id="phaseTitle"></h2><button class="hinttog" id="tog1">▾ <span data-i="how"></span></button></div>
   </div>
   <div id="search2wrap">
     <div class="palsearch"><input type="text" id="q2" autocomplete="off"><button id="find2" data-i="search"></button></div>
@@ -183,12 +192,14 @@ html[dir=ltr] #subTitle{text-align:left!important}
   </div>
   <div class="stage locating" id="stage1">
     <div id="cv1" class="mapbox"></div>
+    <div class="hint pop" id="pop1"><ul id="hint2"></ul><div class="demo" id="demo1"></div><button class="popx" id="popx1">▴</button></div>
     <div class="cross"></div>
     <div class="bgsw" id="bgsw"><button data-bg="draw" class="on" data-i="lookDraw"></button><button data-bg="sat" data-i="lookSat"></button></div>
     <button class="housebtn hide" id="houses1" data-i="housesAdd"></button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide" data-i="retry"></button></div>
   </div>
+  <div class="kinds hide" id="kinds"><button data-k="home" data-i="kHome"></button><button data-k="otherHome" data-i="kOther"></button><button data-k="work" data-i="kWork"></button><button data-k="public" data-i="kPublic"></button></div>
   <div class="bar" id="bar1">
     <div class="seg"><button data-t="edit" class="on" id="editBtn1" data-i="draw"></button><button data-t="pan" data-i="move"></button></div>
     <button class="ic" data-t="erase" data-i="erase"></button>
@@ -217,15 +228,15 @@ html[dir=ltr] #subTitle{text-align:left!important}
 <!-- 3 · draw on Palestine -->
 <section class="screen" id="s3">
   <div class="top">
-    <p class="step" data-i="stage3"></p>
-    <h2 data-i="whereNot"></h2>
-    <div class="hint"><ul id="hint3"></ul><div class="demo" id="demo3"></div></div>
+    <p class="step" data-i="stage4"></p>
+    <div class="trow"><h2 data-i="whereNot"></h2><button class="hinttog" id="tog3">▾ <span data-i="how"></span></button></div>
   </div>
   <div class="legend"><span><i class="w"></i><b data-i="lgBorder" style="font-weight:inherit"></b></span><span><i class="d"></i><b data-i="lgGreen" style="font-weight:inherit"></b></span><span><i></i><b data-i="lgYours" style="font-weight:inherit"></b></span></div>
   <div class="palsearch"><input type="text" id="pq" data-ip="palSearch" autocomplete="off"><button id="pfind" data-i="search"></button></div>
   <ul class="presults" id="presults"></ul>
   <div class="stage" id="stage2">
     <div id="cv2" class="mapbox"></div>
+    <div class="hint pop" id="pop3"><ul id="hint3"></ul><div class="demo" id="demo3"></div><button class="popx" id="popx3">▴</button></div>
     <div class="bgsw" id="bgsw2"><button data-bg="draw" class="on" data-i="lookDraw"></button><button data-bg="sat" data-i="lookSat"></button></div>
     <button class="housebtn" id="houses2" data-i="houses2off"></button>
     <div class="zoom"><button data-z="in">+</button><button data-z="out">−</button></div>
@@ -263,7 +274,7 @@ var SENT='rtm.sent.v1';
 /* Test mode: true lets the same phone send again and again. Set to false before sharing publicly. */
 var ALLOW_REPEAT=true;
 var $=function(id){ return document.getElementById(id); };
-var state={g:null, place:null, none1:false, none2:false, bg:'draw', bg2:'draw', houses1:false, houses2:false};
+var state={g:null, kind:null, place:null, none1:false, none2:false, bg:'draw', bg2:'draw', houses1:false, houses2:false};
 var b1=null, b2=null;
 
 /* ---------- words: Arabic (both genders, with ".") and English ---------- */
@@ -274,7 +285,7 @@ ar:{
   letter1:'كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
   letter2:'أطلب منك رسم هذه الحدود: ضع.ي خطًّا بجانب الأماكن التي لا تذهب.ين إليها، أو لا تتجاوز.ينها، بسبب الخوف أو الحذر. لا داعي لأن تشرح.ي السبب.',
   iam:'أنا:', male:'ذكر', female:'أنثى', start:'ابدأ.ي', anon:'المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).',
-  stage1:'المرحلة الأولى من ثلاث: البيت', stage2:'المرحلة الثانية من ثلاث: حول البيت', stage3:'المرحلة الثالثة من ثلاث: الدولة', of:'من',
+  stage1:'المرحلة 1 من 4: هذا المكان', stage2:'المرحلة 2 من 4: بجوار هذا المكان', stage3:'المرحلة 3 من 4: هذه البلدة', stage4:'المرحلة 4 من 4: هذه الدولة', of:'من', how:'كيف؟', kHome:'بيتي', kOther:'بيت آخر', kWork:'مكان عمل', kPublic:'مكان عام',
   knowTitle:'مكان تعرف.ينه عن قرب', typePlace:'اكتب.ي اسم المكان: بلدة، حيّ، شارع، أو مكان عام.', gps:'أنا هناك الآن: استخدم.ي موقع الهاتف', or:'أو',
   eg:'مثلًا: باقة الغربية', search:'ابحث.ي', change:'غيّر.ي المكان', q2:'ابحث.ي: عربي، עברית، English', q2town:'اسم بلد آخر',
   lookDraw:'رسم', lookSat:'جوية', housesAdd:'أضف.ي البيوت', housesHide:'أخف.ي البيوت', houses2off:'بيوت: مخفية', houses2on:'بيوت: ظاهرة',
@@ -288,25 +299,27 @@ ar:{
   gpsNo:'هذا الهاتف لا يسمح بتحديد الموقع. اكتب.ي اسم المكان.', gpsWait:'جارٍ تحديد موقعك…', gpsOut:'موقعك خارج حدود الخريطة. اكتب.ي اسم المكان.',
   gpsFail:'لم نتمكّن من معرفة موقعك. اسمح.ي للمتصفح بالوصول إلى الموقع، أو اكتب.ي اسم المكان.',
   ph:{
-    locate:['أين بيتك؟',['حرّك.ي الخريطة بإصبع','إصبعان: كبّر.ي وصغّر.ي','ضع.ي بيتك تحت العلامة الحمراء'],'','هنا بيتي'],
-    shape:['شكل البيت',['اسحب.ي نقطة: غيّر.ي الشكل','نقطة صغيرة: زاوية جديدة','امح.ي: احذف.ي زاوية'],'عدّل.ي','التالي'],
-    win:['الشبابيك',['اضغط.ي على الحائط: شباك','اسحب.يه يمينًا ويسارًا','اسحب.ي الطرفين الأحمرين: أكبر أو أصغر'],'ضع.ي','التالي'],
-    fearIn:['داخل البيت',['ارسم.ي بالأحمر: أين لا تقف.ين داخل البيت','قرب شباك؟ قرب الباب؟','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من البيت'],
-    exit:['مخارج الحارة',['اضغط.ي: مخرج من الحارة','أكثر من مخرج؟ اضغط.ي مرة أخرى','امح.ي: احذف.ي مخرجًا'],'ضع.ي','التالي'],
-    fearHouse:['في الحارة',['ارسم.ي بالأحمر: أين تتوقّف.ين','وأين لا تمش.ين','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','التالي'],
-    fearHood:['منطقة البيت',['ارسم.ي بالأحمر: أين تتوقّف.ين','وأين لا تمش.ين','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','التالي'],
-    fearTown:['في البلد',['ارسم.ي بالأحمر: أين لا تذهب.ين','بلد آخر؟ ابحث.ي عنه','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من البلد']
+    locate:['أين المكان؟',['حرّك.ي الخريطة بإصبع','إصبعان: كبّر.ي وصغّر.ي','ضع.ي المكان تحت العلامة الحمراء'],'','هنا'],
+    kind:['ما هذا المكان؟',['اختر.ي واحدًا','شكل المبنى كما في الخريطة'],'','التالي'],
+
+    win:['داخل هذا المكان: الشبابيك',['اضغط.ي على الحائط: شباك','اسحب.يه يمينًا ويسارًا','اسحب.ي الطرفين الأحمرين: أكبر أو أصغر'],'ضع.ي','التالي'],
+    fearIn:['داخل هذا المكان',['ارسم.ي بالأحمر: أين لا تقف.ين في الداخل','قرب شباك؟ قرب الباب؟','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من الداخل'],
+    exit:['بجوار هذا المكان: المخارج',['اضغط.ي: طريق للخروج من الحارة','أكثر من مخرج؟ اضغط.ي مرة أخرى','امح.ي: احذف.ي مخرجًا'],'ضع.ي','التالي'],
+    fearHouse:['بجوار هذا المكان',['ارسم.ي بالأحمر: أين تتوقّف.ين','وأين لا تمش.ين','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من الجوار'],
+
+    fearTown:['في هذه البلدة',['ارسم.ي بالأحمر: أين لا تذهب.ين','بلدة أخرى؟ ابحث.ي عنها','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من البلدة']
   },
   pal:['ارسم.ي بالأحمر: أين لا تذهب.ين','إصبعان: كبّر.ي وحرّك.ي','امح.ي: احذف.ي خطًا'],
-  intro2:['المرحلة الثانية من ثلاث','حول البيت','انتهيت من البيت. الآن نبتعد خطوة خطوة: المخارج، ثم الحارة، ثم منطقة البيت، ثم البلد.'],
-  intro3:['المرحلة الثالثة من ثلاث','الدولة','انتهيت من البلد. الآن الدولة كلها: ارسم.ي بالأحمر الأماكن التي لا تذهب.ين إليها، والحدود التي لا تتجاوز.ينها.']
+  intro2:['المرحلة 2 من 4','بجوار هذا المكان','انتهيت من الداخل. الآن نخرج قليلًا: المخارج، ثم الأماكن التي تتوقّف.ين عندها بجوار هذا المكان.'],
+  intro3:['المرحلة 3 من 4','في هذه البلدة','الآن البلدة كلها: ارسم.ي بالأحمر الأماكن التي لا تذهب.ين إليها.'],
+  intro4:['المرحلة 4 من 4','في هذه الدولة','الآن الدولة كلها: ارسم.ي بالأحمر الأماكن التي لا تذهب.ين إليها، والحدود التي لا تتجاوز.ينها.']
 },
 en:{
   title:'Room<br>to move?', sub:'مساحة للحركة؟', dear:'Dear you,',
   letter1:'We all know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
   letter2:'I am asking you to draw these borders: put a line beside the places you don’t go to, or don’t cross, out of fear or caution. There is no need to explain why.',
   iam:'I am:', male:'Male', female:'Female', start:'Start', anon:'Taking part is anonymous. Part of research for a Master of Design (M.Des) project.',
-  stage1:'Stage 1 of 3: Home', stage2:'Stage 2 of 3: Around home', stage3:'Stage 3 of 3: The country', of:'of',
+  stage1:'Stage 1 of 4: This place', stage2:'Stage 2 of 4: Around this place', stage3:'Stage 3 of 4: This town', stage4:'Stage 4 of 4: This country', of:'of', how:'How?', kHome:'My home', kOther:'Another home', kWork:'Workplace', kPublic:'Public place',
   knowTitle:'A place you know closely', typePlace:'Type the name of the place: a town, a neighbourhood, a street or a public place.', gps:'I’m there now: use my phone’s location', or:'or',
   eg:'For example: Baqa al-Gharbiyye', search:'Search', change:'Change place', q2:'Search: English, عربي, עברית', q2town:'Another town’s name',
   lookDraw:'Drawing', lookSat:'Aerial', housesAdd:'Show houses', housesHide:'Hide houses', houses2off:'Houses: hidden', houses2on:'Houses: shown',
@@ -320,18 +333,20 @@ en:{
   gpsNo:'This phone does not allow location. Type the name of the place.', gpsWait:'Finding your location…', gpsOut:'Your location is outside the map. Type the name of the place.',
   gpsFail:'We could not find your location. Allow the browser to use your location, or type the name of the place.',
   ph:{
-    locate:['Where is your home?',['Move the map with one finger','Two fingers: zoom in and out','Put your home under the red mark'],'','This is my home'],
-    shape:['The shape of the house',['Drag a point: change the shape','Small point: a new corner','Erase: remove a corner'],'Edit','Next'],
-    win:['Windows',['Tap a wall: a window','Drag it left and right','Drag the two red ends: bigger or smaller'],'Place','Next'],
-    fearIn:['Inside the house',['Draw in red: where you don’t stand inside the house','Near a window? Near the door?','None? Tap next'],'Draw','Done with the house'],
-    exit:['Ways out of the neighbourhood',['Tap: a way out of the neighbourhood','More than one? Tap again','Erase: remove a way out'],'Place','Next'],
-    fearHouse:['In the neighbourhood',['Draw in red: where you stop','and where you don’t walk','None? Tap next'],'Draw','Next'],
-    fearHood:['Around your home',['Draw in red: where you stop','and where you don’t walk','None? Tap next'],'Draw','Next'],
-    fearTown:['In the town',['Draw in red: where you don’t go','Another town? Search for it','None? Tap next'],'Draw','Done with the town']
+    locate:['Where is the place?',['Move the map with one finger','Two fingers: zoom in and out','Put the place under the red mark'],'','Here'],
+    kind:['What is this place?',['Choose one','The building’s shape is taken from the map'],'','Next'],
+
+    win:['Inside this place: windows',['Tap a wall: a window','Drag it left and right','Drag the two red ends: bigger or smaller'],'Place','Next'],
+    fearIn:['Inside this place',['Draw in red: where you don’t stand inside','Near a window? Near the door?','None? Tap next'],'Draw','Done with the inside'],
+    exit:['Around this place: ways out',['Tap: a way out of the neighbourhood','More than one? Tap again','Erase: remove a way out'],'Place','Next'],
+    fearHouse:['Around this place',['Draw in red: where you stop','and where you don’t walk','None? Tap next'],'Draw','Done with the surroundings'],
+
+    fearTown:['In this town',['Draw in red: where you don’t go','Another town? Search for it','None? Tap next'],'Draw','Done with the town']
   },
   pal:['Draw in red: where you don’t go','Two fingers: zoom and move','Erase: remove a line'],
-  intro2:['Stage 2 of 3','Around home','You are done with the house. Now we move away step by step: the ways out, then the neighbourhood, then the area around your home, then the town.'],
-  intro3:['Stage 3 of 3','The country','You are done with the town. Now the whole country: draw in red the places you don’t go to, and the borders you don’t cross.']
+  intro2:['Stage 2 of 4','Around this place','You are done with the inside. Now we step out a little: the ways out, then the places where you stop around this place.'],
+  intro3:['Stage 3 of 4','In this town','Now the whole town: draw in red the places you don’t go to.'],
+  intro4:['Stage 4 of 4','In this country','Now the whole country: draw in red the places you don’t go to, and the borders you don’t cross.']
 }};
 function t(k){ return (TX[LANG]&&TX[LANG][k]!=null)?TX[LANG][k]:TX.ar[k]; }
 function applyLang(){
@@ -344,8 +359,8 @@ function applyLang(){
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===LANG); });
   document.title=LANG==='en'?'Room to move?':'مساحة للحركة؟';
   PAL_PTS=t('pal'); var P=t('ph'); Object.keys(P).forEach(function(k){ if(PHASE[k]){ PHASE[k].t=P[k][0]; PHASE[k].pts=P[k][1]; PHASE[k].edit=P[k][2]||undefined; PHASE[k].next=P[k][3]; } });
-  STAGE_NAME={1:t('stage1'), 2:t('stage2')};
-  INTRO={2:{step:t('intro2')[0], t:t('intro2')[1], p:t('intro2')[2]}, 3:{step:t('intro3')[0], t:t('intro3')[1], p:t('intro3')[2]}};
+  STAGE_NAME={1:t('stage1'), 2:t('stage2'), 3:t('stage3')};
+  INTRO={}; [2,3,4].forEach(function(n){ var a=t('intro'+n); INTRO[n]={step:a[0], t:a[1], p:a[2]}; });
 }
 $('langsw').addEventListener('click', function(e){ var b=e.target.closest('button'); if(!b) return; LANG=b.dataset.lang; try{ localStorage.setItem('rtm.lang', LANG); }catch(x){} applyLang(); });
 
@@ -383,14 +398,15 @@ function find(){
 $('find').onclick=find;
 $('q').addEventListener('keydown', function(e){ if(e.key==='Enter') find(); });
 
-var PH=['locate','shape','win','fearIn','exit','fearHouse','fearHood','fearTown'], phase='locate';
-var STAGE={locate:1, shape:1, win:1, fearIn:1, exit:2, fearHouse:2, fearHood:2, fearTown:2};
+var PH=['locate','kind','win','fearIn','exit','fearHouse','fearTown'], phase='locate';
+var STAGE={locate:1, kind:1, win:1, fearIn:1, exit:2, fearHouse:2, fearTown:3};
 var STAGE_NAME={1:'المرحلة الأولى من ثلاث: البيت', 2:'المرحلة الثانية من ثلاث: حول البيت'};
 /* everything people do is logged: [ms since start, action, data] */
 var T0=Date.now(), LOG=[];
 function lg(a,d){ if(LOG.length<900) LOG.push([Date.now()-T0, a, d===undefined?0:d]); }
 var PHASE={
   locate:{t:'أين بيتك؟', pts:['حرّك الخريطة بإصبع','إصبعان: كبّر وصغّر','ضع بيتك تحت العلامة الحمراء'], tool:'pan', next:'هنا بيتي'},
+  kind:{t:'', pts:[], tool:'pan', next:''},
   shape:{t:'شكل البيت', pts:['اسحب نقطة: غيّر الشكل','نقطة صغيرة: زاوية جديدة','امحُ: احذف زاوية'], tool:'shape', erase:'corner', edit:'عدّل', next:'التالي'},
   win:{t:'الشبابيك', pts:['اضغط على الحائط: شباك','اسحبه يمينًا ويسارًا','اسحب الطرفين الأحمرين: أكبر أو أصغر'], tool:'win', erase:'win', edit:'ضع', next:'التالي'},
   fearIn:{t:'داخل البيت', pts:['ارسم بالأحمر: أين لا تقف داخل البيت','قرب شباك؟ قرب الباب؟','لا يوجد؟ اضغط التالي'], tool:'draw', erase:'stroke', edit:'ارسم', next:'انتهيت من البيت', tag:'in'},
@@ -409,7 +425,7 @@ var DEMO={
   exit:'<svg viewBox="0 0 120 90"><path d="M0 50H120M70 0V90" stroke="#F2F0EB" stroke-width="6" opacity=".35"/><g transform="translate(98,50)"><circle r="9" fill="#0B0B0B" stroke="#F2F0EB" stroke-width="1.4"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.35;.9;1" dur="2.6s" repeatCount="indefinite"/></circle><path d="M-4 3L0-4L4 3M0-4V5" stroke="#F2F0EB" stroke-width="1.3" fill="none"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.35;.9;1" dur="2.6s" repeatCount="indefinite"/></path><g><animateTransform attributeName="transform" type="scale" values="1;1;.7;1;1" keyTimes="0;.25;.3;.4;1" dur="2.6s" repeatCount="indefinite"/>'+F+'</g></g></svg>',
   fear:'<svg viewBox="0 0 120 90"><rect x="46" y="34" width="22" height="18" fill="rgba(242,240,235,.14)" stroke="#F2F0EB" stroke-width="1.4"/><path id="fp" d="M16 72L50 66L84 70L104 30" fill="none" stroke="#D7261E" stroke-width="3" stroke-linecap="round" stroke-dasharray="130" stroke-dashoffset="130"><animate attributeName="stroke-dashoffset" values="130;0;0" keyTimes="0;.6;1" dur="3s" repeatCount="indefinite"/></path><g>'+F+'<animateMotion dur="3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.6;1" calcMode="linear" path="M16 72L50 66L84 70L104 30"/></g></svg>'
 };
-DEMO.pal=DEMO.fear; DEMO.fearIn=DEMO.fear; DEMO.fearHouse=DEMO.fear; DEMO.fearHood=DEMO.fear; DEMO.fearTown=DEMO.fear;
+DEMO.kind=DEMO.locate; DEMO.pal=DEMO.fear; DEMO.fearIn=DEMO.fear; DEMO.fearHouse=DEMO.fear; DEMO.fearHood=DEMO.fear; DEMO.fearTown=DEMO.fear;
 function hint(ul, demo, pts, svg){ $(ul).innerHTML=''; pts.forEach(function(t){ var li=document.createElement('li'); li.textContent=t; $(ul).appendChild(li); }); $(demo).innerHTML=svg; }
 var INTRO={
   2:{step:'المرحلة الثانية من ثلاث', t:'حول البيت', p:'انتهيت من البيت. الآن نبتعد خطوة خطوة: المخارج، ثم الحارة، ثم منطقة البيت، ثم البلد.'},
@@ -438,12 +454,15 @@ function choose(r, typed, src){
 /* what the map shows in each step */
 function applyView(p){
   if(!b1||!b1.map) return; var C=[state.place.lon,state.place.lat];
-  b1.houseWhite=STAGE[p]===2; b1.scaleTag=PHASE[p].tag||'';
+  b1.houseWhite=STAGE[p]>=2; b1.scaleTag=PHASE[p].tag||'';
   $('houses1').classList.toggle('hide', p!=='fearTown');
-  if(p==='shape'||p==='win'||p==='fearIn'){ houses(false); b1.fitHouse(); }
-  else if(p==='exit'||p==='fearHood'){ houses(true); b1.map.jumpTo({center:C, zoom:16.4}); }
-  else if(p==='fearHouse'){ houses(true); b1.map.jumpTo({center:C, zoom:18.6}); }
-  else if(p==='fearTown'){ houses(state.houses1); b1.map.jumpTo({center:C, zoom:13.8}); }
+  if(p==='kind'||p==='win'||p==='fearIn'){ houses(false); b1.fitHouse(); }
+  else if(p==='exit'){ houses(true); b1.map.jumpTo({center:C, zoom:16.4}); }
+  else if(p==='fearHouse'){ houses(true); b1.map.jumpTo({center:C, zoom:17.4}); }
+  else if(p==='fearTown'){ houses(state.houses1); b1.map.jumpTo({center:C, zoom:13.8});
+    /* zoom out to the whole town */
+    var fit=function(bx){ if(bx&&phase==='fearTown') b1.map.fitBounds([[bx[2],bx[0]],[bx[3],bx[1]]], {padding:16, maxZoom:15, duration:0}); };
+    if(state.townBox) fit(state.townBox); else RTM.townBox(state.place.lat, state.place.lon).then(function(bx){ state.townBox=bx; fit(bx); }); }
   b1.drawOverlay();
 }
 function setPhase(p){
@@ -454,7 +473,9 @@ function setPhase(p){
   $('stage1').classList.toggle('locating', p==='locate');
   $('search2wrap').classList.toggle('hide', p!=='locate'&&p!=='fearTown');
   $('q2').placeholder=p==='fearTown'?t('q2town'):t('q2');
-  $('bar1').classList.toggle('hide', p==='locate');
+  $('bar1').classList.toggle('hide', p==='locate'||p==='kind');
+  $('kinds').classList.toggle('hide', p!=='kind');
+  pop('pop1', true);
   if(P.edit) $('editBtn1').textContent=P.edit;
   $('none1').classList.add('hide');
   if(b1){ b1.eraseWhat=P.erase||'stroke'; b1.selWin=-1; b1.resetHistory(); }
@@ -470,6 +491,7 @@ function upd1(){ updBar('bar1');
   var ok=true, H=b1&&b1.house;
   if(phase==='win') ok=!!(H&&H.wins.length);
   if(phase==='exit') ok=!!(b1&&b1.exits.length);
+  if(phase==='kind') ok=!!state.kind;
   $('next1').disabled=!ok;
 }
 function whenIdle(fn){ var m=b1.map, t=setTimeout(fn, 6000); m.once('idle', function(){ clearTimeout(t); setTimeout(fn, 150); }); }
@@ -479,14 +501,15 @@ $('next1').onclick=function(){
     var c=b1.center();
     state.place.moved=Math.round(RTM.distM([state.place.searchLat,state.place.searchLon], c)); state.place.lat=+c[0].toFixed(6); state.place.lon=+c[1].toFixed(6);
     b1.map.jumpTo({center:[c[1],c[0]], zoom:19});
-    var done=false; whenIdle(function(){ if(done) return; done=true; var found=b1.detectHouse(); state.houseAuto=found; houses(false); b1.fitHouse(); setPhase('shape'); });
+    var done=false; whenIdle(function(){ if(done) return; done=true; var found=b1.detectHouse(); state.houseAuto=found; houses(false); b1.fitHouse(); setPhase('kind'); });
     return;
   }
   if(phase==='fearIn'){
     intro(2, function(){ show(2); setPhase('exit'); }, function(){ show(2); });
     return;
   }
-  if(phase==='fearTown'){ state.none1=!b1.strokes.length; intro(3, goPal, function(){ show(2); }); return; }
+  if(phase==='fearHouse'){ intro(3, function(){ show(2); setPhase('fearTown'); }, function(){ show(2); }); return; }
+  if(phase==='fearTown'){ state.none1=!b1.strokes.length; intro(4, goPal, function(){ show(2); }); return; }
   setPhase(PH[PH.indexOf(phase)+1]);
 };
 $('back1').onclick=function(){
@@ -495,7 +518,17 @@ $('back1').onclick=function(){
   if(prev==='locate'){ houses(true); b1.houseWhite=false; b1.house=null; b1.drawOverlay(); b1.map.jumpTo({center:[state.place.lon,state.place.lat], zoom:18}); }
   setPhase(prev);
 };
-$('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; intro(3, goPal, function(){ show(2); }); };
+$('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; intro(4, goPal, function(){ show(2); }); };
+/* what kind of place */
+document.querySelectorAll('#kinds [data-k]').forEach(function(b){ b.onclick=function(){ state.kind=b.dataset.k; lg('kind', state.kind);
+  document.querySelectorAll('#kinds [data-k]').forEach(function(x){ x.classList.toggle('on', x===b); }); upd1(); }; });
+/* the explanation opens over the map, and closes with the arrow or when the map is touched */
+function pop(id, open){ var e=$(id); if(!e) return; e.classList.toggle('hide', !open); var tg=$(id==='pop1'?'tog1':'tog3'); if(tg) tg.classList.toggle('on', open); }
+$('tog1').onclick=function(){ pop('pop1', $('pop1').classList.contains('hide')); };
+$('tog3').onclick=function(){ pop('pop3', $('pop3').classList.contains('hide')); };
+$('popx1').onclick=function(){ pop('pop1', false); }; $('popx3').onclick=function(){ pop('pop3', false); };
+$('cv1').addEventListener('pointerdown', function(){ pop('pop1', false); }, true);
+$('cv2').addEventListener('pointerdown', function(){ pop('pop3', false); }, true);
 /* the tool bar: draw-or-edit / move map, erase, undo, redo */
 function boardOf(id){ return id==='bar1'?b1:b2; }
 function toolFor(id, t){ if(t==='pan') return 'pan'; if(t==='erase') return 'erase'; return id==='bar1'?PHASE[phase].tool:'draw'; }
@@ -570,7 +603,7 @@ $('houses2').onclick=function(){ state.houses2=!state.houses2; this.textContent=
 
 /* 3 */
 function goPal(){
-  show(3); hint('hint3','demo3',PAL_PTS,DEMO.pal);
+  show(3); hint('hint3','demo3',PAL_PTS,DEMO.pal); pop('pop3', true);
   if(!b2){ b2=new VMap($('cv2'), {kind:'pal', zoom:7, lat:31.4, lon:35, onchange:upd2, onlog:function(a,d){ lg('pal:'+a,d); }, fitPal:true, look:state.bg2, houses:state.houses2, dots:[[state.place.lat, state.place.lon]]}); b2.whenReady.then(function(m){ m.setMode('draw'); setBar('bar2','edit'); m.map.on('load', function(){ m.setLook(state.bg2, state.houses2); }); }); }
   else { b2.setDots([[state.place.lat, state.place.lon]]); b2.resize(); }
   upd2();
@@ -595,7 +628,7 @@ function submit(){
   var btn=$('send'); btn.disabled=true; btn.textContent=t('sending');
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-    v:3, lang:LANG, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
+    v:4, lang:LANG, kind:state.kind, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
     start:(function(d){ function z(n){ return (n<10?'0':'')+n; } return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes()); })(new Date(T0)),
     hour:new Date(T0).getHours(), tz:-new Date(T0).getTimezoneOffset(), dur:Math.round((Date.now()-T0)/1000),
     closeTags:b1?b1.tags.slice():[], log:LOG.slice(),

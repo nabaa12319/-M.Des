@@ -497,7 +497,12 @@ function remove(key, ids){
   return fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'delete',key:key,ids:ids})}).then(function(r){ return r.json(); });
 }
 
-window.RTM={C:C, Proj:Proj, distM:distM, lineLen:lineLen, Board:Board, geocode:geocode, reverse:reverse, baseLines:baseLines,
+/* the town around a point: [south, north, west, east] */
+function townBox(lat, lon){
+  var u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat='+lat+'&lon='+lon;
+  return withTimeout(u,{headers:{'Accept':'application/json'}},10000).then(function(x){ var b=(x.boundingbox||[]).map(Number); return b.length===4&&b.every(isFinite)&&(b[1]-b[0])<0.5?b:null; }).catch(function(){ return null; });
+}
+window.RTM={townBox:townBox, C:C, Proj:Proj, distM:distM, lineLen:lineLen, Board:Board, geocode:geocode, reverse:reverse, baseLines:baseLines,
   paintLines:paintLines, paintPalestine:paintPalestine, icon:icon, POI_KEY:POI_KEY, PAL_CENTER:PAL_CENTER, CITIES:CITIES,
   send:send, all:all, remove:remove, local:function(){ return !ENDPOINT; }};
 })();
