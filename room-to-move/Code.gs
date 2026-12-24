@@ -3,7 +3,7 @@
    2. Change KEY below to your own secret word (you type it on the admin page).
    3. Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone.
    4. Copy the Web app URL and paste it into ENDPOINT at the top of common.js. */
-const MAX = 300;
+const MAX = 1000;
 const KEY = 'ROOM';
 
 function sheet_() {
