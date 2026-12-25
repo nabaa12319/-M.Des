@@ -434,9 +434,10 @@ var INTRO={
   3:{step:'المرحلة الثالثة من ثلاث', t:'فلسطين', p:'انتهيت من البلد. الآن البلاد كلها: ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.'}
 };
 var introNext=null, introPrev=null;
-/* once the kind of place is chosen, "this place" becomes "this house" for a home; any other kind stays "place" */
-function noun(x){ if(!x||!(state.kind==='home'||state.kind==='otherHome')) return x;
-  return String(x).replace(/هذا المكان/g,'هذا البيت').replace(/this place/g,'this home').replace(/This place/g,'This home'); }
+/* once the kind of place is chosen, "this place" takes its name: my home, this home, my workplace, this public place */
+var NOUN={home:['بيتي','my home'], otherHome:['هذا البيت','this home'], work:['مكان عملي','my workplace'], public:['هذا المكان العام','this public place']};
+function noun(x){ var n=NOUN[state.kind]; if(!x||!n) return x;
+  return String(x).replace(/هذا المكان/g,n[0]).replace(/this place/g,n[1]).replace(/This place/g,n[1].charAt(0).toUpperCase()+n[1].slice(1)); }
 function intro(n, go, back){ lg('intro',n); var I=INTRO[n]; $('introStep').textContent=noun(I.step); $('introTitle').textContent=noun(I.t); $('introText').textContent=noun(I.p); introNext=go; introPrev=back; show(5); }
 $('introGo').onclick=function(){ if(introNext) introNext(); };
 $('introBack').onclick=function(){ if(introPrev) introPrev(); };
@@ -528,7 +529,7 @@ $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; state.none2=
 /* what kind of place */
 document.querySelectorAll('#kinds [data-k]').forEach(function(b){ b.onclick=function(){ state.kind=b.dataset.k; lg('kind', state.kind);
   document.querySelectorAll('#kinds [data-k]').forEach(function(x){ x.classList.toggle('on', x===b); });
-  $('stepNo').textContent=noun($('stepNo').textContent.replace(/هذا البيت/g,'هذا المكان').replace(/this home/g,'this place')); upd1(); }; });
+  var sn=$('stepNo').textContent; Object.keys(NOUN).forEach(function(k){ sn=sn.split(NOUN[k][0]).join('هذا المكان').split(NOUN[k][1]).join('this place'); var cap=NOUN[k][1].charAt(0).toUpperCase()+NOUN[k][1].slice(1); sn=sn.split(cap).join('This place'); }); $('stepNo').textContent=noun(sn); upd1(); }; });
 /* the explanation opens over the map, and closes with the arrow or when the map is touched */
 function pop(id, open){ var e=$(id); if(!e) return; e.classList.toggle('hide', !open); var tg=$(id==='pop1'?'tog1':'tog3'); if(tg) tg.classList.toggle('on', open); }
 $('tog1').onclick=function(){ pop('pop1', $('pop1').classList.contains('hide')); };
