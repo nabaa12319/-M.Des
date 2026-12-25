@@ -891,9 +891,10 @@ $('zipAll').onclick=function(){
       var c2=cnv(1600,1600); drawMini(c2,d,1000,true); var b=png(c2);
       var c3=cnv(1600,1600); drawHouse(c3,d); var h=png(c3);
       var c4=cnv(1000,2400); drawCountry(c4,[d],.95); var p=png(c4);
-      var c5=document.createElement('canvas'); c5.width=(260+24)*GK; c5.height=(260+64)*GK; var x5=c5.getContext('2d'); x5.fillStyle='#0B0B0B'; x5.fillRect(0,0,c5.width,c5.height); drawCard(x5,d,300,12*GK,12*GK,260); var cd=png(c5);
+      var card=function(sc){ var keep=GK; GK=6; try{ var c5=document.createElement('canvas'); c5.width=(260+24)*GK; c5.height=(260+64)*GK; var x5=c5.getContext('2d'); x5.fillStyle='#0B0B0B'; x5.fillRect(0,0,c5.width,c5.height); drawCard(x5,d,sc,12*GK,12*GK,260); return png(c5); } finally { GK=keep; } };
+      var cd=Promise.all([card(100),card(300),card(1000)]);
       dir.file('answer.json', JSON.stringify(cleanD(d), null, 1));
-      return Promise.all([a,b,h,p,cd]).then(function(x){ dir.file('circle_300m.png',x[0]); dir.file('circle_1km.png',x[1]); dir.file('house.png',x[2]); dir.file('country.png',x[3]); dir.file('card_300m.png',x[4]); });
+      return Promise.all([a,b,h,p,cd]).then(function(x){ dir.file('circle_300m.png',x[0]); dir.file('circle_1km.png',x[1]); dir.file('house.png',x[2]); dir.file('country.png',x[3]); dir.file('card_100m.png',x[4][0]); dir.file('card_300m.png',x[4][1]); dir.file('card_1km.png',x[4][2]); });
     }); });
     return chain.then(function(){
       say(T('صور كل المشاركات معًا…'));
@@ -925,7 +926,7 @@ $('zipAll').onclick=function(){
       var lg=[]; all.forEach(function(d){ (d.log||[]).forEach(function(x){ lg.push([d.__n,(x[0]/1000).toFixed(1),x[1],JSON.stringify(x[2])]); }); });
       D.file('actions.csv', csvOf(['Participant','Seconds from start','Action','Data'], lg));
       zip.file('README.txt', ['مساحة للحركة؟ · أرشيف '+new Date().toISOString().slice(0,10),'',
-        'participants/  مجلد لكل مشاركة (رقم_تاريخ_جنس): card_300m.png (البطاقة كما في الأدمن)، circle_300m.png، circle_1km.png، house.png، country.png، وanswer.json فيه كل ما حفظته المشاركة.',
+        'participants/  مجلد لكل مشاركة (رقم_تاريخ_جنس): card_100m / card_300m / card_1km (البطاقة كما في الأدمن، بثلاثة مقاييس)، circle_300m.png، circle_1km.png، house.png، country.png، وanswer.json فيه كل ما حفظته المشاركة.',
         'all_together/  كل المشاركات معًا: grid (كل البطاقات كشبكة، بثلاثة مقاييس)، all_circles (كل البيوت في المنتصف)، all_country (كل خطوط الدولة)، repeated_places (مربّعات رسم فيها شخصان أو أكثر).',
         'data/  all_answers.json كما وصلت من الـGoogle Sheet؛ table.csv (الجدول)؛ نقاط كل الخطوط، حدود البيوت، المخارج، الشبابيك، الأماكن المتكرّرة، وكل الحركات.',
         '','أرقام المشاركات حسب ترتيب الوقت. الإحداثيات lat/lon. ملاحظة: هذه الملفات فيها مواقع حقيقية.'].join('\r\n'));
