@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>مساحة للحركة؟ · Room to move?</title>
+<title>مساحة للتحرك · Room to move?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <script src="lib/maplibre-gl.js"></script>
@@ -137,6 +137,9 @@ html[dir=ltr] #subTitle{text-align:left!important}
 .kinds button{padding:12px 6px;font-size:15px}
 .kinds button.on{background:var(--fg);color:var(--bg)}
 .kinds.hide{display:none}
+.q{margin:4px 0 0;font-size:16px;line-height:1.5}
+.qnote{margin:2px 0 0;font-size:12px;color:var(--dim)}
+.qnote.hide{display:none}
 </style>
 </head>
 <body>
@@ -167,10 +170,10 @@ html[dir=ltr] #subTitle{text-align:left!important}
   <div class="pad">
     <p class="dim small" data-i="stage1"></p>
     <h2 data-i="knowTitle"></h2>
-    <p class="dim" style="font-size:15px;margin-top:6px" data-i="typePlace"></p>
     <button class="gps" id="gps"><i></i><span data-i="gps"></span></button>
     <p class="dim small" id="gpsmsg" style="margin-top:8px"></p>
     <div class="or" data-i="or"></div>
+    <p class="dim" style="font-size:15px;margin-top:6px" data-i="typePlace"></p>
     <div class="row" style="margin-top:8px">
       <input type="text" id="q" data-ip="eg" autocomplete="off">
       <button id="find" data-i="search"></button>
@@ -185,6 +188,8 @@ html[dir=ltr] #subTitle{text-align:left!important}
   <div class="top">
     <p class="step"><span id="stepNo"></span> · <button class="link" id="change" style="font-size:12px" data-i="change"></button></p>
     <div class="trow"><h2 id="phaseTitle"></h2><button class="hinttog" id="tog1">▾ <span data-i="how"></span></button></div>
+    <p class="q" id="phaseQ"></p>
+    <p class="qnote hide" id="phaseNote"></p>
   </div>
   <div id="search2wrap">
     <div class="palsearch"><input type="text" id="q2" autocomplete="off"><button id="find2" data-i="search"></button></div>
@@ -281,72 +286,69 @@ var b1=null, b2=null;
 var LANG=(function(){ var u=new URLSearchParams(location.search).get('lang'); if(u==='en'||u==='ar') return u; try{ return localStorage.getItem('rtm.lang')==='en'?'en':'ar'; }catch(e){ return 'ar'; } })();
 var TX={
 ar:{
-  title:'مساحة<br>للحركة؟', sub:'ROOM TO MOVE?', dear:'عزيزي.تي،',
+  title:'مساحة<br>للتحرك', sub:'ROOM TO MOVE?', dear:'أعزائي،',
   letter1:'كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
-  letter2:'أطلب منك رسم هذه الحدود: ضع.ي خطًّا بجانب الأماكن التي لا تذهب.ين إليها، أو لا تتجاوز.ينها، بسبب الخوف أو الحذر. لا داعي لأن تشرح.ي السبب.',
-  iam:'أنا:', male:'ذكر', female:'أنثى', start:'ابدأ.ي', anon:'المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).',
-  stage1:'المرحلة 1 من 4: هذا المكان', stage2:'المرحلة 2 من 4: بجوار هذا المكان', stage3:'المرحلة 3 من 4: هذه البلدة', stage4:'المرحلة 4 من 4: هذه الدولة', of:'من', how:'كيف؟', kHome:'بيتي', kOther:'بيت آخر', kWork:'مكان عمل', kPublic:'مكان عام',
-  knowTitle:'مكان تعرف.ينه عن قرب', typePlace:'اكتب.ي اسم المكان: بلدة، حيّ، شارع، أو مكان عام.', gps:'أنا هناك الآن: استخدم.ي موقع الهاتف', or:'أو',
-  eg:'مثلًا: باقة الغربية', search:'ابحث.ي', change:'غيّر.ي المكان', q2:'ابحث.ي: عربي، עברית، English', q2town:'اسم بلد آخر',
-  lookDraw:'رسم', lookSat:'جوية', housesAdd:'أضف.ي البيوت', housesHide:'أخف.ي البيوت', houses2off:'بيوت: مخفية', houses2on:'بيوت: ظاهرة',
-  retry:'حاول.ي مرة أخرى', draw:'ارسم.ي', move:'حرّك.ي', erase:'امح.ي', undo:'خطوة للخلف', redo:'خطوة للأمام', noBorders:'لا حدود لي هنا', back:'رجوع',
-  whereNot:'أين لا تذهب.ين؟', lgBorder:'حدود الدولة', lgGreen:'الخط الأخضر', lgYours:'خطوطك', palSearch:'ابحث.ي عن مكان في الخريطة', send:'أرسل.ي',
-  thanks:'شكرًا لك.', thanksText:'خطوطك أصبحت جزءًا من الخريطة.', again:'شارك.ي مرة أخرى', already:'شاركت من قبل.', alreadyText:'شكرًا لك، خطوطك محفوظة.',
-  full:'اكتملت المشاركات.', fullText:'شكرًا لك على رغبتك في المشاركة.', sending:'جارٍ الإرسال…', sendFail:'تعذّر الإرسال. حاول.ي مرة أخرى.',
-  searching:'جارٍ البحث…', notFound:'لم نجد هذا المكان.', notFoundLong:'لم نجد هذا المكان. اكتب.ي اسم البلدة فقط، ثم حرّك.ي الخريطة إلى شارعك.',
-  pick:'اختر.ي الأقرب إلى مكانك. في الخطوة التالية يمكنك تحريك الخريطة إلى المكان بالضبط.', searchFail:'تعذّر البحث الآن. حاول.ي مرة أخرى بعد لحظة.', searchFailShort:'تعذّر البحث الآن.',
-  mapLoading:'جارٍ تحميل الخريطة…', mapFail:'تعذّر تحميل الخريطة. تحقّق.ي من الإنترنت وحاول.ي مرة أخرى.', ovbFail:'(تجربة) مصدر البيوت الإضافي لم يتحمّل',
-  gpsNo:'هذا الهاتف لا يسمح بتحديد الموقع. اكتب.ي اسم المكان.', gpsWait:'جارٍ تحديد موقعك…', gpsOut:'موقعك خارج حدود الخريطة. اكتب.ي اسم المكان.',
-  gpsFail:'لم نتمكّن من معرفة موقعك. اسمح.ي للمتصفح بالوصول إلى الموقع، أو اكتب.ي اسم المكان.',
+  letter2:'أطلب أن يتم رسم هذه الحدود: وضع خطّ بجانب الأماكن التي لا يتم الذهاب إليها، أو التي لا يتم تجاوزها، بسبب الخوف أو الحذر. لا داعي لشرح السبب.',
+  iam:'أنا:', male:'ذكر', female:'أنثى', start:'لنبدأ', anon:'المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).',
+  stage1:'المرحلة 1 من 3: هذا المكان', stage2:'المرحلة 2 من 3: بجوار هذا المكان', stage3:'المرحلة 3 من 3: هذه البلدة', of:'من', how:'كيف؟',
+  kHome:'بيتي', kOther:'بيت آخر', kWork:'مكان عمل', kPublic:'مكان عام',
+  knowTitle:'مكاني الآن', typePlace:'البحث عن عنوان المكان', gps:'تحديد حسب موقع الهاتف', or:'أو',
+  eg:'مثلًا: باقة الغربية', search:'بحث', change:'تغيير المكان', q2:'بحث: عربي، עברית، English', q2town:'اسم بلدة أخرى',
+  lookDraw:'رسم', lookSat:'جوية', housesAdd:'إظهار البيوت', housesHide:'إخفاء البيوت', houses2off:'بيوت: مخفية', houses2on:'بيوت: ظاهرة',
+  retry:'إعادة المحاولة', draw:'رسم', move:'تحريك', erase:'مسح', undo:'خطوة للخلف', redo:'خطوة للأمام', noBorders:'لا حدود لي هنا', back:'رجوع',
+  whereNot:'', lgBorder:'', lgGreen:'', lgYours:'', palSearch:'', send:'إرسال',
+  thanks:'شكرًا.', thanksText:'الخطوط أصبحت جزءًا من الخريطة.', again:'مشاركة مرة أخرى', already:'تمّت المشاركة من قبل.', alreadyText:'شكرًا، الخطوط محفوظة.',
+  full:'اكتملت المشاركات.', fullText:'شكرًا على الرغبة في المشاركة.', sending:'جارٍ الإرسال…', sendFail:'تعذّر الإرسال. يرجى المحاولة مرة أخرى.',
+  searching:'جارٍ البحث…', notFound:'لم يتم العثور على هذا المكان.', notFoundLong:'لم يتم العثور على هذا المكان. يمكن كتابة اسم البلدة فقط، ثم تحريك الخريطة إلى الشارع.',
+  pick:'يرجى اختيار الأقرب إلى المكان. في الخطوة التالية يمكن تحريك الخريطة إلى المكان بالضبط.', searchFail:'تعذّر البحث الآن. يرجى المحاولة بعد لحظة.', searchFailShort:'تعذّر البحث الآن.',
+  mapLoading:'جارٍ تحميل الخريطة…', mapFail:'تعذّر تحميل الخريطة. يرجى التحقّق من الإنترنت والمحاولة مرة أخرى.', ovbFail:'(تجربة) مصدر البيوت الإضافي لم يتحمّل',
+  gpsNo:'هذا الهاتف لا يسمح بتحديد الموقع. يمكن البحث عن عنوان المكان.', gpsWait:'جارٍ تحديد الموقع…', gpsOut:'الموقع خارج حدود الخريطة. يمكن البحث عن عنوان المكان.',
+  gpsFail:'تعذّر تحديد الموقع. يمكن السماح للمتصفح بالوصول إلى الموقع، أو البحث عن عنوان المكان.',
+  /* [title, how-to lines, tool button, next button, question, note] */
   ph:{
-    locate:['أين المكان؟',['حرّك.ي الخريطة بإصبع','إصبعان: كبّر.ي وصغّر.ي','ضع.ي المكان تحت العلامة الحمراء'],'','هنا'],
-    kind:['ما هذا المكان؟',['اختر.ي واحدًا','شكل المبنى كما في الخريطة'],'','التالي'],
-
-    win:['داخل هذا المكان: الشبابيك',['اضغط.ي على الحائط: شباك','اسحب.يه يمينًا ويسارًا','اسحب.ي الطرفين الأحمرين: أكبر أو أصغر'],'ضع.ي','التالي'],
-    fearIn:['داخل هذا المكان',['ارسم.ي بالأحمر: أين لا تقف.ين في الداخل','قرب شباك؟ قرب الباب؟','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من الداخل'],
-    exit:['بجوار هذا المكان: المخارج',['اضغط.ي: طريق للخروج من الحارة','أكثر من مخرج؟ اضغط.ي مرة أخرى','امح.ي: احذف.ي مخرجًا'],'ضع.ي','التالي'],
-    fearHouse:['بجوار هذا المكان',['ارسم.ي بالأحمر: أين تتوقّف.ين','وأين لا تمش.ين','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من الجوار'],
-
-    fearTown:['في هذه البلدة',['ارسم.ي بالأحمر: أين لا تذهب.ين','بلدة أخرى؟ ابحث.ي عنها','لا يوجد؟ اضغط.ي التالي'],'ارسم.ي','انتهيت من البلدة']
+    locate:['المكان',['تحريك الخريطة بإصبع','إصبعان للتكبير والتصغير','وضع المكان تحت العلامة الحمراء'],'','هنا','أين المكان بالضبط؟',''],
+    kind:['نوع المكان',['اختيار واحد','شكل المبنى مأخوذ من الخريطة'],'','التالي','ما هذا المكان؟',''],
+    win:['الشبابيك',['الضغط على الحائط لإضافة شباك','سحبه يمينًا ويسارًا','سحب الطرفين الأحمرين للتكبير أو التصغير'],'إضافة','التالي','أين توجد شبابيك في هذا المكان؟',''],
+    fearIn:['الداخل',['رسم خط بالأحمر حيث يقف الحدّ','قرب شباك؟ قرب الباب؟','لا يوجد؟ المتابعة إلى الخطوة التالية'],'رسم','انتهيت من الداخل','هل يوجد هنا حدّ غير مرئي، لا يتم تخطّيه بسبب الخوف أو الحذر؟','قد يكون الحدّ غير مرئي في بعض الأحيان.'],
+    exit:['المخارج',['الضغط لإضافة مخرج','أكثر من مخرج؟ الضغط مرة أخرى','المسح لحذف مخرج'],'إضافة','التالي','أين الطرق للخروج من الحارة؟',''],
+    fearHouse:['الجوار',['رسم خط بالأحمر','لا يوجد؟ المتابعة إلى الخطوة التالية'],'رسم','انتهيت من الجوار','أين يتم التوقّف، وأين لا يتم المشي، بسبب الحذر أو الخوف؟',''],
+    fearTown:['البلدة',['رسم حدّ بالأحمر حول هذه الأماكن','بلدة أخرى؟ البحث عنها','لا يوجد؟ الضغط على «إرسال»'],'رسم','إرسال','ما الأماكن التي لا يتم الذهاب إليها بسبب الحذر أو الخوف؟','']
   },
-  pal:['ارسم.ي بالأحمر: أين لا تذهب.ين','إصبعان: كبّر.ي وحرّك.ي','امح.ي: احذف.ي خطًا'],
-  intro2:['المرحلة 2 من 4','بجوار هذا المكان','انتهيت من الداخل. الآن نخرج قليلًا: المخارج، ثم الأماكن التي تتوقّف.ين عندها بجوار هذا المكان.'],
-  intro3:['المرحلة 3 من 4','في هذه البلدة','الآن البلدة كلها: ارسم.ي بالأحمر الأماكن التي لا تذهب.ين إليها.'],
-  intro4:['المرحلة 4 من 4','في هذه الدولة','الآن الدولة كلها: ارسم.ي بالأحمر الأماكن التي لا تذهب.ين إليها، والحدود التي لا تتجاوز.ينها.']
+  pal:['','',''],
+  intro2:['المرحلة 2 من 3','بجوار هذا المكان','انتهينا من الداخل. الآن نخرج قليلًا: المخارج، ثم الأماكن التي يتم التوقّف عندها بجوار هذا المكان.'],
+  intro3:['المرحلة 3 من 3','في هذه البلدة','الآن البلدة كلها.']
 },
 en:{
-  title:'Room<br>to move?', sub:'مساحة للحركة؟', dear:'Dear you,',
+  title:'Room<br>to move?', sub:'مساحة للتحرك', dear:'Dear all,',
   letter1:'We all know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
-  letter2:'I am asking you to draw these borders: put a line beside the places you don’t go to, or don’t cross, out of fear or caution. There is no need to explain why.',
-  iam:'I am:', male:'Male', female:'Female', start:'Start', anon:'Taking part is anonymous. Part of research for a Master of Design (M.Des) project.',
-  stage1:'Stage 1 of 4: This place', stage2:'Stage 2 of 4: Around this place', stage3:'Stage 3 of 4: This town', stage4:'Stage 4 of 4: This country', of:'of', how:'How?', kHome:'My home', kOther:'Another home', kWork:'Workplace', kPublic:'Public place',
-  knowTitle:'A place you know closely', typePlace:'Type the name of the place: a town, a neighbourhood, a street or a public place.', gps:'I’m there now: use my phone’s location', or:'or',
+  letter2:'I am asking for these borders to be drawn: a line beside the places that are avoided, or not crossed, out of fear or caution. There is no need to explain why.',
+  iam:'I am:', male:'Male', female:'Female', start:'Let’s begin', anon:'Taking part is anonymous. Part of research for a Master of Design (M.Des) project.',
+  stage1:'Stage 1 of 3: This place', stage2:'Stage 2 of 3: Around this place', stage3:'Stage 3 of 3: This town', of:'of', how:'How?',
+  kHome:'My home', kOther:'Another home', kWork:'Workplace', kPublic:'Public place',
+  knowTitle:'My place now', typePlace:'Search for the place’s address', gps:'Use the phone’s location', or:'or',
   eg:'For example: Baqa al-Gharbiyye', search:'Search', change:'Change place', q2:'Search: English, عربي, עברית', q2town:'Another town’s name',
   lookDraw:'Drawing', lookSat:'Aerial', housesAdd:'Show houses', housesHide:'Hide houses', houses2off:'Houses: hidden', houses2on:'Houses: shown',
   retry:'Try again', draw:'Draw', move:'Move', erase:'Erase', undo:'Step back', redo:'Step forward', noBorders:'I have no borders here', back:'Back',
-  whereNot:'Where don’t you go?', lgBorder:'Country border', lgGreen:'Green Line', lgYours:'Your lines', palSearch:'Search for a place on the map', send:'Send',
-  thanks:'Thank you.', thanksText:'Your lines are now part of the map.', again:'Take part again', already:'You have taken part already.', alreadyText:'Thank you, your lines are saved.',
+  whereNot:'', lgBorder:'', lgGreen:'', lgYours:'', palSearch:'', send:'Send',
+  thanks:'Thank you.', thanksText:'The lines are now part of the map.', again:'Take part again', already:'Already taken part.', alreadyText:'Thank you, the lines are saved.',
   full:'Participation is now closed.', fullText:'Thank you for wanting to take part.', sending:'Sending…', sendFail:'Could not send. Please try again.',
-  searching:'Searching…', notFound:'We could not find this place.', notFoundLong:'We could not find this place. Type only the town’s name, then move the map to your street.',
-  pick:'Choose the one closest to your place. In the next step you can move the map to the exact spot.', searchFail:'Search is not working right now. Try again in a moment.', searchFailShort:'Search is not working right now.',
-  mapLoading:'Loading the map…', mapFail:'The map could not load. Check your internet and try again.', ovbFail:'(test) the extra houses source did not load',
-  gpsNo:'This phone does not allow location. Type the name of the place.', gpsWait:'Finding your location…', gpsOut:'Your location is outside the map. Type the name of the place.',
-  gpsFail:'We could not find your location. Allow the browser to use your location, or type the name of the place.',
+  searching:'Searching…', notFound:'This place was not found.', notFoundLong:'This place was not found. Type only the town’s name, then move the map to the street.',
+  pick:'Choose the one closest to the place. In the next step the map can be moved to the exact spot.', searchFail:'Search is not working right now. Please try again in a moment.', searchFailShort:'Search is not working right now.',
+  mapLoading:'Loading the map…', mapFail:'The map could not load. Please check the internet and try again.', ovbFail:'(test) the extra houses source did not load',
+  gpsNo:'This phone does not allow location. Search for the place’s address instead.', gpsWait:'Finding the location…', gpsOut:'The location is outside the map. Search for the place’s address instead.',
+  gpsFail:'The location could not be found. Allow the browser to use the location, or search for the place’s address.',
   ph:{
-    locate:['Where is the place?',['Move the map with one finger','Two fingers: zoom in and out','Put the place under the red mark'],'','Here'],
-    kind:['What is this place?',['Choose one','The building’s shape is taken from the map'],'','Next'],
-
-    win:['Inside this place: windows',['Tap a wall: a window','Drag it left and right','Drag the two red ends: bigger or smaller'],'Place','Next'],
-    fearIn:['Inside this place',['Draw in red: where you don’t stand inside','Near a window? Near the door?','None? Tap next'],'Draw','Done with the inside'],
-    exit:['Around this place: ways out',['Tap: a way out of the neighbourhood','More than one? Tap again','Erase: remove a way out'],'Place','Next'],
-    fearHouse:['Around this place',['Draw in red: where you stop','and where you don’t walk','None? Tap next'],'Draw','Done with the surroundings'],
-
-    fearTown:['In this town',['Draw in red: where you don’t go','Another town? Search for it','None? Tap next'],'Draw','Done with the town']
+    locate:['The place',['Move the map with one finger','Two fingers to zoom in and out','Put the place under the red mark'],'','Here','Where exactly is the place?',''],
+    kind:['Type of place',['Choose one','The building’s shape comes from the map'],'','Next','What is this place?',''],
+    win:['Windows',['Tap a wall to add a window','Drag it left and right','Drag the two red ends to make it bigger or smaller'],'Add','Next','Where are the windows in this place?',''],
+    fearIn:['Inside',['Draw a red line where the border stands','Near a window? Near the door?','None? Go on to the next step'],'Draw','Done with the inside','Is there an invisible border here, one that is not crossed out of fear or caution?','A border can sometimes be invisible.'],
+    exit:['Ways out',['Tap to add a way out','More than one? Tap again','Erase to remove a way out'],'Add','Next','Where are the ways out of the neighbourhood?',''],
+    fearHouse:['Around',['Draw a red line','None? Go on to the next step'],'Draw','Done with the surroundings','Where does walking stop, and which paths are avoided, out of caution or fear?',''],
+    fearTown:['The town',['Draw a red border around these places','Another town? Search for it','None? Tap “Send”'],'Draw','Send','Which places are avoided out of caution or fear?','']
   },
-  pal:['Draw in red: where you don’t go','Two fingers: zoom and move','Erase: remove a line'],
-  intro2:['Stage 2 of 4','Around this place','You are done with the inside. Now we step out a little: the ways out, then the places where you stop around this place.'],
-  intro3:['Stage 3 of 4','In this town','Now the whole town: draw in red the places you don’t go to.'],
-  intro4:['Stage 4 of 4','In this country','Now the whole country: draw in red the places you don’t go to, and the borders you don’t cross.']
+  pal:['','',''],
+  intro2:['Stage 2 of 3','Around this place','We are done with the inside. Now we step out a little: the ways out, then the places where walking stops around this place.'],
+  intro3:['Stage 3 of 3','In this town','Now the whole town.']
 }};
 function t(k){ return (TX[LANG]&&TX[LANG][k]!=null)?TX[LANG][k]:TX.ar[k]; }
 function applyLang(){
@@ -357,10 +359,10 @@ function applyLang(){
   document.querySelectorAll('[data-it]').forEach(function(e){ e.title=t(e.dataset.it); });
   $('subTitle').textContent=t('sub'); $('subTitle').dir=LANG==='en'?'rtl':'ltr'; $('subTitle').className=LANG==='en'?'small dim':'en small dim';
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===LANG); });
-  document.title=LANG==='en'?'Room to move?':'مساحة للحركة؟';
-  PAL_PTS=t('pal'); var P=t('ph'); Object.keys(P).forEach(function(k){ if(PHASE[k]){ PHASE[k].t=P[k][0]; PHASE[k].pts=P[k][1]; PHASE[k].edit=P[k][2]||undefined; PHASE[k].next=P[k][3]; } });
+  document.title=LANG==='en'?'Room to move?':'مساحة للتحرك';
+  PAL_PTS=t('pal'); var P=t('ph'); Object.keys(P).forEach(function(k){ if(PHASE[k]){ PHASE[k].t=P[k][0]; PHASE[k].pts=P[k][1]; PHASE[k].edit=P[k][2]||undefined; PHASE[k].next=P[k][3]; PHASE[k].q=P[k][4]||''; PHASE[k].note=P[k][5]||''; } });
   STAGE_NAME={1:t('stage1'), 2:t('stage2'), 3:t('stage3')};
-  INTRO={}; [2,3,4].forEach(function(n){ var a=t('intro'+n); INTRO[n]={step:a[0], t:a[1], p:a[2]}; });
+  INTRO={}; [2,3].forEach(function(n){ var a=t('intro'+n); INTRO[n]={step:a[0], t:a[1], p:a[2]}; });
 }
 $('langsw').addEventListener('click', function(e){ var b=e.target.closest('button'); if(!b) return; LANG=b.dataset.lang; try{ localStorage.setItem('rtm.lang', LANG); }catch(x){} applyLang(); });
 
@@ -469,7 +471,8 @@ function setPhase(p){
   phase=p; var P=PHASE[p], st=STAGE[p], list=PH.filter(function(x){ return STAGE[x]===st; }), i=list.indexOf(p);
   lg('step',p);
   $('stepNo').textContent=STAGE_NAME[st]+' · '+(i+1)+' '+t('of')+' '+list.length;
-  $('phaseTitle').textContent=P.t; hint('hint2','demo1',P.pts,DEMO[p]); $('next1').textContent=P.next;
+  $('phaseTitle').textContent=P.t; $('phaseQ').textContent=P.q||''; $('phaseNote').textContent=P.note||''; $('phaseNote').classList.toggle('hide', !P.note);
+  hint('hint2','demo1',P.pts,DEMO[p]); $('next1').textContent=P.next;
   $('stage1').classList.toggle('locating', p==='locate');
   $('search2wrap').classList.toggle('hide', p!=='locate'&&p!=='fearTown');
   $('q2').placeholder=p==='fearTown'?t('q2town'):t('q2');
@@ -509,7 +512,7 @@ $('next1').onclick=function(){
     return;
   }
   if(phase==='fearHouse'){ intro(3, function(){ show(2); setPhase('fearTown'); }, function(){ show(2); }); return; }
-  if(phase==='fearTown'){ state.none1=!b1.strokes.length; intro(4, goPal, function(){ show(2); }); return; }
+  if(phase==='fearTown'){ state.none1=!b1.strokes.length; state.none2=true; submit($('next1')); return; }
   setPhase(PH[PH.indexOf(phase)+1]);
 };
 $('back1').onclick=function(){
@@ -518,7 +521,7 @@ $('back1').onclick=function(){
   if(prev==='locate'){ houses(true); b1.houseWhite=false; b1.house=null; b1.drawOverlay(); b1.map.jumpTo({center:[state.place.lon,state.place.lat], zoom:18}); }
   setPhase(prev);
 };
-$('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; intro(4, goPal, function(){ show(2); }); };
+$('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; state.none2=true; submit($('next1')); };
 /* what kind of place */
 document.querySelectorAll('#kinds [data-k]').forEach(function(b){ b.onclick=function(){ state.kind=b.dataset.k; lg('kind', state.kind);
   document.querySelectorAll('#kinds [data-k]').forEach(function(x){ x.classList.toggle('on', x===b); }); upd1(); }; });
@@ -610,8 +613,8 @@ function goPal(){
 }
 function upd2(){ $('send').disabled=!(b2&&b2.strokes.length); updBar('bar2'); }
 $('back3').onclick=function(){ show(2); };
-$('send').onclick=function(){ state.none2=false; submit(); };
-$('none2').onclick=function(){ if(b2) b2.clear(); state.none2=true; submit(); };
+$('send').onclick=function(){ state.none2=false; submit($('send')); };
+$('none2').onclick=function(){ if(b2) b2.clear(); state.none2=true; submit($('send')); };
 
 document.querySelectorAll('.zoom').forEach(function(z){
   z.addEventListener('click', function(e){
@@ -624,8 +627,8 @@ document.querySelectorAll('.zoom').forEach(function(z){
 /* a list of single points [lat, lon], rounded to 6 decimals (about 10 cm) */
 function pts6(list){ return (list||[]).map(function(p){ return [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)]; }); }
 function round(strokes, d){ var k=Math.pow(10,d); return strokes.map(function(s){ return s.map(function(p){ return [Math.round(p[0]*k)/k, Math.round(p[1]*k)/k]; }); }); }
-function submit(){
-  var btn=$('send'); btn.disabled=true; btn.textContent=t('sending');
+function submit(btn){
+  btn=btn||$('send'); var label=btn.textContent; btn.disabled=true; btn.textContent=t('sending');
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
     v:4, lang:LANG, kind:state.kind, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
@@ -634,17 +637,17 @@ function submit(){
     closeTags:b1?b1.tags.slice():[], log:LOG.slice(),
     close:state.none1?[]:round(b1?b1.strokes:[],6), house:b1&&b1.house?{poly:pts6(b1.house.poly), door:null, wins:b1.house.wins.map(function(w){ return [+w[0].toFixed(7), +w[1].toFixed(7), w[2]||0, +(w[3]||1.4).toFixed(2)]; }), auto:!!state.houseAuto}:null, exits:b1?pts6(b1.exits):[],
     noneClose:state.none1, view:(b1&&b1.map)?+b1.metersPerPixel().toFixed(3):null,
-    pal:state.none2?[]:round(b2?b2.strokes:[],4), nonePal:state.none2
+    pal:(state.none2||!b2)?[]:round(b2.strokes,4), nonePal:b2?state.none2:null, noCountry:b2?undefined:1
   };
   var body=JSON.stringify(e);
   if(body.length>45000){ e.log=LOG.filter(function(x){ return !/view$/.test(x[1]); }); body=JSON.stringify(e); }
   if(body.length>45000){ e.log=[]; e.logCut=1; body=JSON.stringify(e); }
-  if(body.length>45000){ e.close=round(b1.strokes,5); e.pal=round(b2.strokes,3); }
+  if(body.length>45000){ e.close=round(b1.strokes,5); if(b2) e.pal=round(b2.strokes,3); }
   RTM.send(e).then(function(r){
     if(r&&r.ok){ localStorage.setItem(SENT,'1'); show(4); }
     else if(r&&r.full){ $('thanksTitle').textContent=t('full'); $('thanksText').textContent=t('fullText'); show(4); }
     else throw 0;
-  }).catch(function(){ btn.disabled=false; btn.textContent=t('send'); alert(t('sendFail')); });
+  }).catch(function(){ btn.disabled=false; btn.textContent=label; alert(t('sendFail')); });
 }
 applyLang();
 })();
