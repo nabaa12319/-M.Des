@@ -306,10 +306,10 @@ ar:{
   gpsFail:'تعذّر تحديد الموقع. يمكن السماح للمتصفح بالوصول إلى الموقع، أو البحث عن عنوان المكان.',
   /* [title, how-to lines, tool button, next button, question, note] */
   ph:{
-    locate:['المكان',['تحريك الخريطة بإصبع','إصبعان للتكبير والتصغير','وضع المكان تحت العلامة الحمراء'],'','هنا','أين المكان بالضبط؟',''],
+    locate:['على الخريطة',['تحريك الخريطة بإصبع','إصبعان للتكبير والتصغير','وضع المبنى تحت العلامة الحمراء'],'','هنا','أين يقع المبنى بالضبط؟',''],
     kind:['نوع المكان',['اختيار واحد','شكل المبنى مأخوذ من الخريطة'],'','التالي','ما هذا المكان؟',''],
     win:['الشبابيك',['الضغط على الحائط لإضافة شباك','سحبه يمينًا ويسارًا','سحب الطرفين الأحمرين للتكبير أو التصغير'],'إضافة','التالي','أين توجد شبابيك في هذا المكان؟',''],
-    fearIn:['الداخل',['رسم خط بالأحمر حيث يقف الحدّ','قرب شباك؟ قرب الباب؟','لا يوجد؟ المتابعة إلى الخطوة التالية'],'رسم','انتهيت من الداخل','هل يوجد هنا حدّ غير مرئي، لا يتم تخطّيه بسبب الخوف أو الحذر؟','قد يكون الحدّ غير مرئي في بعض الأحيان.'],
+    fearIn:['الداخل: البحث عن حدٍّ غير مرئي',['رسم خط بالأحمر حيث يقف الحدّ','قرب شباك؟ قرب الباب؟','لا يوجد؟ المتابعة إلى الخطوة التالية'],'رسم','انتهيت من الداخل','هل هناك مساحة في هذا المكان لا يتم الذهاب إليها، دائمًا أو أحيانًا، بسبب الحذر أو الخوف؟',''],
     exit:['المخارج',['الضغط لإضافة مخرج','أكثر من مخرج؟ الضغط مرة أخرى','المسح لحذف مخرج'],'إضافة','التالي','أين الطرق للخروج من الحارة؟',''],
     fearHouse:['الجوار',['رسم خط بالأحمر','لا يوجد؟ المتابعة إلى الخطوة التالية'],'رسم','انتهيت من الجوار','أين يتم التوقّف، وأين لا يتم المشي، بسبب الحذر أو الخوف؟',''],
     fearTown:['البلدة',['رسم حدّ بالأحمر حول هذه الأماكن','بلدة أخرى؟ البحث عنها','لا يوجد؟ الضغط على «إرسال»'],'رسم','إرسال','ما الأماكن التي لا يتم الذهاب إليها بسبب الحذر أو الخوف؟','']
@@ -338,10 +338,10 @@ en:{
   gpsNo:'This phone does not allow location. Search for the place’s address instead.', gpsWait:'Finding the location…', gpsOut:'The location is outside the map. Search for the place’s address instead.',
   gpsFail:'The location could not be found. Allow the browser to use the location, or search for the place’s address.',
   ph:{
-    locate:['The place',['Move the map with one finger','Two fingers to zoom in and out','Put the place under the red mark'],'','Here','Where exactly is the place?',''],
+    locate:['On the map',['Move the map with one finger','Two fingers to zoom in and out','Put the building under the red mark'],'','Here','Where exactly is the building?',''],
     kind:['Type of place',['Choose one','The building’s shape comes from the map'],'','Next','What is this place?',''],
     win:['Windows',['Tap a wall to add a window','Drag it left and right','Drag the two red ends to make it bigger or smaller'],'Add','Next','Where are the windows in this place?',''],
-    fearIn:['Inside',['Draw a red line where the border stands','Near a window? Near the door?','None? Go on to the next step'],'Draw','Done with the inside','Is there an invisible border here, one that is not crossed out of fear or caution?','A border can sometimes be invisible.'],
+    fearIn:['Inside: looking for an invisible border',['Draw a red line where the border stands','Near a window? Near the door?','None? Go on to the next step'],'Draw','Done with the inside','Is there a space in this place that is avoided, always or sometimes, out of caution or fear?',''],
     exit:['Ways out',['Tap to add a way out','More than one? Tap again','Erase to remove a way out'],'Add','Next','Where are the ways out of the neighbourhood?',''],
     fearHouse:['Around',['Draw a red line','None? Go on to the next step'],'Draw','Done with the surroundings','Where does walking stop, and which paths are avoided, out of caution or fear?',''],
     fearTown:['The town',['Draw a red border around these places','Another town? Search for it','None? Tap “Send”'],'Draw','Send','Which places are avoided out of caution or fear?','']
@@ -434,7 +434,10 @@ var INTRO={
   3:{step:'المرحلة الثالثة من ثلاث', t:'فلسطين', p:'انتهيت من البلد. الآن البلاد كلها: ارسم بالأحمر الأماكن التي لا تذهب إليها، والحدود التي لا تتجاوزها.'}
 };
 var introNext=null, introPrev=null;
-function intro(n, go, back){ lg('intro',n); var I=INTRO[n]; $('introStep').textContent=I.step; $('introTitle').textContent=I.t; $('introText').textContent=I.p; introNext=go; introPrev=back; show(5); }
+/* once the kind of place is chosen, "this place" becomes "this house" for a home; any other kind stays "place" */
+function noun(x){ if(!x||!(state.kind==='home'||state.kind==='otherHome')) return x;
+  return String(x).replace(/هذا المكان/g,'هذا البيت').replace(/this place/g,'this home').replace(/This place/g,'This home'); }
+function intro(n, go, back){ lg('intro',n); var I=INTRO[n]; $('introStep').textContent=noun(I.step); $('introTitle').textContent=noun(I.t); $('introText').textContent=noun(I.p); introNext=go; introPrev=back; show(5); }
 $('introGo').onclick=function(){ if(introNext) introNext(); };
 $('introBack').onclick=function(){ if(introPrev) introPrev(); };
 /* house close-up: only this house and the street, no other houses */
@@ -470,9 +473,9 @@ function applyView(p){
 function setPhase(p){
   phase=p; var P=PHASE[p], st=STAGE[p], list=PH.filter(function(x){ return STAGE[x]===st; }), i=list.indexOf(p);
   lg('step',p);
-  $('stepNo').textContent=STAGE_NAME[st]+' · '+(i+1)+' '+t('of')+' '+list.length;
-  $('phaseTitle').textContent=P.t; $('phaseQ').textContent=P.q||''; $('phaseNote').textContent=P.note||''; $('phaseNote').classList.toggle('hide', !P.note);
-  hint('hint2','demo1',P.pts,DEMO[p]); $('next1').textContent=P.next;
+  $('stepNo').textContent=noun(STAGE_NAME[st])+' · '+(i+1)+' '+t('of')+' '+list.length;
+  $('phaseTitle').textContent=noun(P.t); $('phaseQ').textContent=noun(P.q||''); $('phaseNote').textContent=P.note||''; $('phaseNote').classList.toggle('hide', !P.note);
+  hint('hint2','demo1',P.pts.map(noun),DEMO[p]); $('next1').textContent=noun(P.next);
   $('stage1').classList.toggle('locating', p==='locate');
   $('search2wrap').classList.toggle('hide', p!=='locate'&&p!=='fearTown');
   $('q2').placeholder=p==='fearTown'?t('q2town'):t('q2');
@@ -524,7 +527,8 @@ $('back1').onclick=function(){
 $('none1').onclick=function(){ if(b1) b1.clear(); state.none1=true; state.none2=true; submit($('next1')); };
 /* what kind of place */
 document.querySelectorAll('#kinds [data-k]').forEach(function(b){ b.onclick=function(){ state.kind=b.dataset.k; lg('kind', state.kind);
-  document.querySelectorAll('#kinds [data-k]').forEach(function(x){ x.classList.toggle('on', x===b); }); upd1(); }; });
+  document.querySelectorAll('#kinds [data-k]').forEach(function(x){ x.classList.toggle('on', x===b); });
+  $('stepNo').textContent=noun($('stepNo').textContent.replace(/هذا البيت/g,'هذا المكان').replace(/this home/g,'this place')); upd1(); }; });
 /* the explanation opens over the map, and closes with the arrow or when the map is touched */
 function pop(id, open){ var e=$(id); if(!e) return; e.classList.toggle('hide', !open); var tg=$(id==='pop1'?'tog1':'tog3'); if(tg) tg.classList.toggle('on', open); }
 $('tog1').onclick=function(){ pop('pop1', $('pop1').classList.contains('hide')); };
