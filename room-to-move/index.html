@@ -140,6 +140,28 @@ html[dir=ltr] #subTitle{text-align:left!important}
 .q{margin:4px 0 0;font-size:16px;line-height:1.5}
 .qnote{margin:2px 0 0;font-size:12px;color:var(--dim)}
 .qnote.hide{display:none}
+/* a quiet dock: small round tools on one side, round back / next on the other */
+.dock{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 14px;border-top:1px solid var(--line)}
+.dock .bar{border:none;padding:0;gap:4px;flex:0 1 auto}
+.dock .seg{flex:none;gap:4px}
+.dock .seg button+button{border-right:1px solid var(--line)}
+.dock .cb{width:38px;height:38px;min-width:0;padding:0;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--fg)}
+.dock .cb.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.dock .ic.on{background:transparent;color:var(--red);border-color:var(--red)}
+.dock .cb:disabled{opacity:.25}
+.dock .i-plus{display:none}
+.dock.add .i-pen{display:none}.dock.add .i-plus{display:inline-flex}
+.dock .nav{display:flex;align-items:center;gap:8px;padding:0;flex:none}
+.dock .circ{width:48px;height:48px;min-width:0;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.dock .back.circ{border:1px solid var(--line);background:transparent;color:var(--fg)}
+.dock .back.circ svg{transform:scaleX(-1)}
+.dock .main.circ{background:var(--fg);color:var(--bg);border:none}
+.dock .main.circ:disabled{opacity:.2}
+.nextLbl{font-size:11px;color:var(--dim);max-width:5.5em;line-height:1.25;text-align:center}
+.dock .bar.hide{display:flex!important;visibility:hidden}
+html[dir=ltr] .dock svg{transform:scaleX(-1)}
+html[dir=ltr] .dock .back.circ svg{transform:none}
+html[dir=ltr] .dock .cb svg{transform:none}
 </style>
 </head>
 <body>
@@ -205,16 +227,19 @@ html[dir=ltr] #subTitle{text-align:left!important}
     <div class="status" id="status1"><span id="statusText"></span><button id="retry1" class="hide" data-i="retry"></button></div>
   </div>
   <div class="kinds hide" id="kinds"><button data-k="home" data-i="kHome"></button><button data-k="otherHome" data-i="kOther"></button><button data-k="work" data-i="kWork"></button><button data-k="public" data-i="kPublic"></button></div>
-  <div class="bar" id="bar1">
-    <div class="seg"><button data-t="edit" class="on" id="editBtn1" data-i="draw"></button><button data-t="pan" data-i="move"></button></div>
-    <button class="ic" data-t="erase" data-i="erase"></button>
-    <button class="ic" data-t="undo" data-it="undo">↶</button>
-    <button class="ic" data-t="redo" data-it="redo">↷</button>
-  </div>
   <div class="extra"><button class="link hide" id="none1" data-i="noBorders"></button></div>
-  <div class="nav">
-    <button class="back" id="back1" data-i="back"></button>
-    <button class="main" id="next1"></button>
+  <div class="dock">
+    <div class="bar" id="bar1">
+      <div class="seg"><button data-t="edit" class="on cb" id="editBtn1"><span class="i-pen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></span><span class="i-plus"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><button data-t="pan" class="cb" id="panBtn1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button></div>
+      <button class="ic cb" data-t="erase" id="eraseBtn1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/></svg></button>
+      <button class="ic cb" data-t="undo" data-it="undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="ic cb" data-t="redo" data-it="redo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    </div>
+    <div class="nav">
+      <button class="back circ" id="back1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <span class="nextLbl" id="nextLbl"></span>
+      <button class="main circ" id="next1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    </div>
   </div>
 </section>
 
@@ -357,6 +382,7 @@ function applyLang(){
   document.querySelectorAll('[data-ih]').forEach(function(e){ e.innerHTML=t(e.dataset.ih); });
   document.querySelectorAll('[data-ip]').forEach(function(e){ e.placeholder=t(e.dataset.ip); });
   document.querySelectorAll('[data-it]').forEach(function(e){ e.title=t(e.dataset.it); });
+  [['panBtn1','move'],['eraseBtn1','erase'],['back1','back']].forEach(function(a){ var e=$(a[0]); if(e){ e.title=t(a[1]); e.setAttribute('aria-label', t(a[1])); } });
   $('subTitle').textContent=t('sub'); $('subTitle').dir=LANG==='en'?'rtl':'ltr'; $('subTitle').className=LANG==='en'?'small dim':'en small dim';
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===LANG); });
   document.title=LANG==='en'?'Room to move?':'مساحة للتحرك';
@@ -476,14 +502,15 @@ function setPhase(p){
   lg('step',p);
   $('stepNo').textContent=noun(STAGE_NAME[st])+' · '+(i+1)+' '+t('of')+' '+list.length;
   $('phaseTitle').textContent=noun(P.t); $('phaseQ').textContent=noun(P.q||''); $('phaseNote').textContent=P.note||''; $('phaseNote').classList.toggle('hide', !P.note);
-  hint('hint2','demo1',P.pts.map(noun),DEMO[p]); $('next1').textContent=noun(P.next);
+  hint('hint2','demo1',P.pts.map(noun),DEMO[p]); $('nextLbl').textContent=noun(P.next); $('next1').setAttribute('aria-label', noun(P.next)); $('next1').title=noun(P.next);
   $('stage1').classList.toggle('locating', p==='locate');
   $('search2wrap').classList.toggle('hide', p!=='locate'&&p!=='fearTown');
   $('q2').placeholder=p==='fearTown'?t('q2town'):t('q2');
   $('bar1').classList.toggle('hide', p==='locate'||p==='kind');
   $('kinds').classList.toggle('hide', p!=='kind');
   pop('pop1', true);
-  if(P.edit) $('editBtn1').textContent=P.edit;
+  if(P.edit){ $('editBtn1').title=P.edit; $('editBtn1').setAttribute('aria-label', P.edit); }
+  document.querySelector('#s2 .dock').classList.toggle('add', P.tool==='win'||P.tool==='exit');
   $('none1').classList.add('hide');
   if(b1){ b1.eraseWhat=P.erase||'stroke'; b1.selWin=-1; b1.resetHistory(); }
   setBar('bar1', 'edit');
@@ -633,7 +660,7 @@ document.querySelectorAll('.zoom').forEach(function(z){
 function pts6(list){ return (list||[]).map(function(p){ return [+(+p[0]).toFixed(6), +(+p[1]).toFixed(6)]; }); }
 function round(strokes, d){ var k=Math.pow(10,d); return strokes.map(function(s){ return s.map(function(p){ return [Math.round(p[0]*k)/k, Math.round(p[1]*k)/k]; }); }); }
 function submit(btn){
-  btn=btn||$('send'); var label=btn.textContent; btn.disabled=true; btn.textContent=t('sending');
+  btn=btn||$('send'); var lab=btn.id==='next1'?$('nextLbl'):btn, label=lab.textContent; btn.disabled=true; lab.textContent=t('sending');
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
     v:4, lang:LANG, kind:state.kind, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
@@ -652,7 +679,7 @@ function submit(btn){
     if(r&&r.ok){ localStorage.setItem(SENT,'1'); show(4); }
     else if(r&&r.full){ $('thanksTitle').textContent=t('full'); $('thanksText').textContent=t('fullText'); show(4); }
     else throw 0;
-  }).catch(function(){ btn.disabled=false; btn.textContent=label; alert(t('sendFail')); });
+  }).catch(function(){ btn.disabled=false; lab.textContent=label; alert(t('sendFail')); });
 }
 applyLang();
 })();
