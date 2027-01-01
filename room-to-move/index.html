@@ -175,6 +175,12 @@ html[dir=ltr] .dock .cb svg{transform:none}
 @keyframes howdraw{0%,10%{stroke-dashoffset:60}45%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:60}}
 @keyframes howpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.6)}}
 @media (prefers-reduced-motion:reduce){.how .rl{animation:none;stroke-dashoffset:0}.how .pin{animation:none}}
+.about{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.about b{display:block;font-size:13px;font-weight:600;color:var(--fg);margin-top:10px}
+.about p{font-size:13px;line-height:1.75;color:var(--dim)}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;cursor:pointer;font-size:14px;line-height:1.6}
+.consent input{appearance:none;-webkit-appearance:none;flex:0 0 20px;width:20px;height:20px;border:1px solid var(--fg);margin-top:2px;cursor:pointer;background:transparent}
+.consent input:checked{background:var(--red);border-color:var(--red);box-shadow:inset 0 0 0 3px var(--bg)}
 </style>
 </head>
 <body>
@@ -196,8 +202,12 @@ html[dir=ltr] .dock .cb svg{transform:none}
       <button data-g="m" data-i="male"></button>
       <button data-g="f" data-i="female"></button>
     </div>
-    <div style="margin-top:28px"><button class="main" id="start" disabled style="width:100%" data-i="start"></button></div>
-    <p class="dim small" style="margin-top:18px" data-i="anon"></p>
+    <div class="about">
+      <b data-i="aboutT"></b><p data-i="about"></p>
+      <b data-i="dataT"></b><p data-i="data"></p>
+    </div>
+    <label class="consent"><input type="checkbox" id="consent"><span data-i="consent"></span></label>
+    <div style="margin-top:22px"><button class="main" id="start" disabled style="width:100%" data-i="start"></button></div>
   </div>
 </section>
 
@@ -344,9 +354,12 @@ var LANG=(function(){ var u=new URLSearchParams(location.search).get('lang'); if
 var TX={
 ar:{
   title:'مساحة<br>للتحرك', sub:'ROOM TO MOVE?', dear:'أعزائي،',
-  letter1:'كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
+  letter1:'أصبح الخوف حاضرًا في يومنا، لأسباب كثيرة. ومعه أصبحنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
   letter2:'أطلب أن يتم رسم هذه الحدود: وضع خطّ بجانب الأماكن التي لا يتم الذهاب إليها، أو التي لا يتم تجاوزها، بسبب الخوف أو الحذر. لا داعي لشرح السبب.',
-  letter3:'هذا جزء من بحث عن كيف يُقلّص الخوف المساحة التي نتحرّك فيها. لا توجد أسئلة مكتوبة: الإجابة تكون برسم خطوط على خريطة، من داخل المكان، إلى الجوار، إلى البلدة. لا حاجة لأي مهارة في الرسم.',
+  letter3:'في الخطوات التالية يظهر المكان الذي يتم التواجد فيه الآن على خريطة من الأعلى، وعليها يتم رسم هذه الحدود بخطوط حمراء: داخل المكان، ثم في الجوار، ثم في البلدة.',
+  aboutT:'عن البحث', about:'هذه الاستمارة جزء من مشروع بحثي لنبأ فواز، طالبة ماجستير في التصميم (M.Des)، تخصّص تصميم البيئات التكنولوجية، ضمن مساق تصميم البيانات المعقّدة بمرافقة د. روني مارون.',
+  dataT:'استخدام البيانات', data:'المشاركة تطوّعية ومجهولة الهوية: لا يُطلب اسم أو رقم هاتف أو أي تفاصيل تعريفية. تُستخدم الرسومات والمواقع لأغراض البحث والعرض الأكاديمي فقط، وتُعرض بشكل لا يكشف هوية المشاركين أو عناوينهم. يمكن التوقّف في أي لحظة، ولا يُحفظ شيء إلا بعد الضغط على «إرسال».',
+  consent:'قرأتُ ما ورد أعلاه، وأوافق على استخدام إجاباتي لأغراض البحث.',
   howStep:'قبل البدء', howTitle:'كيف؟',
   how1t:'1 · تحديد المكان', how1:'البحث عن المكان الحالي على الخريطة، والضغط على المبنى، ثم اختيار نوعه.',
   how2t:'2 · الشبابيك', how2:'إضافة الشبابيك على حيطان المبنى.',
@@ -384,9 +397,12 @@ ar:{
 },
 en:{
   title:'Room<br>to move?', sub:'مساحة للتحرك', dear:'Dear you,',
-  letter1:'We all know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
+  letter1:'Fear has become part of our everyday life, for many reasons. With it, we have come to know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
   letter2:'I am asking for these borders to be drawn: a line beside the places that are avoided, or not crossed, out of fear or caution. There is no need to explain why.',
-  letter3:'This is part of research on how fear shrinks the space we move in. There are no written questions: the answers are lines drawn on a map, from inside the place, to the neighbourhood, to the town. No drawing skills needed.',
+  letter3:'In the next steps, the place you are in now appears on a map from above, and on it these borders are drawn as red lines: inside the place, then around it, then in the town.',
+  aboutT:'About the research', about:'This form is part of a research project by Nabaa Fawaz, a Master of Design (M.Des) student in Design of Technological Environments, developed within the Complex Data Design course with Dr. Roni Maron.',
+  dataT:'Use of the data', data:'Taking part is voluntary and anonymous: no name, phone number or other identifying details are asked for. The drawings and locations are used for research and academic presentation only, and are shown in a way that does not reveal who took part or where they live. You can stop at any moment, and nothing is saved until you press “Send”.',
+  consent:'I have read the above and agree to my answers being used for research.',
   howStep:'Before we start', howTitle:'How?',
   how1t:'1 · Find the place', how1:'Search for where you are now on the map, tap the building, then choose what kind of place it is.',
   how2t:'2 · Windows', how2:'Add the windows on the building’s walls.',
@@ -446,8 +462,10 @@ if(!ALLOW_REPEAT && localStorage.getItem(SENT)) setTimeout(function(){ $('thanks
 $('gender').addEventListener('click', function(e){
   var b=e.target.closest('button'); if(!b) return;
   state.g=b.dataset.g; lg('gender',state.g); this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('sel', x===b); });
-  $('start').disabled=false;
+  chkStart();
 });
+function chkStart(){ $('start').disabled=!(state.g&&$('consent').checked); }
+$('consent').addEventListener('change',function(){ lg('consent',this.checked?1:0); chkStart(); });
 if(!ALLOW_REPEAT) $('againWrap').style.display='none';
 $('again').onclick=function(){ location.reload(); };
 $('start').onclick=function(){ T0=Date.now(); LOG=[]; lg('gender',state.g); lg('how',1); show(6); };
@@ -711,7 +729,7 @@ function submit(btn){
   btn=btn||$('send'); var lab=btn.id==='next1'?$('nextLbl'):btn, label=lab.textContent; btn.disabled=true; lab.textContent=t('sending');
   var e={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-    v:4, lang:LANG, kind:state.kind, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
+    v:4, consent:1, lang:LANG, kind:state.kind, g:state.g, place:state.place, bg:state.bg, town:state.town||null,
     start:(function(d){ function z(n){ return (n<10?'0':'')+n; } return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes()); })(new Date(T0)),
     hour:new Date(T0).getHours(), tz:-new Date(T0).getTimezoneOffset(), dur:Math.round((Date.now()-T0)/1000),
     closeTags:b1?b1.tags.slice():[], log:LOG.slice(),
