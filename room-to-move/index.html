@@ -162,6 +162,19 @@ html[dir=ltr] #subTitle{text-align:left!important}
 html[dir=ltr] .dock svg{transform:scaleX(-1)}
 html[dir=ltr] .dock .back.circ svg{transform:none}
 html[dir=ltr] .dock .cb svg{transform:none}
+.how{display:flex;flex-direction:column;gap:18px;margin-top:22px}
+.how .st{display:flex;gap:14px;align-items:center}
+.how svg{flex:0 0 96px;width:96px;height:96px;border:1px solid var(--line)}
+.how b{display:block;font-weight:600;font-size:16px}
+.how span{font-size:14px;line-height:1.7;color:var(--dim)}
+.how .wl{stroke:var(--fg);stroke-width:1.5;fill:none}
+.how .sl{stroke:var(--dim);stroke-width:1;fill:none}
+.how .rl{stroke:var(--red);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:howdraw 3.2s ease-in-out infinite}
+.how .rl.d2{animation-delay:.6s}
+.how .pin{fill:var(--red);animation:howpulse 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes howdraw{0%,10%{stroke-dashoffset:60}45%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:60}}
+@keyframes howpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.how .rl{animation:none;stroke-dashoffset:0}.how .pin{animation:none}}
 </style>
 </head>
 <body>
@@ -184,6 +197,23 @@ html[dir=ltr] .dock .cb svg{transform:none}
     </div>
     <div style="margin-top:28px"><button class="main" id="start" disabled style="width:100%" data-i="start"></button></div>
     <p class="dim small" style="margin-top:18px" data-i="anon"></p>
+  </div>
+</section>
+
+<!-- 0b · how it works -->
+<section class="screen" id="s6">
+  <div class="pad center">
+    <p class="dim small" data-i="howStep"></p>
+    <h1 data-i="howTitle"></h1>
+    <div class="redrule"></div>
+    <div class="how">
+      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="sl" d="M0 30H96M0 70H96M30 0V96M68 0V96"/><rect class="wl" x="38" y="40" width="22" height="20"/><circle class="pin" cx="49" cy="50" r="4"/></svg><div><b data-i="how1t"></b><span data-i="how1"></span></div></div>
+      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="wl" d="M16 16H80V80H16Z M48 16V44 M48 60V80 M16 52H36"/><path class="sl" d="M28 16H40M80 30V42"/><path class="rl" d="M52 30C58 40 66 46 76 48"/></svg><div><b data-i="how2t"></b><span data-i="how2"></span></div></div>
+      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="sl" d="M0 48H96M48 0V96M10 0L40 96"/><rect class="wl" x="56" y="56" width="14" height="12"/><path class="rl d2" d="M36 38L60 38"/><circle class="pin" cx="78" cy="20" r="3.5"/></svg><div><b data-i="how3t"></b><span data-i="how3"></span></div></div>
+    </div>
+    <p class="dim small" style="margin-top:22px" data-i="howNote"></p>
+    <div style="margin-top:24px"><button class="main" id="howGo" style="width:100%" data-i="howGo"></button></div>
+    <button class="link" id="howBack" style="margin-top:12px" data-i="back"></button>
   </div>
 </section>
 
@@ -314,6 +344,11 @@ ar:{
   title:'مساحة<br>للتحرك', sub:'ROOM TO MOVE?', dear:'أعزائي،',
   letter1:'كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
   letter2:'أطلب أن يتم رسم هذه الحدود: وضع خطّ بجانب الأماكن التي لا يتم الذهاب إليها، أو التي لا يتم تجاوزها، بسبب الخوف أو الحذر. لا داعي لشرح السبب.',
+  howStep:'قبل البدء', howTitle:'كيف؟',
+  how1t:'1 · تحديد المكان', how1:'البحث عن المكان الحالي على الخريطة، والضغط على المبنى.',
+  how2t:'2 · رسم خطّ أحمر', how2:'بجانب كلّ مكان لا يتم الذهاب إليه بسبب الخوف أو الحذر. مثال: خطّ أمام باب غرفة.',
+  how3t:'3 · الخروج خطوة خطوة', how3:'نفس الشيء بجوار المكان، ثم في البلدة كلها. مثال: خطّ عند زاوية شارع. ثم الإرسال.',
+  howNote:'لا توجد إجابة صحيحة أو خاطئة. إذا لم يوجد مكان كهذا، يمكن الضغط على «لا حدود لي هنا».', howGo:'فهمت، لنبدأ',
   iam:'أنا:', male:'ذكر', female:'أنثى', start:'لنبدأ', anon:'المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).',
   stage1:'المرحلة 1 من 3: هذا المكان', stage2:'المرحلة 2 من 3: بجوار هذا المكان', stage3:'المرحلة 3 من 3: هذه البلدة', of:'من', how:'كيف؟',
   kHome:'بيتي', kOther:'بيت آخر', kWork:'مكان عمل', kPublic:'مكان عام',
@@ -347,6 +382,11 @@ en:{
   title:'Room<br>to move?', sub:'مساحة للتحرك', dear:'Dear you,',
   letter1:'We all know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
   letter2:'I am asking for these borders to be drawn: a line beside the places that are avoided, or not crossed, out of fear or caution. There is no need to explain why.',
+  howStep:'Before we start', howTitle:'How?',
+  how1t:'1 · Find the place', how1:'Search for where you are now on the map, and tap the building.',
+  how2t:'2 · Draw a red line', how2:'Beside every place that is avoided out of fear or caution. For example: a line in front of a room’s door.',
+  how3t:'3 · Step out, one stage at a time', how3:'The same around the place, then across the whole town. For example: a line at a street corner. Then send.',
+  howNote:'There is no right or wrong answer. If there is no such place, tap “I have no borders here”.', howGo:'Got it, let’s begin',
   iam:'I am:', male:'Male', female:'Female', start:'Let’s begin', anon:'Taking part is anonymous. Part of research for a Master of Design (M.Des) project.',
   stage1:'Stage 1 of 3: This place', stage2:'Stage 2 of 3: Around this place', stage3:'Stage 3 of 3: This town', of:'of', how:'How?',
   kHome:'My home', kOther:'Another home', kWork:'Workplace', kPublic:'Public place',
@@ -404,7 +444,9 @@ $('gender').addEventListener('click', function(e){
 });
 if(!ALLOW_REPEAT) $('againWrap').style.display='none';
 $('again').onclick=function(){ location.reload(); };
-$('start').onclick=function(){ T0=Date.now(); LOG=[]; lg('gender',state.g); show(1); setTimeout(function(){ $('q').focus(); }, 50); };
+$('start').onclick=function(){ T0=Date.now(); LOG=[]; lg('gender',state.g); lg('how',1); show(6); };
+$('howGo').onclick=function(){ show(1); setTimeout(function(){ $('q').focus(); }, 50); };
+$('howBack').onclick=function(){ show(0); };
 
 /* 1 */
 function find(){
