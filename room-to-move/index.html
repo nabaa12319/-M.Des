@@ -189,6 +189,7 @@ html[dir=ltr] .dock .cb svg{transform:none}
     <p data-i="dear"></p>
     <p data-i="letter1"></p>
     <p style="margin-top:10px" data-i="letter2"></p>
+    <p style="margin-top:10px" data-i="letter3"></p>
     <div class="rule"></div>
     <p class="dim small" data-i="iam"></p>
     <div class="choice" id="gender">
@@ -208,8 +209,9 @@ html[dir=ltr] .dock .cb svg{transform:none}
     <div class="redrule"></div>
     <div class="how">
       <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="sl" d="M0 30H96M0 70H96M30 0V96M68 0V96"/><rect class="wl" x="38" y="40" width="22" height="20"/><circle class="pin" cx="49" cy="50" r="4"/></svg><div><b data-i="how1t"></b><span data-i="how1"></span></div></div>
-      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="wl" d="M16 16H80V80H16Z M48 16V44 M48 60V80 M16 52H36"/><path class="sl" d="M28 16H40M80 30V42"/><path class="rl" d="M52 30C58 40 66 46 76 48"/></svg><div><b data-i="how2t"></b><span data-i="how2"></span></div></div>
-      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="sl" d="M0 48H96M48 0V96M10 0L40 96"/><rect class="wl" x="56" y="56" width="14" height="12"/><path class="rl d2" d="M36 38L60 38"/><circle class="pin" cx="78" cy="20" r="3.5"/></svg><div><b data-i="how3t"></b><span data-i="how3"></span></div></div>
+      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><rect class="wl" x="18" y="18" width="60" height="60"/><path d="M34 18H50M78 40V56M18 48V60" stroke="#0B0B0B" stroke-width="4"/><path class="wl" d="M34 15V21M50 15V21M75 40H81M75 56H81M15 48H21M15 60H21"/><path class="sl" d="M34 18H50M78 40V56M18 48V60"/></svg><div><b data-i="how2t"></b><span data-i="how2"></span></div></div>
+      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="wl" d="M16 16H80V80H16Z M48 16V44 M48 60V80 M16 52H36"/><path class="rl" d="M52 30C58 40 66 46 76 48"/></svg><div><b data-i="how3t"></b><span data-i="how3"></span></div></div>
+      <div class="st"><svg viewBox="0 0 96 96" aria-hidden="true"><path class="sl" d="M0 48H96M48 0V96M10 0L40 96"/><rect class="wl" x="56" y="56" width="14" height="12"/><path class="rl d2" d="M36 38L60 38"/><circle class="pin" cx="78" cy="20" r="3.5"/></svg><div><b data-i="how4t"></b><span data-i="how4"></span></div></div>
     </div>
     <p class="dim small" style="margin-top:22px" data-i="howNote"></p>
     <div style="margin-top:24px"><button class="main" id="howGo" style="width:100%" data-i="howGo"></button></div>
@@ -344,10 +346,12 @@ ar:{
   title:'مساحة<br>للتحرك', sub:'ROOM TO MOVE?', dear:'أعزائي،',
   letter1:'كلّنا نعرف أماكن لا نمشي فيها، وشوارع نتوقّف عندها، وحدودًا لم يرسمها أحد على الخريطة، لكنّنا نتحرّك حسبها كلّ يوم.',
   letter2:'أطلب أن يتم رسم هذه الحدود: وضع خطّ بجانب الأماكن التي لا يتم الذهاب إليها، أو التي لا يتم تجاوزها، بسبب الخوف أو الحذر. لا داعي لشرح السبب.',
+  letter3:'هذا جزء من بحث عن كيف يُقلّص الخوف المساحة التي نتحرّك فيها. لا توجد أسئلة مكتوبة: الإجابة تكون برسم خطوط على خريطة، من داخل المكان، إلى الجوار، إلى البلدة. لا حاجة لأي مهارة في الرسم.',
   howStep:'قبل البدء', howTitle:'كيف؟',
-  how1t:'1 · تحديد المكان', how1:'البحث عن المكان الحالي على الخريطة، والضغط على المبنى.',
-  how2t:'2 · رسم خطّ أحمر', how2:'بجانب كلّ مكان لا يتم الذهاب إليه بسبب الخوف أو الحذر. مثال: خطّ أمام باب غرفة.',
-  how3t:'3 · الخروج خطوة خطوة', how3:'نفس الشيء بجوار المكان، ثم في البلدة كلها. مثال: خطّ عند زاوية شارع. ثم الإرسال.',
+  how1t:'1 · تحديد المكان', how1:'البحث عن المكان الحالي على الخريطة، والضغط على المبنى، ثم اختيار نوعه.',
+  how2t:'2 · الشبابيك', how2:'إضافة الشبابيك على حيطان المبنى.',
+  how3t:'3 · الداخل', how3:'رسم خطّ أحمر بجانب كلّ مساحة لا يتم الذهاب إليها بسبب الخوف أو الحذر.',
+  how4t:'4 · الجوار والبلدة', how4:'تحديد المخارج، ثم رسم الخطوط الحمراء بجوار المكان وفي البلدة. ثم الإرسال.',
   howNote:'لا توجد إجابة صحيحة أو خاطئة. إذا لم يوجد مكان كهذا، يمكن الضغط على «لا حدود لي هنا».', howGo:'فهمت، لنبدأ',
   iam:'أنا:', male:'ذكر', female:'أنثى', start:'لنبدأ', anon:'المشاركة مجهولة الهوية. جزء من بحث لمشروع ماجستير في التصميم (M.Des).',
   stage1:'المرحلة 1 من 3: هذا المكان', stage2:'المرحلة 2 من 3: بجوار هذا المكان', stage3:'المرحلة 3 من 3: هذه البلدة', of:'من', how:'كيف؟',
@@ -382,10 +386,12 @@ en:{
   title:'Room<br>to move?', sub:'مساحة للتحرك', dear:'Dear you,',
   letter1:'We all know places we don’t walk through, streets where we stop, and borders that no one has drawn on any map, yet we move by them every day.',
   letter2:'I am asking for these borders to be drawn: a line beside the places that are avoided, or not crossed, out of fear or caution. There is no need to explain why.',
+  letter3:'This is part of research on how fear shrinks the space we move in. There are no written questions: the answers are lines drawn on a map, from inside the place, to the neighbourhood, to the town. No drawing skills needed.',
   howStep:'Before we start', howTitle:'How?',
-  how1t:'1 · Find the place', how1:'Search for where you are now on the map, and tap the building.',
-  how2t:'2 · Draw a red line', how2:'Beside every place that is avoided out of fear or caution. For example: a line in front of a room’s door.',
-  how3t:'3 · Step out, one stage at a time', how3:'The same around the place, then across the whole town. For example: a line at a street corner. Then send.',
+  how1t:'1 · Find the place', how1:'Search for where you are now on the map, tap the building, then choose what kind of place it is.',
+  how2t:'2 · Windows', how2:'Add the windows on the building’s walls.',
+  how3t:'3 · Inside', how3:'Draw a red line beside every space that is avoided out of fear or caution.',
+  how4t:'4 · Around and the town', how4:'Mark the ways out, then draw red lines around the place and across the town. Then send.',
   howNote:'There is no right or wrong answer. If there is no such place, tap “I have no borders here”.', howGo:'Got it, let’s begin',
   iam:'I am:', male:'Male', female:'Female', start:'Let’s begin', anon:'Taking part is anonymous. Part of research for a Master of Design (M.Des) project.',
   stage1:'Stage 1 of 3: This place', stage2:'Stage 2 of 3: Around this place', stage3:'Stage 3 of 3: This town', of:'of', how:'How?',
